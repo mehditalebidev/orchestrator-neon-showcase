@@ -8,21 +8,25 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    {
-      "pattern": "mehditalebi.dev/showcase/orchestrator-neon",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "mehditalebi.dev/showcase/orchestrator-neon/*",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "www.mehditalebi.dev/showcase/orchestrator-neon",
-      "zone_name": "mehditalebi.dev"
-    },
-    {
-      "pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/*",
-      "zone_name": "mehditalebi.dev"
-    }
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/crease-atlas*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/mycelium-net*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/piano-roll*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/poincare-atelier*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/ridge-print*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/sear-lab*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/tacking-bay*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/truss-craft*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/vowel-compass*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "mehditalebi.dev/showcase/orchestrator-neon/wild-earth*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/crease-atlas*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/mycelium-net*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/piano-roll*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/poincare-atelier*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/ridge-print*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/sear-lab*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/tacking-bay*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/truss-craft*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/vowel-compass*", "zone_name": "mehditalebi.dev"},
+    {"pattern": "www.mehditalebi.dev/showcase/orchestrator-neon/wild-earth*", "zone_name": "mehditalebi.dev"}
   ]
 }
