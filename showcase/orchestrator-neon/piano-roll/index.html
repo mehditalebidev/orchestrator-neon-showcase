@@ -1,0 +1,4012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Welte Roll — 1912 Reproducing Piano &amp; MIDI Roll Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d140f' stroke='%23c99b49' stroke-width='2'/%3E%3Crect x='6' y='5' width='20' height='22' rx='2' fill='%23efe4cc'/%3E%3Crect x='10' y='9' width='3' height='8' fill='%238c2d2d'/%3E%3Crect x='18' y='13' width='3' height='9' fill='%231e4a7a'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --walnut: #1d140f;
+      --walnut-deep: #140d09;
+      --mahogany: #2d1e16;
+      --mahogany-mid: #38251b;
+      --mahogany-light: #4a3225;
+      --brass: #c99b49;
+      --brass-bright: #e4bd73;
+      --brass-dark: #8c6523;
+      --brass-hairline: rgba(201, 155, 73, 0.28);
+      --brass-glow: rgba(228, 189, 115, 0.35);
+      --paper: #efe4cc;
+      --paper-edge: #e2d1ae;
+      --paper-dark: #cbb68e;
+      --prussian: #1e2d40;
+      --burgundy: #8c2d2d;
+      --cobalt: #1e4a7a;
+      --ivory: #f6eedb;
+      --ivory-muted: #cbbda2;
+      --text-primary: #f3e8d2;
+      --text-muted: #c2b093;
+      --text-dim: #927e62;
+      --danger: #d96b5c;
+      --success: #7eb87a;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --radius: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--walnut-deep);
+      background-image:
+        radial-gradient(ellipse at 25% 15%, rgba(74, 50, 37, 0.42) 0%, transparent 58%),
+        repeating-linear-gradient(
+          92deg,
+          rgba(45, 30, 22, 0.16) 0px,
+          rgba(45, 30, 22, 0.16) 3px,
+          rgba(20, 13, 9, 0.2) 3px,
+          rgba(20, 13, 9, 0.2) 11px
+        );
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    a {
+      color: var(--brass-bright);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--ivory);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brass-bright);
+      outline-offset: 2px;
+    }
+
+    /* Top Navigation Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      background: linear-gradient(180deg, #271a13 0%, #1d140f 100%);
+      border-bottom: 1px solid var(--brass-hairline);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .topbar-home {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      color: var(--brass-bright);
+      white-space: nowrap;
+    }
+
+    .topbar-sep {
+      color: var(--text-dim);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .topbar-crumb {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .topbar-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ivory);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .audio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(20, 13, 9, 0.72);
+      border: 1px solid var(--brass-hairline);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .audio-pill.ready {
+      border-color: rgba(126, 184, 122, 0.45);
+      color: #c8e7c5;
+    }
+
+    .audio-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brass-dark);
+      box-shadow: 0 0 0 2px rgba(201, 155, 73, 0.15);
+    }
+
+    .audio-pill.ready .audio-dot {
+      background: var(--success);
+      box-shadow: 0 0 6px rgba(126, 184, 122, 0.7);
+    }
+
+    /* Main Workspace Shell */
+    .workspace {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 12px 14px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 338px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* Left/Center Cabinet Stage */
+    .piano-cabinet {
+      background: linear-gradient(180deg, #322118 0%, #241711 50%, #1d140f 100%);
+      border: 1px solid var(--brass-hairline);
+      border-radius: 10px;
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(228, 189, 115, 0.16);
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    /* Engraved Brass Nameplate + Metrics */
+    .nameplate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      background: linear-gradient(180deg, #251912 0%, #1b120d 100%);
+      border: 1px solid rgba(201, 155, 73, 0.25);
+      border-radius: var(--radius);
+    }
+
+    .plaque {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brass-badge {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 3px;
+      background: linear-gradient(145deg, #dfba70 0%, #b58434 52%, #8e6320 100%);
+      color: #1d140f;
+      font-family: var(--font-serif);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 245, 214, 0.55),
+        0 1px 3px rgba(0, 0, 0, 0.5);
+      border: 1px solid #6b4914;
+    }
+
+    .roll-identity {
+      min-width: 0;
+    }
+
+    .roll-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ivory);
+      line-height: 1.18;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .roll-subtitle {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metric {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 2px 7px;
+      border-left: 1px solid rgba(201, 155, 73, 0.18);
+    }
+
+    .metric:first-child {
+      border-left: none;
+    }
+
+    .metric-label {
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--brass-bright);
+    }
+
+    /* Transport & Interaction Toolbar */
+    .transport-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 6px 8px;
+      background: rgba(20, 13, 9, 0.55);
+      border: 1px solid rgba(201, 155, 73, 0.2);
+      border-radius: var(--radius);
+    }
+
+    .transport-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 5px 11px;
+      border-radius: 4px;
+      border: 1px solid rgba(201, 155, 73, 0.34);
+      background: linear-gradient(180deg, #3c291e 0%, #2a1c14 100%);
+      color: var(--ivory);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--brass-bright);
+      background: linear-gradient(180deg, #483225 0%, #332218 100%);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-brass {
+      background: linear-gradient(180deg, #dcb568 0%, #b38232 100%);
+      border-color: #795417;
+      color: #19100a;
+      box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.5);
+    }
+
+    .btn-brass:hover:not(:disabled) {
+      background: linear-gradient(180deg, #e7c47a 0%, #c18e3b 100%);
+      border-color: #e9ca86;
+    }
+
+    .btn-active {
+      background: linear-gradient(180deg, rgba(201, 155, 73, 0.28) 0%, rgba(140, 101, 35, 0.28) 100%);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--danger);
+      color: #ffd7d0;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid rgba(201, 155, 73, 0.35);
+      background: #170f0a;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 5px 10px;
+      min-height: 30px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button.active {
+      background: linear-gradient(180deg, #d7ae60 0%, #ab7c2e 100%);
+      color: #1b110b;
+    }
+
+    .tempo-inline {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 4px;
+    }
+
+    .tempo-inline label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .tempo-inline input[type="range"] {
+      width: 92px;
+      accent-color: var(--brass);
+    }
+
+    .tempo-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--brass-bright);
+      min-width: 40px;
+      text-align: right;
+    }
+
+    /* Upper Paper Spool Housing */
+    .roll-stage-frame {
+      position: relative;
+      border-radius: 7px;
+      background: #160f0b;
+      border: 1px solid rgba(201, 155, 73, 0.3);
+      box-shadow:
+        inset 0 8px 18px rgba(0, 0, 0, 0.68),
+        0 2px 6px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+    }
+
+    .spool-cap-bar {
+      height: 20px;
+      background: linear-gradient(
+        180deg,
+        #1e140e 0%,
+        #3a271c 22%,
+        #eadcc0 36%,
+        #efe4cc 54%,
+        #cbb68e 74%,
+        #2d1e16 92%,
+        #160f0b 100%
+      );
+      border-bottom: 1px solid rgba(201, 155, 73, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      position: relative;
+    }
+
+    .spool-pin {
+      width: 18px;
+      height: 11px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e4bd73 0%, #9b7028 100%);
+      border: 1px solid #5f4212;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .spool-label {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: #4d3b27;
+      text-shadow: 0 1px 0 rgba(255, 250, 235, 0.45);
+      user-select: none;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(410px, 60vh, 560px);
+      background: #1a120d;
+      touch-action: none;
+    }
+
+    #rollCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #rollCanvas.punch-mode {
+      cursor: crosshair;
+    }
+
+    #rollCanvas.scrubbing {
+      cursor: grabbing;
+    }
+
+    .hover-readout {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      pointer-events: none;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: rgba(29, 20, 15, 0.88);
+      border: 1px solid var(--brass-hairline);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ivory);
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+
+    .hover-readout.visible {
+      opacity: 1;
+    }
+
+    /* Timeline Scrub Bar + Ink Legend */
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 4px 0;
+      flex-wrap: wrap;
+    }
+
+    .scrub-slider-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scrub-slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--brass);
+    }
+
+    .time-readout {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .ink-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .swatch-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .swatch.lh { background: var(--burgundy); }
+    .swatch.rh { background: var(--cobalt); }
+    .swatch.prussian { background: var(--prussian); }
+
+    /* Right Cabinet Control Drawer */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, #2d1e16 0%, #221610 100%);
+      border: 1px solid var(--brass-hairline);
+      border-radius: 9px;
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(228, 189, 115, 0.1);
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid rgba(201, 155, 73, 0.18);
+      padding-bottom: 6px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--brass-bright);
+      text-transform: uppercase;
+    }
+
+    .panel-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    /* Built-in Roll Selector */
+    .roll-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 5px;
+    }
+
+    .roll-item {
+      width: 100%;
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(201, 155, 73, 0.16);
+      background: rgba(20, 13, 9, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .roll-item:hover {
+      border-color: rgba(228, 189, 115, 0.52);
+      background: rgba(45, 30, 22, 0.78);
+    }
+
+    .roll-item.active {
+      border-color: var(--brass-bright);
+      background: linear-gradient(90deg, rgba(201, 155, 73, 0.2) 0%, rgba(45, 30, 22, 0.85) 100%);
+      box-shadow: inset 3px 0 0 var(--brass-bright);
+    }
+
+    .roll-item-main {
+      min-width: 0;
+    }
+
+    .roll-item-name {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ivory);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .roll-item-composer {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .roll-item-meta {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--brass);
+      text-align: right;
+    }
+
+    /* Local MIDI Dropzone & Export */
+    .dropzone {
+      border: 1.5px dashed rgba(201, 155, 73, 0.42);
+      border-radius: 6px;
+      padding: 10px;
+      text-align: center;
+      background: rgba(18, 11, 8, 0.62);
+      transition: border-color 0.15s ease, background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dropzone.drag-over {
+      border-color: var(--brass-bright);
+      background: rgba(201, 155, 73, 0.14);
+    }
+
+    .dropzone-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .file-actions {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .file-actions .btn {
+      flex: 1;
+      font-size: 11px;
+      padding: 5px 8px;
+    }
+
+    .status-banner {
+      display: none;
+      padding: 7px 9px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      border: 1px solid transparent;
+      word-break: break-word;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .status-banner.error {
+      background: rgba(140, 45, 45, 0.25);
+      border-color: rgba(217, 107, 92, 0.55);
+      color: #ffd9d2;
+    }
+
+    .status-banner.success {
+      background: rgba(45, 95, 58, 0.26);
+      border-color: rgba(126, 184, 122, 0.48);
+      color: #d6f0d3;
+    }
+
+    /* Control Rows */
+    .ctrl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ctrl-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .select-box {
+      background: #18100b;
+      border: 1px solid rgba(201, 155, 73, 0.34);
+      border-radius: 4px;
+      padding: 4px 7px;
+      font-size: 11.5px;
+      color: var(--ivory);
+      min-height: 29px;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--brass);
+    }
+
+    .range-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--brass-bright);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .hand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 5px;
+      background: rgba(20, 13, 9, 0.5);
+      border: 1px solid rgba(201, 155, 73, 0.14);
+    }
+
+    .hand-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ivory);
+    }
+
+    .mini-btns {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      min-width: 38px;
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      border-radius: 3px;
+      border: 1px solid rgba(201, 155, 73, 0.28);
+      background: #251912;
+      color: var(--text-muted);
+    }
+
+    .mini-btn.active-mute {
+      background: rgba(140, 45, 45, 0.45);
+      border-color: var(--danger);
+      color: #ffe0da;
+    }
+
+    .mini-btn.active-solo {
+      background: rgba(201, 155, 73, 0.3);
+      border-color: var(--brass-bright);
+      color: var(--brass-bright);
+    }
+
+    .punch-tip {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.38;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid rgba(201, 155, 73, 0.18);
+      padding: 10px 16px 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1040px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+
+      .topbar-left {
+        gap: 5px;
+      }
+
+      .topbar-home,
+      .topbar-crumb {
+        font-size: 11px;
+      }
+
+      .topbar-title {
+        font-size: 13.5px;
+      }
+
+      .audio-pill {
+        padding: 2px 7px;
+        font-size: 10px;
+      }
+
+      .workspace {
+        padding: 8px 8px 10px;
+        gap: 10px;
+      }
+
+      .piano-cabinet {
+        padding: 8px;
+      }
+
+      .nameplate-row {
+        padding: 6px 8px;
+      }
+
+      .roll-title {
+        font-size: 15px;
+      }
+
+      .telemetry-strip {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .metric {
+        align-items: flex-start;
+        padding: 2px 4px;
+      }
+
+      .canvas-wrap {
+        height: 400px;
+      }
+
+      .sidebar {
+        grid-template-columns: 1fr;
+      }
+
+      .tempo-inline input[type="range"] {
+        width: 74px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="topbar-home" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <a class="topbar-crumb" href="../">Showcase</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <span class="topbar-title">Welte Roll</span>
+    </div>
+    <div class="topbar-right">
+      <span id="audioPill" class="audio-pill" aria-live="polite" title="Click Play or any piano key to activate Web Audio">
+        <span class="audio-dot" aria-hidden="true"></span>
+        <span id="audioPillText">Audio Idle</span>
+      </span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="piano-cabinet" aria-label="Reproducing Piano Stage">
+      <div class="nameplate-row">
+        <div class="plaque">
+          <span class="brass-badge">Welte-Mignon</span>
+          <div class="roll-identity">
+            <h1 id="rollTitle" class="roll-title">Gymnopédie No. 1</h1>
+            <p id="rollSubtitle" class="roll-subtitle">Erik Satie · 3/4 · Lent et douloureux</p>
+          </div>
+        </div>
+        <div class="telemetry-strip">
+          <div class="metric">
+            <span class="metric-label">Measure</span>
+            <span id="measureDisplay" class="metric-value">01:1</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Tempo</span>
+            <span id="bpmDisplay" class="metric-value">72 BPM</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Perforations</span>
+            <span id="noteCountDisplay" class="metric-value">0</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Pedal</span>
+            <span id="pedalDisplay" class="metric-value">UP</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="transport-bar">
+        <div class="transport-group">
+          <button id="playPauseBtn" type="button" class="btn btn-brass" aria-label="Play or Pause roll">
+            ▶ Play
+          </button>
+          <button id="rewindBtn" type="button" class="btn" aria-label="Rewind roll to beginning">
+            ⏮ Rewind
+          </button>
+          <button id="loopBtn" type="button" class="btn btn-active" aria-pressed="true" aria-label="Toggle loop playback">
+            ↻ Loop
+          </button>
+        </div>
+
+        <div class="transport-group">
+          <div class="segmented" role="group" aria-label="Interaction mode">
+            <button id="modeScrubBtn" type="button" class="active" aria-pressed="true">Audition / Scrub</button>
+            <button id="modePunchBtn" type="button" aria-pressed="false">Punch Notes</button>
+          </div>
+        </div>
+
+        <div class="transport-group">
+          <div class="tempo-inline">
+            <label for="tempoMultSlider">Speed</label>
+            <input id="tempoMultSlider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" aria-label="Tempo multiplier">
+            <span id="tempoMultVal" class="tempo-badge">1.00×</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="roll-stage-frame">
+        <div class="spool-cap-bar" aria-hidden="true">
+          <span class="spool-pin"></span>
+          <span id="spoolStamp" class="spool-label">WELTE-MIGNON REPRODUCING ROLL · 88 NOTES · A0–C8</span>
+          <span class="spool-pin"></span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="rollCanvas" aria-label="Interactive 88-key perforated piano roll and brass tracker bar"></canvas>
+          <div id="hoverReadout" class="hover-readout" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="scrubber-row">
+        <div class="scrub-slider-wrap">
+          <label class="sr-only" for="scrubSlider">Playhead position</label>
+          <input id="scrubSlider" type="range" min="0" max="60" step="0.02" value="0" aria-label="Scrub playhead position">
+          <span id="timeDisplay" class="time-readout">0:00 / 0:00</span>
+        </div>
+        <div class="ink-legend">
+          <span class="swatch-item"><span class="swatch lh" aria-hidden="true"></span> Left Hand</span>
+          <span class="swatch-item"><span class="swatch rh" aria-hidden="true"></span> Right Hand</span>
+          <span class="swatch-item"><span class="swatch prussian" aria-hidden="true"></span> Prussian Ink</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Roll Library, MIDI IO, and Perforator Controls">
+      <section class="panel" aria-label="Built-in Rolls & Local MIDI">
+        <div class="panel-head">
+          <h2 class="panel-title">Roll Cabinet</h2>
+          <span class="panel-tag">SMF 0 &amp; 1 · Local</span>
+        </div>
+        <div id="rollList" class="roll-list" role="listbox" aria-label="Built-in piano rolls"></div>
+
+        <div id="dropzone" class="dropzone" tabindex="0" aria-label="Drop a Standard MIDI file here">
+          <p class="dropzone-hint">Drop any <strong>.mid / .midi</strong> file here (100% browser-only)</p>
+          <input id="midiFileInput" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" class="sr-only">
+          <div class="file-actions">
+            <button id="chooseFileBtn" type="button" class="btn">Load .MID File</button>
+            <button id="exportMidBtn" type="button" class="btn btn-brass">Export .MID</button>
+          </div>
+        </div>
+        <div id="midiStatus" class="status-banner" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="Hands, Tone, and Paper Roll View">
+        <div class="panel-head">
+          <h2 class="panel-title">Voicing &amp; Tracker</h2>
+          <span class="panel-tag">Acoustic Engine</span>
+        </div>
+
+        <div class="hand-row">
+          <span class="hand-name"><span class="swatch lh" aria-hidden="true"></span> Left Hand (Bass)</span>
+          <div class="mini-btns">
+            <button id="lhMuteBtn" type="button" class="mini-btn" aria-pressed="false">Mute</button>
+            <button id="lhSoloBtn" type="button" class="mini-btn" aria-pressed="false">Solo</button>
+          </div>
+        </div>
+
+        <div class="hand-row">
+          <span class="hand-name"><span class="swatch rh" aria-hidden="true"></span> Right Hand (Melody)</span>
+          <div class="mini-btns">
+            <button id="rhMuteBtn" type="button" class="mini-btn" aria-pressed="false">Mute</button>
+            <button id="rhSoloBtn" type="button" class="mini-btn" aria-pressed="false">Solo</button>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="sustainSelect">Damper Pedal</label>
+          <select id="sustainSelect" class="select-box">
+            <option value="auto">Auto (From Roll)</option>
+            <option value="on">Always Resonance</option>
+            <option value="off">Dry (Pedal Up)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="inkSelect">Perforation Ink</label>
+          <select id="inkSelect" class="select-box">
+            <option value="hands">Hand Split (Burgundy / Cobalt)</option>
+            <option value="prussian">Classic Prussian Ink</option>
+          </select>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="zoomSlider">Roll Zoom</label>
+          <div class="range-row" style="flex: 1; max-width: 175px;">
+            <input id="zoomSlider" type="range" min="36" max="140" step="2" value="76" aria-label="Vertical roll zoom">
+            <span id="zoomVal" class="range-val">76px</span>
+          </div>
+        </div>
+
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="volumeSlider">Cabinet Vol</label>
+          <div class="range-row" style="flex: 1; max-width: 175px;">
+            <input id="volumeSlider" type="range" min="0" max="1" step="0.02" value="0.78" aria-label="Master piano volume">
+            <span id="volumeVal" class="range-val">78%</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Roll Perforator Controls">
+        <div class="panel-head">
+          <h2 class="panel-title">Roll Perforator</h2>
+          <span id="editBadge" class="panel-tag">Clean Roll</span>
+        </div>
+
+        <div class="ctrl-grid">
+          <div class="ctrl-row">
+            <label class="ctrl-label" for="snapSelect">Snap</label>
+            <select id="snapSelect" class="select-box">
+              <option value="1">1/4 Beat</option>
+              <option value="0.5">1/8 Note</option>
+              <option value="0.25" selected>1/16 Note</option>
+              <option value="0.333333">Triplet</option>
+              <option value="0">Free</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <label class="ctrl-label" for="punchHandSelect">Punch</label>
+            <select id="punchHandSelect" class="select-box">
+              <option value="auto">Auto (C4 Split)</option>
+              <option value="right">Right (Cobalt)</option>
+              <option value="left">Left (Burgundy)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ctrl-grid">
+          <button id="undoBtn" type="button" class="btn" disabled>↶ Undo</button>
+          <button id="resetRollBtn" type="button" class="btn">↺ Reset Roll</button>
+          <button id="clearRollBtn" type="button" class="btn btn-danger" style="grid-column: span 2;">Clear All Perforations</button>
+        </div>
+
+        <p class="punch-tip">
+          Switch to <strong>Punch Notes</strong> to click-drag new perforations onto the paper or click existing holes to patch them. Click keys on the 88-key keyboard anytime to audition. Space plays/pauses.
+        </p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'orchestrator-neon:piano-roll:state:v1';
+      const MIN_MIDI = 21;  // A0
+      const MAX_MIDI = 108; // C8
+      const KEY_COUNT = 88;
+      const BLACK_KEY_CLASSES = new Set([1, 3, 6, 8, 10]);
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      const prefersReducedMotion =
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function safeReadStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch {
+          return null;
+        }
+      }
+
+      function safeWriteStorage(payload) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch {
+          // Ignore quota or privacy mode errors
+        }
+      }
+
+      function noteNameToMidi(token) {
+        if (typeof token === 'number') return clamp(Math.round(token), MIN_MIDI, MAX_MIDI);
+        const match = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(String(token).trim());
+        if (!match) return 60;
+        const baseMap = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+        let pc = baseMap[match[1].toUpperCase()];
+        if (match[2] === '#') pc += 1;
+        if (match[2] === 'b') pc -= 1;
+        const octave = parseInt(match[3], 10);
+        return clamp((octave + 1) * 12 + pc, MIN_MIDI, MAX_MIDI);
+      }
+
+      function midiToNoteName(midi) {
+        const m = clamp(Math.round(midi), 0, 127);
+        const oct = Math.floor(m / 12) - 1;
+        return NOTE_NAMES[m % 12] + oct;
+      }
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function isBlackKey(midi) {
+        return BLACK_KEY_CLASSES.has(((midi % 12) + 12) % 12);
+      }
+
+      /* ================================================================
+         Built-in Musical Rolls (6 authentic, pre-seeded arrangements)
+         ================================================================ */
+      function buildArrangement({
+        id,
+        title,
+        composer,
+        subtitle,
+        bpm,
+        timeSigNum,
+        timeSigDen,
+        notes,
+        pedalRanges
+      }) {
+        const cleanNotes = notes.map((n, idx) => ({
+          id: idx + 1,
+          pitch: noteNameToMidi(n.pitch),
+          startBeat: Math.max(0, Number(n.start)),
+          durationBeats: Math.max(0.08, Number(n.dur)),
+          velocity: clamp(Math.round(n.vel || 80), 18, 127),
+          hand: n.hand === 'left' ? 'left' : 'right'
+        }));
+        cleanNotes.sort((a, b) => a.startBeat - b.startBeat || a.pitch - b.pitch);
+
+        const maxBeat = cleanNotes.reduce(
+          (acc, n) => Math.max(acc, n.startBeat + n.durationBeats),
+          timeSigNum * 4
+        );
+        const totalMeasures = Math.max(1, Math.ceil(maxBeat / timeSigNum));
+        const paddedTotalBeats = totalMeasures * timeSigNum;
+
+        const sustainEvents = [];
+        (pedalRanges || []).forEach(([startB, endB]) => {
+          sustainEvents.push({ beat: startB, down: true });
+          sustainEvents.push({ beat: endB, down: false });
+        });
+        sustainEvents.sort((a, b) => a.beat - b.beat);
+
+        return {
+          id,
+          title,
+          composer,
+          subtitle,
+          bpm,
+          timeSigNum,
+          timeSigDen,
+          totalBeats: paddedTotalBeats,
+          tempoMap: [{ beat: 0, seconds: 0, bpm }],
+          sustainEvents,
+          notes: cleanNotes,
+          isCustom: false
+        };
+      }
+
+      function createGymnopedieRoll() {
+        const notes = [];
+        const pedalRanges = [];
+        const pushNote = (pitch, start, dur, vel, hand) => {
+          notes.push({ pitch, start, dur, vel, hand });
+        };
+
+        // 20 measures in 3/4 time (total 60 beats)
+        const bars = [
+          // mm. 1-4: Ostinato intro
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [] },
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [] },
+          // mm. 5-8: Main theme
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [['F#5', 1, 0.96, 86], ['A5', 2, 0.96, 90]] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [['G5', 0, 0.96, 86], ['F#5', 1, 0.96, 82], ['C#5', 2, 0.96, 78]] },
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [['B4', 0, 0.96, 78], ['C#5', 1, 0.96, 80], ['D5', 2, 0.96, 84]] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [['A4', 0, 2.85, 76]] },
+          // mm. 9-12: Sustained F#4 over descending harmony
+          { bass: 'F#2', chord: ['A3', 'C#4', 'F#4'], mel: [['F#4', 0, 5.8, 72]] },
+          { bass: 'B1', chord: ['B3', 'D4', 'F#4'], mel: [] },
+          { bass: 'E2', chord: ['G3', 'B3', 'E4'], mel: [['F#4', 0, 5.8, 68]] },
+          { bass: 'E2', chord: ['G3', 'B3', 'E4'], mel: [] },
+          // mm. 13-16: Gentle transition back
+          { bass: 'A1', chord: ['E3', 'A3', 'C#4'], mel: [['E4', 0, 2.85, 70]] },
+          { bass: 'D2', chord: ['A3', 'D4', 'F#4'], mel: [['F#4', 0, 2.85, 74]] },
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [['B4', 1, 0.96, 78], ['D5', 2, 0.96, 82]] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [['A4', 0, 2.85, 74]] },
+          // mm. 17-20: Reprise & serene Dmaj7 cadence
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [['F#5', 1, 0.96, 84], ['A5', 2, 0.96, 88]] },
+          { bass: 'D2', chord: ['A3', 'C#4', 'F#4'], mel: [['G5', 0, 0.96, 84], ['F#5', 1, 0.96, 78], ['C#5', 2, 0.96, 74]] },
+          { bass: 'G2', chord: ['B3', 'D4', 'F#4'], mel: [['B4', 0, 0.96, 72], ['C#5', 1, 0.96, 74], ['D5', 2, 0.96, 76]] },
+          { bass: 'D2', chord: ['A3', 'D4', 'F#4'], mel: [['A4', 0, 2.9, 68], ['F#5', 0, 2.9, 66]] }
+        ];
+
+        bars.forEach((bar, m) => {
+          const b0 = m * 3;
+          pushNote(bar.bass, b0, 2.8, 62, 'left');
+          bar.chord.forEach((p, idx) => pushNote(p, b0 + 1, 1.82, 50 + idx * 2, 'left'));
+          bar.mel.forEach(([p, off, dur, vel]) => pushNote(p, b0 + off, dur, vel, 'right'));
+          pedalRanges.push([b0 + 0.05, b0 + 2.86]);
+        });
+
+        return buildArrangement({
+          id: 'gymnopedie-1',
+          title: 'Gymnopédie No. 1',
+          composer: 'Erik Satie',
+          subtitle: 'Erik Satie · 3/4 · Lent et douloureux',
+          bpm: 72,
+          timeSigNum: 3,
+          timeSigDen: 4,
+          notes,
+          pedalRanges
+        });
+      }
+
+      function createEntertainerRoll() {
+        const notes = [];
+        const pushNote = (pitch, start, dur, vel, hand) => {
+          notes.push({ pitch, start, dur, vel, hand });
+        };
+
+        // 2/4 time: 2 beats per bar. Quarter = 1 beat, 8th = 0.5, 16th = 0.25
+        // Intro (Bars 1-4: beats 0..8)
+        const intro = [
+          ['D6', 0, 0.24, 92], ['E6', 0.25, 0.24, 90], ['C6', 0.5, 0.24, 94], ['A5', 0.75, 0.48, 92],
+          ['B5', 1.25, 0.24, 90], ['G5', 1.5, 0.45, 92],
+          ['D5', 2, 0.24, 88], ['E5', 2.25, 0.24, 86], ['C5', 2.5, 0.24, 90], ['A4', 2.75, 0.48, 88],
+          ['B4', 3.25, 0.24, 86], ['G4', 3.5, 0.45, 88],
+          ['D4', 4, 0.24, 84], ['E4', 4.25, 0.24, 82], ['C4', 4.5, 0.24, 86], ['A3', 4.75, 0.48, 84],
+          ['B3', 5.25, 0.24, 84], ['G3', 5.5, 0.45, 88],
+          ['G3', 6, 0.48, 94], ['G2', 6, 0.48, 88],
+          ['D4', 7.25, 0.23, 78], ['D#4', 7.5, 0.23, 82], ['E4', 7.75, 0.23, 86]
+        ];
+        intro.forEach(([p, s, d, v]) => pushNote(p, s, d, v, p.endsWith('2') || p === 'G3' ? 'left' : 'right'));
+        // Octaves on intro upper notes
+        intro.slice(0, 18).forEach(([p, s, d, v]) => {
+          const midi = noteNameToMidi(p) - 12;
+          pushNote(midi, s, d, v - 8, 'left');
+        });
+
+        // A Strain (12 bars starting at beat 8)
+        function strideBar(barStart, bass1, chord1, bass2, chord2) {
+          pushNote(bass1, barStart, 0.42, 82, 'left');
+          chord1.forEach(p => pushNote(p, barStart + 0.5, 0.36, 66, 'left'));
+          pushNote(bass2, barStart + 1.0, 0.42, 78, 'left');
+          chord2.forEach(p => pushNote(p, barStart + 1.5, 0.36, 66, 'left'));
+        }
+
+        const strideProg = [
+          ['C3', ['E3', 'G3', 'C4'], 'G2', ['E3', 'G3', 'C4']],
+          ['C3', ['E3', 'G3', 'C4'], 'G2', ['D3', 'G3', 'B3']],
+          ['C3', ['E3', 'G3', 'C4'], 'G2', ['E3', 'G3', 'C4']],
+          ['F2', ['A3', 'C4', 'F4'], 'G2', ['G3', 'B3', 'F4']],
+          ['C3', ['E3', 'G3', 'C4'], 'G2', ['E3', 'G3', 'C4']],
+          ['C3', ['E3', 'G3', 'C4'], 'A2', ['E3', 'A3', 'C4']],
+          ['D3', ['F#3', 'A3', 'C4'], 'D2', ['F#3', 'A3', 'C4']],
+          ['G2', ['G3', 'B3', 'D4'], 'G2', ['F3', 'G3', 'B3']],
+          ['C3', ['E3', 'G3', 'C4'], 'G2', ['E3', 'G3', 'C4']],
+          ['F2', ['A3', 'C4', 'F4'], 'F#2', ['A3', 'C4', 'D#4']],
+          ['G2', ['G3', 'C4', 'E4'], 'G2', ['G3', 'B3', 'F4']],
+          ['C3', ['E3', 'G3', 'C4'], 'C3', ['E3', 'G3', 'C4']]
+        ];
+        strideProg.forEach((cfg, idx) => strideBar(8 + idx * 2, cfg[0], cfg[1], cfg[2], cfg[3]));
+
+        const melodyA = [
+          // Bar 1 (8..10)
+          ['C5', 8.0, 0.23, 94], ['E4', 8.25, 0.23, 82], ['C5', 8.5, 0.23, 94], ['E4', 8.75, 0.23, 82],
+          ['C5', 9.0, 0.72, 96], ['C5', 9.75, 0.23, 88],
+          // Bar 2 (10..12)
+          ['D5', 10.0, 0.23, 90], ['D#5', 10.25, 0.23, 92], ['E5', 10.5, 0.23, 96], ['C5', 10.75, 0.23, 88],
+          ['D5', 11.0, 0.23, 90], ['E5', 11.25, 0.44, 96], ['B4', 11.75, 0.23, 88],
+          // Bar 3 (12..14)
+          ['D5', 12.0, 0.46, 94], ['C5', 12.5, 0.7, 94], ['D4', 13.25, 0.23, 80], ['D#4', 13.5, 0.23, 82], ['E4', 13.75, 0.23, 86],
+          // Bar 4 (14..16)
+          ['C5', 14.0, 0.23, 94], ['E4', 14.25, 0.23, 82], ['C5', 14.5, 0.23, 94], ['E4', 14.75, 0.23, 82],
+          ['C5', 15.0, 0.72, 96], ['A4', 15.75, 0.23, 86],
+          // Bar 5 (16..18)
+          ['G4', 16.0, 0.23, 88], ['F#4', 16.25, 0.23, 86], ['A4', 16.5, 0.23, 90], ['C5', 16.75, 0.23, 92],
+          ['E5', 17.0, 0.46, 96], ['D5', 17.5, 0.23, 90], ['C5', 17.75, 0.23, 88],
+          // Bar 6 (18..20)
+          ['A4', 18.0, 0.46, 90], ['D5', 18.5, 0.7, 92], ['D4', 19.25, 0.23, 80], ['D#4', 19.5, 0.23, 82], ['E4', 19.75, 0.23, 86],
+          // Bar 7 (20..22)
+          ['C5', 20.0, 0.23, 94], ['E4', 20.25, 0.23, 82], ['C5', 20.5, 0.23, 94], ['E4', 20.75, 0.23, 82],
+          ['C5', 21.0, 0.72, 96], ['C5', 21.75, 0.23, 88],
+          // Bar 8 (22..24)
+          ['D5', 22.0, 0.23, 90], ['D#5', 22.25, 0.23, 92], ['E5', 22.5, 0.23, 96], ['C5', 22.75, 0.23, 88],
+          ['D5', 23.0, 0.23, 90], ['E5', 23.25, 0.44, 96], ['B4', 23.75, 0.23, 88],
+          // Bar 9 (24..26)
+          ['D5', 24.0, 0.46, 94], ['C5', 24.5, 0.7, 94], ['C5', 25.25, 0.23, 86], ['D5', 25.5, 0.23, 90], ['E5', 25.75, 0.23, 94],
+          // Bar 10 (26..28)
+          ['C5', 26.0, 0.23, 92], ['D5', 26.25, 0.23, 92], ['E5', 26.5, 0.23, 96], ['C5', 26.75, 0.23, 88],
+          ['D5', 27.0, 0.46, 92], ['C5', 27.5, 0.23, 88], ['A4', 27.75, 0.23, 86],
+          // Bar 11 (28..30)
+          ['C5', 28.0, 0.23, 92], ['E5', 28.25, 0.23, 96], ['G5', 28.5, 0.46, 100], ['E5', 29.0, 0.23, 92],
+          ['C5', 29.25, 0.23, 88], ['D5', 29.5, 0.23, 90], ['B4', 29.75, 0.23, 86],
+          // Bar 12 (30..32) Final C cadence
+          ['C5', 30.0, 1.5, 98], ['E5', 30.0, 1.5, 92]
+        ];
+        melodyA.forEach(([p, s, d, v]) => pushNote(p, s, d, v, 'right'));
+
+        return buildArrangement({
+          id: 'entertainer',
+          title: 'The Entertainer',
+          composer: 'Scott Joplin',
+          subtitle: 'Scott Joplin · 2/4 · Not Fast (Ragtime)',
+          bpm: 80,
+          timeSigNum: 2,
+          timeSigDen: 4,
+          notes,
+          pedalRanges: [[30.0, 31.8]]
+        });
+      }
+
+      function createBachPreludeRoll() {
+        const notes = [];
+        const pedalRanges = [];
+
+        // 19 measures in 4/4 (76 beats). Each measure = 2 repetitions of 8 16th-notes (0.25 beat each).
+        const chords = [
+          ['C4', 'E4', 'G4', 'C5', 'E5'],
+          ['C4', 'D4', 'A4', 'D5', 'F5'],
+          ['B3', 'D4', 'G4', 'D5', 'F5'],
+          ['C4', 'E4', 'G4', 'C5', 'E5'],
+          ['C4', 'E4', 'A4', 'E5', 'A5'],
+          ['C4', 'D4', 'F#4', 'A4', 'D5'],
+          ['B3', 'D4', 'G4', 'D5', 'G5'],
+          ['B3', 'C4', 'E4', 'G4', 'C5'],
+          ['A3', 'C4', 'E4', 'G4', 'C5'],
+          ['D3', 'A3', 'D4', 'F#4', 'C5'],
+          ['G3', 'B3', 'D4', 'G4', 'B4'],
+          ['G3', 'Bb3', 'E4', 'G4', 'C#5'],
+          ['F3', 'A3', 'D4', 'A4', 'D5'],
+          ['F3', 'Ab3', 'D4', 'F4', 'B4'],
+          ['E3', 'G3', 'C4', 'G4', 'C5'],
+          ['E3', 'F3', 'A3', 'C4', 'F4'],
+          ['D3', 'F3', 'A3', 'C4', 'F4'],
+          ['G2', 'D3', 'G3', 'B3', 'F4'],
+          ['C3', 'E3', 'G3', 'C4', 'E4']
+        ];
+
+        chords.forEach((voices, m) => {
+          const mStart = m * 4;
+          pedalRanges.push([mStart + 0.04, mStart + 3.9]);
+          if (m === chords.length - 1) {
+            // Warm closing measure + final C major chord
+            [0, 2].forEach(half => {
+              const b = mStart + half;
+              notes.push({ pitch: voices[0], start: b, dur: 1.92, vel: 72, hand: 'left' });
+              notes.push({ pitch: voices[1], start: b + 0.25, dur: 1.67, vel: 68, hand: 'left' });
+              const pat = [2, 3, 4, 2, 3, 4];
+              pat.forEach((vIdx, step) => {
+                notes.push({
+                  pitch: voices[vIdx],
+                  start: b + 0.5 + step * 0.25,
+                  dur: 0.24,
+                  vel: 74 + (step % 3) * 3,
+                  hand: 'right'
+                });
+              });
+            });
+            // Extra held tonic chord at bar 20
+            const endBeat = (m + 1) * 4;
+            notes.push({ pitch: 'C3', start: endBeat, dur: 3.8, vel: 78, hand: 'left' });
+            notes.push({ pitch: 'G3', start: endBeat, dur: 3.8, vel: 70, hand: 'left' });
+            notes.push({ pitch: 'E4', start: endBeat, dur: 3.8, vel: 74, hand: 'right' });
+            notes.push({ pitch: 'C5', start: endBeat, dur: 3.8, vel: 78, hand: 'right' });
+            pedalRanges.push([endBeat, endBeat + 3.85]);
+            return;
+          }
+
+          [0, 2].forEach(half => {
+            const b = mStart + half;
+            notes.push({ pitch: voices[0], start: b, dur: 1.92, vel: 74, hand: 'left' });
+            notes.push({ pitch: voices[1], start: b + 0.25, dur: 1.67, vel: 70, hand: 'left' });
+            const pat = [2, 3, 4, 2, 3, 4];
+            pat.forEach((vIdx, step) => {
+              notes.push({
+                pitch: voices[vIdx],
+                start: b + 0.5 + step * 0.25,
+                dur: 0.24,
+                vel: 76 + (step % 3) * 4,
+                hand: 'right'
+              });
+            });
+          });
+        });
+
+        return buildArrangement({
+          id: 'bach-bwv846',
+          title: 'Prelude in C Major (BWV 846)',
+          composer: 'J.S. Bach',
+          subtitle: 'J.S. Bach · 4/4 · Well-Tempered Clavier Book I',
+          bpm: 76,
+          timeSigNum: 4,
+          timeSigDen: 4,
+          notes,
+          pedalRanges
+        });
+      }
+
+      function createChopinPreludeRoll() {
+        const notes = [];
+        const pedalRanges = [];
+        const pushNote = (pitch, start, dur, vel, hand) => {
+          notes.push({ pitch, start, dur, vel, hand });
+        };
+
+        // 4/4 Largo, 12 expressive measures + final cadence
+        // LH repeating 8th-note chord progression (2 chords per bar or 1 chord per bar, 8 pulses)
+        const lhBars = [
+          // Bar 1
+          [['G3', 'B3', 'E4'], ['G3', 'B3', 'E4']],
+          // Bar 2
+          [['F#3', 'A3', 'E4'], ['F#3', 'A3', 'D#4']],
+          // Bar 3
+          [['F3', 'A3', 'D4'], ['E3', 'G#3', 'D4']],
+          // Bar 4
+          [['E3', 'G3', 'C4'], ['E3', 'G3', 'C4']],
+          // Bar 5
+          [['E3', 'F#3', 'C4'], ['D#3', 'F#3', 'C4']],
+          // Bar 6
+          [['D#3', 'F#3', 'B3'], ['D3', 'F3', 'B3']],
+          // Bar 7
+          [['C3', 'E3', 'B3'], ['C3', 'E3', 'A3']],
+          // Bar 8
+          [['B2', 'E3', 'A3'], ['B2', 'D#3', 'A3']],
+          // Bar 9
+          [['B2', 'E3', 'G3'], ['B2', 'D#3', 'F#3']],
+          // Bar 10: Dramatic pause & final E minor cadence
+          [['B2', 'D#3', 'A3'], ['B2', 'D#3', 'F#3']],
+          // Bar 11
+          [['E2', 'B2', 'G3', 'B3'], ['E2', 'B2', 'E3', 'G3']]
+        ];
+
+        // Pickup beat 0..1 has B4, shift main downbeat to beat 1? Let's start cleanly on bar 1 beat 0 with pickup B4 at beat 0 and bar 1 LH entering beat 0.5 -> better: put pickup B4 at beat 3 of measure 1 (intro 3 beats rest) OR start pickup on beat 0 and shift bars cleanly by 1 beat!
+        // Starting pickup at beat 0 and having downbeat chords on beat 1 keeps 4/4 alignment intuitive if bar 1 starts with 3 quarter-rests + B4 pickup on beat 3! Let's do that: beat 3 = B4 pickup, beat 4 = Measure 2 downbeat!
+        pushNote('B4', 3.0, 0.96, 78, 'right');
+
+        const bassRoots = ['E2', 'B1', 'B1', 'A1', 'A1', 'G#1', 'A1', 'B1', 'B1', 'B1', 'E2'];
+        lhBars.forEach((halves, idx) => {
+          const b0 = 4 + idx * 4;
+          if (idx === lhBars.length - 1) {
+            // Final resolving E minor block chords
+            pushNote('E2', b0, 3.8, 68, 'left');
+            pushNote('B2', b0, 3.8, 62, 'left');
+            pushNote('G3', b0, 3.8, 64, 'left');
+            pushNote('B3', b0, 3.8, 64, 'left');
+            pushNote('E4', b0, 3.8, 72, 'right');
+            pedalRanges.push([b0, b0 + 3.8]);
+            return;
+          }
+          // Subtle bass anchor at start of bar
+          pushNote(bassRoots[idx], b0, 1.9, 54, 'left');
+          [0, 1].forEach(halfIdx => {
+            const chord = halves[halfIdx];
+            const hStart = b0 + halfIdx * 2;
+            pedalRanges.push([hStart + 0.04, hStart + 1.9]);
+            for (let step = 0; step < 4; step++) {
+              const t = hStart + step * 0.5;
+              const vel = 48 + Math.round(Math.sin((idx * 8 + halfIdx * 4 + step) * 0.35) * 6);
+              chord.forEach(p => pushNote(p, t, 0.44, vel, 'left'));
+            }
+          });
+        });
+
+        // Sighing melody (bar 2 starts at beat 4)
+        const melody = [
+          ['C5', 4.0, 2.9, 86], ['B4', 7.0, 0.96, 78],
+          ['B4', 8.0, 2.9, 82], ['C5', 11.0, 0.96, 84],
+          ['B4', 12.0, 2.9, 80], ['A4', 15.0, 0.96, 78],
+          ['B4', 16.0, 2.9, 82], ['A4', 19.0, 0.96, 76],
+          ['G#4', 20.0, 2.9, 78], ['A4', 23.0, 0.96, 78],
+          ['C5', 24.0, 1.45, 86], ['B4', 25.5, 0.48, 82], ['A4', 26.0, 1.9, 78],
+          ['G4', 28.0, 1.9, 80], ['A4', 30.0, 0.96, 82], ['G4', 31.0, 0.96, 78],
+          ['F#4', 32.0, 2.9, 78], ['G4', 35.0, 0.96, 76],
+          ['F#4', 36.0, 2.9, 74], ['E4', 39.0, 0.96, 72],
+          ['F#4', 40.0, 2.8, 72], ['D#4', 42.85, 1.0, 68]
+        ];
+        melody.forEach(([p, s, d, v]) => pushNote(p, s, d, v, 'right'));
+
+        return buildArrangement({
+          id: 'chopin-op28-4',
+          title: 'Prelude in E Minor (Op. 28 No. 4)',
+          composer: 'Frédéric Chopin',
+          subtitle: 'Frédéric Chopin · 4/4 · Largo',
+          bpm: 56,
+          timeSigNum: 4,
+          timeSigDen: 4,
+          notes,
+          pedalRanges
+        });
+      }
+
+      function createDebussyArabesqueRoll() {
+        const notes = [];
+        const pedalRanges = [];
+        const pushNote = (pitch, start, dur, vel, hand) => {
+          notes.push({ pitch, start, dur, vel, hand });
+        };
+
+        // 4/4 Andantino con moto, 12 measures (48 beats)
+        // Iconic opening ascending triplet arpeggios in E major (beats 0..8)
+        const tripletStep = 1 / 3;
+        const openingBars = [
+          { bass: ['D3', 'A3', 'F#4'], arp: ['A4', 'C#5', 'E5', 'D5', 'F#5', 'A5', 'G#5', 'E5', 'C#5', 'B4', 'G#4', 'E4'] },
+          { bass: ['E3', 'B3', 'G#4'], arp: ['G#4', 'B4', 'E5', 'F#5', 'D#5', 'B4', 'A4', 'C#5', 'E5', 'D#5', 'B4', 'G#4'] }
+        ];
+
+        openingBars.forEach((bar, m) => {
+          const b0 = m * 4;
+          bar.bass.forEach((p, idx) => pushNote(p, b0, 3.85, 62 + idx * 3, 'left'));
+          pedalRanges.push([b0 + 0.05, b0 + 3.88]);
+          bar.arp.forEach((p, i) => {
+            pushNote(p, b0 + i * tripletStep, tripletStep * 0.94, 72 + (i % 4) * 5, 'right');
+          });
+        });
+
+        // Measures 3-4: Shimmering cascade down E major (beats 8..16)
+        const cascade3 = ['E5', 'C#5', 'B4', 'A4', 'G#4', 'F#4', 'E4', 'G#4', 'B4', 'E5', 'B4', 'G#4'];
+        pushNote('E2', 8, 3.85, 64, 'left');
+        pushNote('B2', 8, 3.85, 60, 'left');
+        pushNote('G#3', 8, 3.85, 62, 'left');
+        pedalRanges.push([8.05, 11.88]);
+        cascade3.forEach((p, i) => pushNote(p, 8 + i * tripletStep, tripletStep * 0.94, 78 - i * 1.2, 'right'));
+
+        const cascade4 = ['F#4', 'A4', 'C#5', 'E5', 'D#5', 'B4', 'G#4', 'B4', 'E5', 'G#5', 'E5', 'B4'];
+        pushNote('B1', 12, 3.85, 64, 'left');
+        pushNote('F#2', 12, 3.85, 60, 'left');
+        pushNote('D#3', 12, 3.85, 62, 'left');
+        pedalRanges.push([12.05, 15.88]);
+        cascade4.forEach((p, i) => pushNote(p, 12 + i * tripletStep, tripletStep * 0.94, 70 + (i % 6) * 3, 'right'));
+
+        // Measures 5-8: Signature 3-against-2 Arabesque melody (RH triplets vs LH steady 8th notes)
+        const themeBars = [
+          {
+            lh: ['E2', 'B2', 'G#3', 'E4', 'B3', 'G#3', 'E3', 'B2'],
+            rh: ['G#4', 'A4', 'B4', 'C#5', 'B4', 'A4', 'G#4', 'B4', 'E5', 'D#5', 'C#5', 'B4']
+          },
+          {
+            lh: ['A2', 'E3', 'C#4', 'E4', 'C#4', 'A3', 'E3', 'A2'],
+            rh: ['A4', 'B4', 'C#5', 'E5', 'D#5', 'C#5', 'B4', 'C#5', 'D#5', 'F#5', 'E5', 'D#5']
+          },
+          {
+            lh: ['F#2', 'C#3', 'A3', 'C#4', 'A3', 'F#3', 'C#3', 'F#2'],
+            rh: ['C#5', 'D#5', 'E5', 'F#5', 'E5', 'D#5', 'C#5', 'B4', 'A4', 'G#4', 'F#4', 'E4']
+          },
+          {
+            lh: ['B2', 'F#3', 'D#4', 'F#4', 'D#4', 'B3', 'F#3', 'B2'],
+            rh: ['F#4', 'G#4', 'A4', 'B4', 'A4', 'G#4', 'F#4', 'A4', 'D#5', 'C#5', 'B4', 'A4']
+          }
+        ];
+
+        themeBars.forEach((bar, idx) => {
+          const b0 = 16 + idx * 4;
+          pedalRanges.push([b0 + 0.05, b0 + 3.88]);
+          bar.lh.forEach((p, step) => pushNote(p, b0 + step * 0.5, 0.46, 62 + (step % 2 === 0 ? 6 : 0), 'left'));
+          bar.rh.forEach((p, step) => pushNote(p, b0 + step * tripletStep, tripletStep * 0.94, 78 + Math.round(Math.sin(step * 0.6) * 8), 'right'));
+        });
+
+        // Measures 9-10: Luminous resolution on E major
+        pushNote('E2', 32, 3.85, 68, 'left');
+        pushNote('B2', 32, 3.85, 64, 'left');
+        pushNote('G#3', 32, 3.85, 66, 'left');
+        pedalRanges.push([32.05, 39.8]);
+        ['G#4', 'B4', 'E5', 'G#5', 'B5', 'G#5', 'E5', 'B4', 'G#4', 'B4', 'E5', 'G#5'].forEach((p, i) => {
+          pushNote(p, 32 + i * tripletStep, tripletStep * 0.95, 76 - i * 1.4, 'right');
+        });
+        pushNote('E2', 36, 3.85, 62, 'left');
+        pushNote('B2', 36, 3.85, 58, 'left');
+        pushNote('G#3', 36, 3.85, 62, 'left');
+        pushNote('E5', 36, 3.85, 74, 'right');
+        pushNote('B5', 36, 3.85, 70, 'right');
+
+        return buildArrangement({
+          id: 'debussy-arabesque',
+          title: 'Arabesque No. 1 (Opening)',
+          composer: 'Claude Debussy',
+          subtitle: 'Claude Debussy · 4/4 · Andantino con moto',
+          bpm: 88,
+          timeSigNum: 4,
+          timeSigDen: 4,
+          notes,
+          pedalRanges
+        });
+      }
+
+      function createMusicBoxWaltzRoll() {
+        const notes = [];
+        const pedalRanges = [];
+        const pushNote = (pitch, start, dur, vel, hand) => {
+          notes.push({ pitch, start, dur, vel, hand });
+        };
+
+        // Original 3/4 Music Box Waltz, 16 bars (48 beats), sparkling high register
+        const lhWaltz = [
+          ['C4', ['E4', 'G4']],
+          ['G3', ['D4', 'F4', 'B4']],
+          ['C4', ['E4', 'G4']],
+          ['A3', ['E4', 'A4', 'C5']],
+          ['F3', ['C4', 'F4', 'A4']],
+          ['C4', ['E4', 'G4']],
+          ['D4', ['F4', 'A4']],
+          ['G3', ['D4', 'G4', 'B4']],
+          ['C4', ['E4', 'G4']],
+          ['E3', ['B3', 'E4', 'G#4']],
+          ['A3', ['E4', 'A4', 'C5']],
+          ['F3', ['C4', 'F4', 'A4']],
+          ['G3', ['E4', 'G4', 'C5']],
+          ['G3', ['D4', 'F4', 'B4']],
+          ['C4', ['E4', 'G4', 'C5']],
+          ['C4', ['E4', 'G4', 'C5']]
+        ];
+
+        lhWaltz.forEach(([bass, chord], m) => {
+          const b0 = m * 3;
+          pedalRanges.push([b0 + 0.05, b0 + 2.7]);
+          pushNote(bass, b0, 0.9, 68, 'left');
+          if (m < 15) {
+            chord.forEach(p => pushNote(p, b0 + 1, 0.72, 54, 'left'));
+            chord.forEach(p => pushNote(p, b0 + 2, 0.72, 50, 'left'));
+          } else {
+            chord.forEach(p => pushNote(p, b0, 2.8, 66, 'left'));
+          }
+        });
+
+        const rhMel = [
+          // m1-4
+          ['E5', 0, 0.95, 86], ['G5', 1, 0.95, 88], ['C6', 2, 0.95, 92],
+          ['B5', 3, 1.45, 90], ['G5', 4.5, 0.48, 82], ['D5', 5, 0.95, 84],
+          ['E5', 6, 0.95, 86], ['G5', 7, 0.95, 88], ['E6', 8, 0.95, 96],
+          ['C6', 9, 1.9, 92], ['A5', 11, 0.95, 86],
+          // m5-8
+          ['F5', 12, 0.48, 84], ['A5', 12.5, 0.48, 86], ['C6', 13, 0.95, 92], ['A5', 14, 0.95, 86],
+          ['G5', 15, 0.95, 88], ['E5', 16, 0.95, 84], ['C5', 17, 0.95, 82],
+          ['F5', 18, 0.95, 86], ['D5', 19, 0.95, 84], ['A4', 20, 0.95, 80],
+          ['B4', 21, 0.48, 82], ['D5', 21.5, 0.48, 84], ['G5', 22, 0.95, 88], ['F5', 23, 0.95, 84],
+          // m9-12
+          ['E5', 24, 0.48, 88], ['G5', 24.5, 0.48, 90], ['C6', 25, 0.95, 94], ['G5', 26, 0.95, 88],
+          ['E5', 27, 0.95, 86], ['G#5', 28, 0.95, 90], ['B5', 29, 0.95, 92],
+          ['C6', 30, 0.48, 94], ['B5', 30.5, 0.48, 90], ['A5', 31, 0.95, 88], ['E5', 32, 0.95, 84],
+          ['F5', 33, 0.95, 86], ['A5', 34, 0.95, 90], ['D6', 35, 0.95, 96],
+          // m13-16 sparkling run & cadence
+          ['C6', 36, 0.48, 94], ['G5', 36.5, 0.48, 88], ['E5', 37, 0.48, 86], ['G5', 37.5, 0.48, 88], ['C6', 38, 0.95, 94],
+          ['B5', 39, 0.48, 90], ['A5', 39.5, 0.48, 88], ['G5', 40, 0.95, 88], ['F5', 41, 0.48, 84], ['D5', 41.5, 0.48, 82],
+          ['C5', 42, 0.33, 84], ['E5', 42.33, 0.33, 88], ['G5', 42.66, 0.33, 92], ['C6', 43, 0.95, 96], ['E6', 44, 0.95, 98],
+          ['C6', 45, 2.8, 96], ['C7', 45, 2.8, 84]
+        ];
+        rhMel.forEach(([p, s, d, v]) => pushNote(p, s, d, v, 'right'));
+
+        return buildArrangement({
+          id: 'music-box-waltz',
+          title: 'Music Box Waltz (Original)',
+          composer: 'Traditional / Welte Arrangement',
+          subtitle: 'Original Salon Waltz · 3/4 · Allegretto',
+          bpm: 116,
+          timeSigNum: 3,
+          timeSigDen: 4,
+          notes,
+          pedalRanges
+        });
+      }
+
+      const BUILTIN_ROLLS = [
+        createGymnopedieRoll(),
+        createEntertainerRoll(),
+        createBachPreludeRoll(),
+        createChopinPreludeRoll(),
+        createDebussyArabesqueRoll(),
+        createMusicBoxWaltzRoll()
+      ];
+
+      function cloneRoll(roll) {
+        return {
+          ...roll,
+          tempoMap: roll.tempoMap.map(item => ({ ...item })),
+          sustainEvents: roll.sustainEvents.map(item => ({ ...item })),
+          notes: roll.notes.map(n => ({ ...n }))
+        };
+      }
+
+      /* ================================================================
+         Pure-JS Binary Standard MIDI File (SMF 0 & 1) Parser & Exporter
+         ================================================================ */
+      function readAscii(view, offset, length) {
+        let out = '';
+        for (let i = 0; i < length && offset + i < view.byteLength; i++) {
+          out += String.fromCharCode(view.getUint8(offset + i));
+        }
+        return out;
+      }
+
+      function decodeText(bytes) {
+        try {
+          return new TextDecoder('utf-8', { fatal: false }).decode(bytes).replace(/\0/g, '').trim();
+        } catch {
+          let s = '';
+          for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+          return s.replace(/\0/g, '').trim();
+        }
+      }
+
+      function parseMidiFile(arrayBuffer, filename) {
+        if (!(arrayBuffer instanceof ArrayBuffer) || arrayBuffer.byteLength < 14) {
+          throw new Error('File is too small to be a Standard MIDI File.');
+        }
+
+        const view = new DataView(arrayBuffer);
+        const headerId = readAscii(view, 0, 4);
+        if (headerId !== 'MThd') {
+          throw new Error('Missing MThd header chunk — not a valid Standard MIDI (.mid) file.');
+        }
+
+        const headerLength = view.getUint32(4, false);
+        if (headerLength < 6 || 8 + headerLength > view.byteLength) {
+          throw new Error('Malformed MThd header length.');
+        }
+
+        const format = view.getUint16(8, false);
+        if (format !== 0 && format !== 1) {
+          throw new Error('Unsupported SMF Format ' + format + ' (only Format 0 and Format 1 are supported).');
+        }
+
+        const numTracks = view.getUint16(10, false);
+        const division = view.getUint16(12, false);
+        if (numTracks === 0) {
+          throw new Error('MIDI file declares 0 tracks.');
+        }
+
+        let ticksPerQuarter = 480;
+        let smpteTicksPerSec = null;
+        if ((division & 0x8000) !== 0) {
+          const fpsRaw = (division >> 8) & 0xff;
+          const signedFps = fpsRaw >= 128 ? fpsRaw - 256 : fpsRaw;
+          const absFps = Math.abs(signedFps) === 29 ? 29.97 : Math.abs(signedFps) || 24;
+          const ticksPerFrame = division & 0xff || 40;
+          smpteTicksPerSec = absFps * ticksPerFrame;
+        } else {
+          ticksPerQuarter = Math.max(1, division);
+        }
+
+        let offset = 8 + headerLength;
+        let parsedTracks = 0;
+        const rawNotes = [];
+        const rawTempoEvents = [];
+        const rawTimeSigs = [];
+        const rawSustainEvents = [];
+        const trackNames = [];
+        const trackPitchStats = new Map();
+        let maxTick = 0;
+        let nonDrumCount = 0;
+        let drumCount = 0;
+
+        while (parsedTracks < numTracks && offset + 8 <= view.byteLength) {
+          const chunkId = readAscii(view, offset, 4);
+          const chunkLen = view.getUint32(offset + 4, false);
+          offset += 8;
+          const chunkEnd = Math.min(view.byteLength, offset + chunkLen);
+
+          if (chunkId !== 'MTrk') {
+            offset = chunkEnd;
+            continue;
+          }
+
+          const trackIndex = parsedTracks;
+          parsedTracks += 1;
+          let pos = offset;
+          let absTick = 0;
+          let runningStatus = 0;
+          const activeNotes = new Map();
+
+          const readVarLen = () => {
+            let value = 0;
+            for (let i = 0; i < 4 && pos < chunkEnd; i++) {
+              const b = view.getUint8(pos++);
+              value = (value << 7) | (b & 0x7f);
+              if ((b & 0x80) === 0) break;
+            }
+            return value;
+          };
+
+          const closeActiveNote = (key, endTick) => {
+            const stack = activeNotes.get(key);
+            if (!stack || stack.length === 0) return;
+            const started = stack.shift();
+            const durTick = Math.max(Math.round(ticksPerQuarter * 0.08), endTick - started.startTick);
+            if (started.channel === 9) {
+              drumCount += 1;
+            } else {
+              nonDrumCount += 1;
+            }
+            rawNotes.push({
+              pitch: started.pitch,
+              startTick: started.startTick,
+              durationTick: durTick,
+              velocity: started.velocity,
+              track: trackIndex,
+              channel: started.channel
+            });
+            if (started.channel !== 9) {
+              const st = trackPitchStats.get(trackIndex) || { sum: 0, count: 0 };
+              st.sum += started.pitch;
+              st.count += 1;
+              trackPitchStats.set(trackIndex, st);
+            }
+          };
+
+          while (pos < chunkEnd) {
+            const delta = readVarLen();
+            absTick += delta;
+            if (absTick > maxTick) maxTick = absTick;
+            if (pos >= chunkEnd) break;
+
+            let status = view.getUint8(pos);
+            if ((status & 0x80) !== 0) {
+              pos += 1;
+              if (status < 0xf0) {
+                runningStatus = status;
+              } else if (status === 0xf0 || status === 0xf7 || status === 0xff) {
+                runningStatus = 0;
+              }
+            } else {
+              if (runningStatus === 0) {
+                throw new Error('Corrupt MIDI stream in track ' + trackIndex + ': missing status byte.');
+              }
+              status = runningStatus;
+            }
+
+            if (status === 0xff) {
+              if (pos >= chunkEnd) break;
+              const metaType = view.getUint8(pos++);
+              const len = readVarLen();
+              const dataEnd = Math.min(chunkEnd, pos + len);
+              if (metaType === 0x51 && dataEnd - pos >= 3) {
+                const us =
+                  (view.getUint8(pos) << 16) |
+                  (view.getUint8(pos + 1) << 8) |
+                  view.getUint8(pos + 2);
+                if (us > 0) {
+                  rawTempoEvents.push({ tick: absTick, microsPerBeat: us });
+                }
+              } else if (metaType === 0x58 && dataEnd - pos >= 2) {
+                const num = view.getUint8(pos) || 4;
+                const denPow = view.getUint8(pos + 1);
+                const den = Math.pow(2, clamp(denPow, 0, 6));
+                rawTimeSigs.push({ tick: absTick, num, den });
+              } else if (metaType === 0x03 && dataEnd > pos) {
+                const bytes = new Uint8Array(arrayBuffer, pos, dataEnd - pos);
+                const label = decodeText(bytes);
+                if (label) trackNames.push({ track: trackIndex, text: label });
+              } else if (metaType === 0x2f) {
+                pos = dataEnd;
+                break;
+              }
+              pos = dataEnd;
+              continue;
+            }
+
+            if (status === 0xf0 || status === 0xf7) {
+              const len = readVarLen();
+              pos = Math.min(chunkEnd, pos + len);
+              continue;
+            }
+
+            if (status < 0x80 || status >= 0xf0) {
+              continue;
+            }
+
+            const msgType = status & 0xf0;
+            const channel = status & 0x0f;
+            if (pos >= chunkEnd) break;
+            const d1 = view.getUint8(pos++);
+            let d2 = 0;
+            if (msgType !== 0xc0 && msgType !== 0xd0) {
+              if (pos >= chunkEnd) break;
+              d2 = view.getUint8(pos++);
+            }
+
+            if (msgType === 0x90 && d2 > 0) {
+              const key = channel + ':' + d1;
+              const stack = activeNotes.get(key) || [];
+              stack.push({
+                pitch: d1,
+                startTick: absTick,
+                velocity: d2,
+                channel
+              });
+              activeNotes.set(key, stack);
+            } else if (msgType === 0x80 || (msgType === 0x90 && d2 === 0)) {
+              const key = channel + ':' + d1;
+              closeActiveNote(key, absTick);
+            } else if (msgType === 0xb0) {
+              if (d1 === 64 && channel !== 9) {
+                rawSustainEvents.push({ tick: absTick, down: d2 >= 64 });
+              } else if (d1 === 123 || d1 === 120) {
+                for (const key of Array.from(activeNotes.keys())) {
+                  if (key.startsWith(channel + ':')) {
+                    while ((activeNotes.get(key) || []).length > 0) {
+                      closeActiveNote(key, absTick);
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // Close any hanging notes at track end
+          for (const [key, stack] of activeNotes.entries()) {
+            while (stack.length > 0) {
+              closeActiveNote(key, absTick);
+            }
+          }
+
+          offset = chunkEnd;
+        }
+
+        if (parsedTracks === 0) {
+          throw new Error('No MTrk track chunks found inside MIDI file.');
+        }
+
+        let filteredNotes = nonDrumCount > 0
+          ? rawNotes.filter(n => n.channel !== 9)
+          : rawNotes;
+
+        if (filteredNotes.length === 0) {
+          throw new Error('MIDI file parsed cleanly, but contains zero playable note events.');
+        }
+
+        // Convert ticks to beats & build tempo map
+        rawTempoEvents.sort((a, b) => a.tick - b.tick);
+        const tempoEvents = [];
+        for (const ev of rawTempoEvents) {
+          if (tempoEvents.length && tempoEvents[tempoEvents.length - 1].tick === ev.tick) {
+            tempoEvents[tempoEvents.length - 1] = ev;
+          } else {
+            tempoEvents.push(ev);
+          }
+        }
+        if (tempoEvents.length === 0 || tempoEvents[0].tick > 0) {
+          tempoEvents.unshift({ tick: 0, microsPerBeat: 500000 });
+        }
+
+        const tempoMap = [];
+        let accSec = 0;
+        for (let i = 0; i < tempoEvents.length; i++) {
+          const cur = tempoEvents[i];
+          const curBeat = cur.tick / ticksPerQuarter;
+          const bpm = smpteTicksPerSec
+            ? (smpteTicksPerSec / ticksPerQuarter) * 60
+            : 60000000 / cur.microsPerBeat;
+          if (i > 0) {
+            const prev = tempoMap[i - 1];
+            const prevBpm = prev.bpm;
+            accSec += ((curBeat - prev.beat) * 60) / prevBpm;
+          }
+          tempoMap.push({ beat: curBeat, seconds: accSec, bpm });
+        }
+
+        // Determine hand split: if Format 1 has multiple pitched tracks, lower avg pitch track = left
+        let leftTrackId = null;
+        if (trackPitchStats.size >= 2) {
+          let lowestAvg = Infinity;
+          for (const [tIdx, stat] of trackPitchStats.entries()) {
+            const avg = stat.sum / stat.count;
+            if (avg < lowestAvg) {
+              lowestAvg = avg;
+              leftTrackId = tIdx;
+            }
+          }
+        }
+
+        const rollNotes = filteredNotes
+          .filter(n => n.pitch >= MIN_MIDI && n.pitch <= MAX_MIDI)
+          .map((n, idx) => {
+            let hand = n.pitch < 60 ? 'left' : 'right';
+            if (leftTrackId !== null) {
+              hand = n.track === leftTrackId ? 'left' : 'right';
+            }
+            return {
+              id: idx + 1,
+              pitch: n.pitch,
+              startBeat: n.startTick / ticksPerQuarter,
+              durationBeats: Math.max(0.08, n.durationTick / ticksPerQuarter),
+              velocity: clamp(n.velocity, 18, 127),
+              hand
+            };
+          });
+
+        if (rollNotes.length === 0) {
+          throw new Error('All MIDI notes in this file fell outside the 88-key piano range (A0–C8).');
+        }
+
+        rollNotes.sort((a, b) => a.startBeat - b.startBeat || a.pitch - b.pitch);
+
+        const timeSig = rawTimeSigs[0] || { num: 4, den: 4 };
+        const sustainEvents = rawSustainEvents
+          .map(ev => ({ beat: ev.tick / ticksPerQuarter, down: ev.down }))
+          .sort((a, b) => a.beat - b.beat);
+
+        const maxBeat = rollNotes.reduce(
+          (acc, n) => Math.max(acc, n.startBeat + n.durationBeats),
+          timeSig.num * 2
+        );
+        const totalBeats = Math.max(timeSig.num, Math.ceil(maxBeat / timeSig.num) * timeSig.num);
+
+        const cleanFileTitle = String(filename || 'Imported MIDI')
+          .replace(/\.(midi?|smf)$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .trim() || 'Imported MIDI Roll';
+        const firstTrackTitle = trackNames.find(t => t.text.length > 1);
+        const displayTitle = firstTrackTitle ? firstTrackTitle.text : cleanFileTitle;
+        const baseBpm = Math.round(tempoMap[0].bpm);
+
+        return {
+          id: 'custom-midi-' + Date.now(),
+          title: displayTitle,
+          composer: filename || 'Local MIDI File',
+          subtitle: 'SMF Format ' + format + ' · ' + timeSig.num + '/' + timeSig.den + ' · ' + baseBpm + ' BPM' +
+            (drumCount > 0 && nonDrumCount > 0 ? ' (drum channel muted)' : ''),
+          bpm: baseBpm,
+          timeSigNum: timeSig.num,
+          timeSigDen: timeSig.den,
+          totalBeats,
+          tempoMap,
+          sustainEvents,
+          notes: rollNotes,
+          isCustom: true
+        };
+      }
+
+      function encodeVarLen(value) {
+        let v = Math.max(0, Math.round(value));
+        const bytes = [v & 0x7f];
+        while ((v >>= 7) > 0) {
+          bytes.unshift((v & 0x7f) | 0x80);
+        }
+        return bytes;
+      }
+
+      function encodeStrBytes(str) {
+        try {
+          return Array.from(new TextEncoder().encode(str));
+        } catch {
+          return Array.from(String(str)).map(ch => ch.charCodeAt(0) & 0x7f);
+        }
+      }
+
+      function makeTrackChunk(events) {
+        // events: [{ tick, bytes }]
+        events.sort((a, b) => a.tick - b.tick);
+        const body = [];
+        let lastTick = 0;
+        for (const ev of events) {
+          const delta = Math.max(0, Math.round(ev.tick) - lastTick);
+          lastTick += delta;
+          body.push(...encodeVarLen(delta), ...ev.bytes);
+        }
+        // End of Track meta event
+        body.push(0x00, 0xff, 0x2f, 0x00);
+
+        const chunk = new Uint8Array(8 + body.length);
+        chunk[0] = 0x4d; chunk[1] = 0x54; chunk[2] = 0x72; chunk[3] = 0x6b; // MTrk
+        const len = body.length;
+        chunk[4] = (len >>> 24) & 0xff;
+        chunk[5] = (len >>> 16) & 0xff;
+        chunk[6] = (len >>> 8) & 0xff;
+        chunk[7] = len & 0xff;
+        chunk.set(body, 8);
+        return chunk;
+      }
+
+      function exportMidiFile(roll, tempoMult) {
+        const ppqn = 480;
+        const mult = clamp(tempoMult || 1, 0.25, 4);
+
+        // Track 0: Conductor (name, time sig, tempo map)
+        const conductorEvents = [];
+        const nameBytes = encodeStrBytes(roll.title || 'Welte Roll');
+        conductorEvents.push({
+          tick: 0,
+          bytes: [0xff, 0x03, ...encodeVarLen(nameBytes.length), ...nameBytes]
+        });
+
+        const denPow = clamp(Math.round(Math.log2(roll.timeSigDen || 4)), 0, 6);
+        conductorEvents.push({
+          tick: 0,
+          bytes: [0xff, 0x58, 0x04, clamp(roll.timeSigNum || 4, 1, 32), denPow, 24, 8]
+        });
+
+        const tempoSource = (roll.tempoMap && roll.tempoMap.length)
+          ? roll.tempoMap
+          : [{ beat: 0, bpm: roll.bpm || 90 }];
+        for (const t of tempoSource) {
+          const effectiveBpm = clamp(t.bpm * mult, 20, 300);
+          const micros = Math.round(60000000 / effectiveBpm);
+          conductorEvents.push({
+            tick: Math.round(t.beat * ppqn),
+            bytes: [0xff, 0x51, 0x03, (micros >>> 16) & 0xff, (micros >>> 8) & 0xff, micros & 0xff]
+          });
+        }
+
+        const trackChunks = [makeTrackChunk(conductorEvents)];
+
+        const buildHandTrack = (hand, channel, trackLabel) => {
+          const handNotes = roll.notes.filter(n => n.hand === hand);
+          if (handNotes.length === 0 && hand === 'left') return null;
+          if (handNotes.length === 0 && roll.notes.length > 0) return null;
+
+          const events = [];
+          const tBytes = encodeStrBytes(trackLabel);
+          events.push({
+            tick: 0,
+            bytes: [0xff, 0x03, ...encodeVarLen(tBytes.length), ...tBytes]
+          });
+          events.push({
+            tick: 0,
+            bytes: [0xc0 | channel, 0x00] // Acoustic Grand Piano
+          });
+
+          if (hand === 'right' && roll.sustainEvents && roll.sustainEvents.length) {
+            for (const sEv of roll.sustainEvents) {
+              events.push({
+                tick: Math.round(sEv.beat * ppqn),
+                bytes: [0xb0 | channel, 64, sEv.down ? 127 : 0]
+              });
+            }
+          }
+
+          for (const n of handNotes) {
+            const onTick = Math.round(n.startBeat * ppqn);
+            const offTick = Math.max(onTick + 12, Math.round((n.startBeat + n.durationBeats) * ppqn));
+            events.push({
+              tick: onTick,
+              bytes: [0x90 | channel, clamp(n.pitch, 0, 127), clamp(n.velocity, 1, 127)]
+            });
+            events.push({
+              tick: offTick,
+              bytes: [0x80 | channel, clamp(n.pitch, 0, 127), 0]
+            });
+          }
+
+          return makeTrackChunk(events);
+        };
+
+        const rhChunk = buildHandTrack('right', 0, 'Welte Right Hand');
+        const lhChunk = buildHandTrack('left', 1, 'Welte Left Hand');
+        if (rhChunk) trackChunks.push(rhChunk);
+        if (lhChunk) trackChunks.push(lhChunk);
+        if (trackChunks.length === 1) {
+          // Empty roll fallback: include an empty piano track
+          trackChunks.push(makeTrackChunk([{ tick: 0, bytes: [0xc0, 0x00] }]));
+        }
+
+        const totalSize = 14 + trackChunks.reduce((sum, c) => sum + c.length, 0);
+        const out = new Uint8Array(totalSize);
+        // MThd
+        out[0] = 0x4d; out[1] = 0x54; out[2] = 0x68; out[3] = 0x64;
+        out[4] = 0x00; out[5] = 0x00; out[6] = 0x00; out[7] = 0x06;
+        // Format 1
+        out[8] = 0x00; out[9] = 0x01;
+        // Num tracks
+        const tc = trackChunks.length;
+        out[10] = (tc >>> 8) & 0xff;
+        out[11] = tc & 0xff;
+        // Division = PPQN
+        out[12] = (ppqn >>> 8) & 0xff;
+        out[13] = ppqn & 0xff;
+
+        let cursor = 14;
+        for (const chunk of trackChunks) {
+          out.set(chunk, cursor);
+          cursor += chunk.length;
+        }
+        return out;
+      }
+
+      /* ================================================================
+         Tempo Map Beat <-> Seconds Conversion
+         ================================================================ */
+      function beatToSeconds(roll, beat, tempoMult) {
+        const mult = clamp(tempoMult || 1, 0.25, 4);
+        const map = roll.tempoMap && roll.tempoMap.length
+          ? roll.tempoMap
+          : [{ beat: 0, seconds: 0, bpm: roll.bpm || 80 }];
+
+        let seg = map[0];
+        for (let i = 1; i < map.length; i++) {
+          if (map[i].beat <= beat) seg = map[i];
+          else break;
+        }
+        const rawSec = seg.seconds + ((beat - seg.beat) * 60) / seg.bpm;
+        return rawSec / mult;
+      }
+
+      function secondsToBeat(roll, sec, tempoMult) {
+        const mult = clamp(tempoMult || 1, 0.25, 4);
+        const rawSec = Math.max(0, sec * mult);
+        const map = roll.tempoMap && roll.tempoMap.length
+          ? roll.tempoMap
+          : [{ beat: 0, seconds: 0, bpm: roll.bpm || 80 }];
+
+        let seg = map[0];
+        for (let i = 1; i < map.length; i++) {
+          if (map[i].seconds <= rawSec) seg = map[i];
+          else break;
+        }
+        return seg.beat + ((rawSec - seg.seconds) * seg.bpm) / 60;
+      }
+
+      function getBpmAtBeat(roll, beat) {
+        const map = roll.tempoMap && roll.tempoMap.length
+          ? roll.tempoMap
+          : [{ beat: 0, seconds: 0, bpm: roll.bpm || 80 }];
+        let seg = map[0];
+        for (let i = 1; i < map.length; i++) {
+          if (map[i].beat <= beat) seg = map[i];
+          else break;
+        }
+        return seg.bpm;
+      }
+
+      /* ================================================================
+         Web Audio Acoustic Piano Engine (Gesture-Activated Only!)
+         ================================================================ */
+      class PianoAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.dryBus = null;
+          this.wetBus = null;
+          this.compressor = null;
+          this.noiseBuffer = null;
+          this.volume = 0.78;
+          this.activeVoices = new Map(); // voiceKey -> voice object
+          this.sustainedKeys = new Set();
+          this.sustainPedalDown = false;
+          this.ready = false;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return false;
+            this.ctx = new Ctx();
+            this._buildMasterGraph();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          this.ready = true;
+          return true;
+        }
+
+        _buildMasterGraph() {
+          const ctx = this.ctx;
+          this.compressor = ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -16;
+          this.compressor.knee.value = 18;
+          this.compressor.ratio.value = 3.5;
+          this.compressor.attack.value = 0.004;
+          this.compressor.release.value = 0.22;
+
+          this.masterGain = ctx.createGain();
+          this.masterGain.gain.value = this.volume;
+
+          this.dryBus = ctx.createGain();
+          this.dryBus.gain.value = 0.86;
+
+          this.wetBus = ctx.createGain();
+          this.wetBus.gain.value = 0.22;
+
+          // Synthetic wooden soundboard cabinet impulse response
+          const convolver = ctx.createConvolver();
+          const irLen = Math.floor(ctx.sampleRate * 1.35);
+          const irBuf = ctx.createBuffer(2, irLen, ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = irBuf.getChannelData(ch);
+            let lp = 0;
+            for (let i = 0; i < irLen; i++) {
+              const t = i / irLen;
+              const env = Math.pow(1 - t, 3.2) * (1 - Math.exp(-i / 180));
+              const white = Math.random() * 2 - 1;
+              lp = lp * 0.72 + white * 0.28; // warm wooden damping
+              data[i] = lp * env * 0.55;
+            }
+          }
+          convolver.buffer = irBuf;
+
+          // Hammer felt transient noise buffer
+          const noiseLen = Math.floor(ctx.sampleRate * 0.06);
+          this.noiseBuffer = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+          const nData = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < noiseLen; i++) {
+            nData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (noiseLen * 0.22));
+          }
+
+          this.dryBus.connect(this.compressor);
+          this.wetBus.connect(convolver);
+          convolver.connect(this.compressor);
+          this.compressor.connect(this.masterGain);
+          this.masterGain.connect(ctx.destination);
+        }
+
+        setVolume(val) {
+          this.volume = clamp(val, 0, 1);
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+          }
+        }
+
+        setSustainPedal(down) {
+          if (this.sustainPedalDown === down) return;
+          this.sustainPedalDown = down;
+          if (!down && this.ctx) {
+            // Release all sustained voices whose keys are no longer held
+            const toRelease = Array.from(this.sustainedKeys);
+            this.sustainedKeys.clear();
+            for (const vKey of toRelease) {
+              this._dampVoice(vKey, 0.16);
+            }
+          }
+        }
+
+        noteOn(voiceKey, midi, velocity = 84) {
+          if (!this.ctx || this.ctx.state === 'suspended') return;
+          const now = this.ctx.currentTime;
+
+          // Cap polyphony gracefully for low latency
+          if (this.activeVoices.size >= 40) {
+            const oldestKey = this.activeVoices.keys().next().value;
+            this._dampVoice(oldestKey, 0.05);
+          }
+          if (this.activeVoices.has(voiceKey)) {
+            this._dampVoice(voiceKey, 0.03);
+          }
+          this.sustainedKeys.delete(voiceKey);
+
+          const velNorm = clamp(velocity / 127, 0.1, 1);
+          const freq = midiToFreq(midi);
+          const pitchRatio = clamp((midi - 21) / 87, 0, 1);
+
+          const env = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.Q.value = 0.85;
+
+          const startCutoff = clamp(freq * (3.2 + velNorm * 7.2), 260, 12000);
+          const settleCutoff = clamp(freq * (1.25 + velNorm * 1.9), 180, 5200);
+          filter.frequency.setValueAtTime(startCutoff, now);
+          filter.frequency.exponentialRampToValueAtTime(settleCutoff, now + (0.28 + (1 - pitchRatio) * 0.45));
+
+          // Multi-harmonic piano string voice with subtle inharmonicity
+          const osc1 = this.ctx.createOscillator();
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now);
+
+          const osc2 = this.ctx.createOscillator();
+          osc2.type = 'sine';
+          const stretch2 = 2.0 + (1 - pitchRatio) * 0.0014;
+          osc2.frequency.setValueAtTime(freq * stretch2, now);
+
+          const osc3 = this.ctx.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * (3.0 + (1 - pitchRatio) * 0.0028), now);
+
+          const g1 = this.ctx.createGain();
+          g1.gain.value = 0.62;
+          const g2 = this.ctx.createGain();
+          g2.gain.value = 0.25 + (1 - pitchRatio) * 0.14;
+          const g3 = this.ctx.createGain();
+          g3.gain.value = 0.09 + velNorm * 0.1;
+
+          // Soft felt hammer attack noise
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+          const nFilter = this.ctx.createBiquadFilter();
+          nFilter.type = 'bandpass';
+          nFilter.frequency.value = clamp(freq * 2.2, 300, 3200);
+          nFilter.Q.value = 1.4;
+          const nGain = this.ctx.createGain();
+          nGain.gain.value = 0.055 * velNorm;
+
+          const peakGain = (0.14 + velNorm * 0.18) * (1 - pitchRatio * 0.28);
+          const decayTime = 1.6 + (1 - pitchRatio) * 3.4;
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(peakGain, now + 0.004);
+          env.gain.exponentialRampToValueAtTime(Math.max(0.0015, peakGain * 0.22), now + decayTime * 0.38);
+          env.gain.exponentialRampToValueAtTime(0.0008, now + decayTime);
+
+          osc1.connect(g1); g1.connect(filter);
+          osc2.connect(g2); g2.connect(filter);
+          osc3.connect(g3); g3.connect(filter);
+          noise.connect(nFilter); nFilter.connect(nGain); nGain.connect(filter);
+
+          filter.connect(env);
+          env.connect(this.dryBus);
+          env.connect(this.wetBus);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc3.start(now);
+          noise.start(now);
+
+          const stopAt = now + decayTime + 0.25;
+          osc1.stop(stopAt);
+          osc2.stop(stopAt);
+          osc3.stop(stopAt);
+
+          this.activeVoices.set(voiceKey, {
+            env,
+            oscs: [osc1, osc2, osc3],
+            autoStopAt: stopAt
+          });
+        }
+
+        noteOff(voiceKey) {
+          if (!this.activeVoices.has(voiceKey)) return;
+          if (this.sustainPedalDown) {
+            this.sustainedKeys.add(voiceKey);
+            return;
+          }
+          this._dampVoice(voiceKey, 0.12);
+        }
+
+        _dampVoice(voiceKey, releaseSec) {
+          const voice = this.activeVoices.get(voiceKey);
+          if (!voice || !this.ctx) return;
+          this.activeVoices.delete(voiceKey);
+          this.sustainedKeys.delete(voiceKey);
+          const now = this.ctx.currentTime;
+          try {
+            voice.env.gain.cancelScheduledValues(now);
+            voice.env.gain.setValueAtTime(Math.max(0.0001, voice.env.gain.value), now);
+            voice.env.gain.exponentialRampToValueAtTime(0.0001, now + releaseSec);
+            for (const osc of voice.oscs) {
+              osc.stop(now + releaseSec + 0.03);
+            }
+          } catch {
+            // Ignore already stopped oscillators
+          }
+        }
+
+        allNotesOff() {
+          this.sustainedKeys.clear();
+          for (const key of Array.from(this.activeVoices.keys())) {
+            this._dampVoice(key, 0.07);
+          }
+        }
+      }
+
+      /* ================================================================
+         Canvas 2D Paper Roll, Brass Tracker Bar & 88-Key Piano Renderer
+         ================================================================ */
+      class WelteCanvasView {
+        constructor(canvas, callbacks) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.cb = callbacks;
+          this.width = 900;
+          this.height = 500;
+          this.dpr = 1;
+
+          // Computed geometry
+          this.rollX = 28;
+          this.rollW = 844;
+          this.marginW = 18;
+          this.lanesX = 46;
+          this.lanesW = 808;
+          this.colW = this.lanesW / KEY_COUNT;
+          this.trackerY = 390;
+          this.trackerH = 26;
+          this.bridgeH = 8;
+          this.keyboardY = 424;
+          this.keyboardH = 74;
+
+          this.whiteKeys = [];
+          this.blackKeys = [];
+          this._buildKeyShapes();
+
+          this.hoverState = null; // { pitch, beat, noteHit }
+          this.dragState = null;
+
+          this._bindEvents();
+        }
+
+        _buildKeyShapes() {
+          this.whiteKeys = [];
+          this.blackKeys = [];
+          let whiteCount = 0;
+          for (let m = MIN_MIDI; m <= MAX_MIDI; m++) {
+            if (!isBlackKey(m)) whiteCount++;
+          }
+
+          let wIdx = 0;
+          const whiteIndexByMidi = new Map();
+          for (let m = MIN_MIDI; m <= MAX_MIDI; m++) {
+            if (!isBlackKey(m)) {
+              const xNorm = wIdx / whiteCount;
+              const wNorm = 1 / whiteCount;
+              this.whiteKeys.push({ midi: m, xNorm, wNorm });
+              whiteIndexByMidi.set(m, wIdx);
+              wIdx++;
+            }
+          }
+
+          for (let m = MIN_MIDI; m <= MAX_MIDI; m++) {
+            if (isBlackKey(m)) {
+              const prevWhite = whiteIndexByMidi.get(m - 1);
+              const wNorm = (1 / whiteCount) * 0.64;
+              const xNorm = (prevWhite + 1) / whiteCount - wNorm * 0.5;
+              this.blackKeys.push({ midi: m, xNorm, wNorm });
+            }
+          }
+        }
+
+        resize(w, h) {
+          this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = Math.max(280, Math.floor(w));
+          this.height = Math.max(260, Math.floor(h));
+          this.canvas.width = Math.floor(this.width * this.dpr);
+          this.canvas.height = Math.floor(this.height * this.dpr);
+
+          const padX = this.width < 520 ? 6 : 18;
+          this.rollX = padX;
+          this.rollW = this.width - padX * 2;
+          this.marginW = this.width < 520 ? 11 : 17;
+          this.lanesX = this.rollX + this.marginW;
+          this.lanesW = this.rollW - this.marginW * 2;
+          this.colW = this.lanesW / KEY_COUNT;
+
+          this.keyboardH = this.width < 520 ? 62 : 76;
+          this.trackerH = this.width < 520 ? 22 : 26;
+          this.bridgeH = 7;
+          this.keyboardY = this.height - this.keyboardH - 2;
+          this.trackerY = this.keyboardY - this.bridgeH - this.trackerH;
+        }
+
+        _pointerCoords(ev) {
+          const rect = this.canvas.getBoundingClientRect();
+          return {
+            x: ev.clientX - rect.left,
+            y: ev.clientY - rect.top
+          };
+        }
+
+        _hitTestKey(x, y) {
+          if (y < this.keyboardY || y > this.keyboardY + this.keyboardH) return null;
+          if (x < this.lanesX || x > this.lanesX + this.lanesW) return null;
+          const norm = (x - this.lanesX) / this.lanesW;
+          const relY = (y - this.keyboardY) / this.keyboardH;
+
+          if (relY <= 0.64) {
+            for (const bk of this.blackKeys) {
+              if (norm >= bk.xNorm && norm <= bk.xNorm + bk.wNorm) {
+                return bk.midi;
+              }
+            }
+          }
+          for (const wk of this.whiteKeys) {
+            if (norm >= wk.xNorm && norm <= wk.xNorm + wk.wNorm) {
+              return wk.midi;
+            }
+          }
+          return null;
+        }
+
+        _coordsToRollPos(x, y, state) {
+          const pitch = clamp(
+            MIN_MIDI + Math.floor((x - this.lanesX) / this.colW),
+            MIN_MIDI,
+            MAX_MIDI
+          );
+          const rawBeat = state.playheadBeat + (this.trackerY - y) / state.pixelsPerBeat;
+          return { pitch, rawBeat };
+        }
+
+        _findNoteAt(pitch, beat, state) {
+          const tol = Math.max(0.08, 7 / state.pixelsPerBeat);
+          for (let i = state.roll.notes.length - 1; i >= 0; i--) {
+            const n = state.roll.notes[i];
+            if (
+              n.pitch === pitch &&
+              beat >= n.startBeat - tol &&
+              beat <= n.startBeat + n.durationBeats + tol
+            ) {
+              return n;
+            }
+          }
+          return null;
+        }
+
+        _snapBeat(rawBeat, snapStep) {
+          if (!snapStep || snapStep <= 0) return Math.max(0, rawBeat);
+          return Math.max(0, Math.round(rawBeat / snapStep) * snapStep);
+        }
+
+        _bindEvents() {
+          this.canvas.addEventListener('pointerdown', (ev) => {
+            if (ev.button !== 0 && ev.button !== 2) return;
+            this.cb.onUserGesture();
+            const pt = this._pointerCoords(ev);
+
+            // Check miniature keyboard first
+            const keyMidi = this._hitTestKey(pt.x, pt.y);
+            if (keyMidi !== null) {
+              this.canvas.setPointerCapture(ev.pointerId);
+              this.dragState = {
+                type: 'keyboard',
+                pointerId: ev.pointerId,
+                activeMidi: keyMidi
+              };
+              this.cb.onManualKeyOn(keyMidi);
+              return;
+            }
+
+            if (pt.y > this.trackerY) return;
+            const state = this.cb.getState();
+
+            if (state.mode === 'scrub' || ev.button === 2) {
+              this.canvas.setPointerCapture(ev.pointerId);
+              this.canvas.classList.add('scrubbing');
+              this.dragState = {
+                type: 'scrub',
+                pointerId: ev.pointerId,
+                startY: pt.y,
+                startBeat: state.playheadBeat,
+                wasPlaying: state.playing
+              };
+              if (state.playing) this.cb.setPlaying(false);
+              return;
+            }
+
+            if (state.mode === 'punch') {
+              const { pitch, rawBeat } = this._coordsToRollPos(pt.x, pt.y, state);
+              if (rawBeat < -0.1) return;
+              const hit = this._findNoteAt(pitch, rawBeat, state);
+              if (hit) {
+                this.cb.onDeleteNote(hit.id);
+                return;
+              }
+              const snappedStart = this._snapBeat(rawBeat, state.snapStep);
+              const defaultDur = state.snapStep > 0 ? Math.max(0.25, state.snapStep) : 0.5;
+              this.canvas.setPointerCapture(ev.pointerId);
+              this.dragState = {
+                type: 'punch',
+                pointerId: ev.pointerId,
+                pitch,
+                anchorBeat: snappedStart,
+                currentEndBeat: snappedStart + defaultDur,
+                hand: this.cb.resolvePunchHand(pitch)
+              };
+              this.cb.onPreviewNoteOn(pitch);
+            }
+          });
+
+          this.canvas.addEventListener('pointermove', (ev) => {
+            const pt = this._pointerCoords(ev);
+            const state = this.cb.getState();
+
+            if (this.dragState && this.dragState.pointerId === ev.pointerId) {
+              if (this.dragState.type === 'keyboard') {
+                const keyMidi = this._hitTestKey(pt.x, pt.y);
+                if (keyMidi !== this.dragState.activeMidi) {
+                  if (this.dragState.activeMidi !== null) {
+                    this.cb.onManualKeyOff(this.dragState.activeMidi);
+                  }
+                  this.dragState.activeMidi = keyMidi;
+                  if (keyMidi !== null) {
+                    this.cb.onManualKeyOn(keyMidi);
+                  }
+                }
+                return;
+              }
+
+              if (this.dragState.type === 'scrub') {
+                const dy = pt.y - this.dragState.startY;
+                const nextBeat = clamp(
+                  this.dragState.startBeat + dy / state.pixelsPerBeat,
+                  0,
+                  state.roll.totalBeats
+                );
+                this.cb.onScrubToBeat(nextBeat, true);
+                return;
+              }
+
+              if (this.dragState.type === 'punch') {
+                const { rawBeat } = this._coordsToRollPos(pt.x, pt.y, state);
+                const snapped = this._snapBeat(rawBeat, state.snapStep);
+                this.dragState.currentEndBeat = snapped;
+                return;
+              }
+            }
+
+            // Hover inspection
+            if (pt.y <= this.trackerY && pt.x >= this.lanesX && pt.x <= this.lanesX + this.lanesW) {
+              const { pitch, rawBeat } = this._coordsToRollPos(pt.x, pt.y, state);
+              if (rawBeat >= 0) {
+                const noteHit = this._findNoteAt(pitch, rawBeat, state);
+                const snappedBeat = this._snapBeat(rawBeat, state.snapStep);
+                this.hoverState = { pitch, beat: snappedBeat, rawBeat, noteHit };
+                this.cb.onHoverInfo(this.hoverState);
+              } else {
+                this.hoverState = null;
+                this.cb.onHoverInfo(null);
+              }
+            } else {
+              this.hoverState = null;
+              this.cb.onHoverInfo(null);
+            }
+          });
+
+          const finishPointer = (ev) => {
+            if (!this.dragState || this.dragState.pointerId !== ev.pointerId) return;
+            const d = this.dragState;
+            this.dragState = null;
+            this.canvas.classList.remove('scrubbing');
+
+            if (d.type === 'keyboard') {
+              if (d.activeMidi !== null) this.cb.onManualKeyOff(d.activeMidi);
+            } else if (d.type === 'scrub') {
+              this.cb.onScrubEnd();
+            } else if (d.type === 'punch') {
+              this.cb.onPreviewNoteOff(d.pitch);
+              const state = this.cb.getState();
+              const minStep = state.snapStep > 0 ? state.snapStep : 0.25;
+              const startB = Math.min(d.anchorBeat, d.currentEndBeat);
+              const endB = Math.max(d.anchorBeat, d.currentEndBeat);
+              const dur = Math.max(minStep, endB - startB);
+              this.cb.onAddNote({
+                pitch: d.pitch,
+                startBeat: startB,
+                durationBeats: dur,
+                velocity: 84,
+                hand: d.hand
+              });
+            }
+          };
+
+          this.canvas.addEventListener('pointerup', finishPointer);
+          this.canvas.addEventListener('pointercancel', finishPointer);
+          this.canvas.addEventListener('pointerleave', () => {
+            this.hoverState = null;
+            this.cb.onHoverInfo(null);
+          });
+
+          this.canvas.addEventListener('wheel', (ev) => {
+            ev.preventDefault();
+            const state = this.cb.getState();
+            const deltaBeats = -ev.deltaY / state.pixelsPerBeat;
+            const nextBeat = clamp(state.playheadBeat + deltaBeats, 0, state.roll.totalBeats);
+            this.cb.onScrubToBeat(nextBeat, false);
+          }, { passive: false });
+        }
+
+        render(state) {
+          const ctx = this.ctx;
+          ctx.save();
+          ctx.scale(this.dpr, this.dpr);
+
+          // 1. Cabinet dark background
+          ctx.fillStyle = '#19110c';
+          ctx.fillRect(0, 0, this.width, this.height);
+
+          // 2. Aged perforated paper roll sheet
+          const paperGrad = ctx.createLinearGradient(this.rollX, 0, this.rollX + this.rollW, 0);
+          paperGrad.addColorStop(0, '#d8c59e');
+          paperGrad.addColorStop(0.025, '#efe4cc');
+          paperGrad.addColorStop(0.5, '#f3ead6');
+          paperGrad.addColorStop(0.975, '#efe4cc');
+          paperGrad.addColorStop(1, '#d8c59e');
+
+          ctx.fillStyle = paperGrad;
+          ctx.fillRect(this.rollX, 0, this.rollW, this.trackerY);
+
+          // Subtle paper top shadow from upper spool
+          const topShadow = ctx.createLinearGradient(0, 0, 0, 26);
+          topShadow.addColorStop(0, 'rgba(29, 20, 15, 0.34)');
+          topShadow.addColorStop(1, 'rgba(29, 20, 15, 0)');
+          ctx.fillStyle = topShadow;
+          ctx.fillRect(this.rollX, 0, this.rollW, 26);
+
+          // 3. Faint chromatic lane shading & C-octave guides
+          for (let i = 0; i < KEY_COUNT; i++) {
+            const midi = MIN_MIDI + i;
+            const lx = this.lanesX + i * this.colW;
+            if (isBlackKey(midi)) {
+              ctx.fillStyle = 'rgba(30, 45, 64, 0.045)';
+              ctx.fillRect(lx, 0, this.colW, this.trackerY);
+            }
+            if (midi % 12 === 0) {
+              ctx.strokeStyle = 'rgba(130, 110, 82, 0.25)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(lx, 0);
+              ctx.lineTo(lx, this.trackerY);
+              ctx.stroke();
+            }
+          }
+
+          // 4. Sprocket margin perforations + measure barlines
+          const ppb = state.pixelsPerBeat;
+          const visibleBeats = this.trackerY / ppb;
+          const minBeat = Math.max(0, Math.floor(state.playheadBeat));
+          const maxBeat = Math.min(state.roll.totalBeats + 2, Math.ceil(state.playheadBeat + visibleBeats + 1));
+          const sigNum = Math.max(1, state.roll.timeSigNum || 4);
+
+          // Margin sprocket tracks
+          const sprockStep = 0.25;
+          const firstSprock = Math.floor(minBeat / sprockStep) * sprockStep;
+          ctx.fillStyle = '#332519';
+          for (let sb = firstSprock; sb <= maxBeat; sb += sprockStep) {
+            const sy = this.trackerY - (sb - state.playheadBeat) * ppb;
+            if (sy < -6 || sy > this.trackerY) continue;
+            ctx.fillRect(this.rollX + 4, sy - 2, 5, 4);
+            ctx.fillRect(this.rollX + this.rollW - 9, sy - 2, 5, 4);
+          }
+
+          // Sustain pedal dashed track on inner left margin
+          this._renderSustainRibbon(ctx, state, ppb);
+
+          // Barlines & Beat ticks
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textBaseline = 'bottom';
+          for (let b = minBeat; b <= maxBeat; b++) {
+            const y = this.trackerY - (b - state.playheadBeat) * ppb;
+            if (y < 0 || y > this.trackerY) continue;
+            const isMeasure = b % sigNum === 0;
+            ctx.strokeStyle = isMeasure ? 'rgba(122, 98, 66, 0.42)' : 'rgba(145, 123, 92, 0.16)';
+            ctx.lineWidth = isMeasure ? 1.15 : 0.75;
+            ctx.beginPath();
+            ctx.moveTo(this.lanesX, y);
+            ctx.lineTo(this.lanesX + this.lanesW, y);
+            ctx.stroke();
+
+            if (isMeasure && b <= state.roll.totalBeats) {
+              const mNum = Math.floor(b / sigNum) + 1;
+              ctx.fillStyle = '#7e6645';
+              ctx.fillText('M' + mNum, this.lanesX + 3, y - 2);
+            }
+          }
+
+          // 5. Note Perforations
+          const activePitches = new Set(state.manualActiveKeys);
+          const activeNoteIds = new Set();
+
+          for (const n of state.roll.notes) {
+            const endBeat = n.startBeat + n.durationBeats;
+            if (endBeat < state.playheadBeat - 0.1 || n.startBeat > state.playheadBeat + visibleBeats + 0.5) {
+              continue;
+            }
+            const yBottom = this.trackerY - (n.startBeat - state.playheadBeat) * ppb;
+            const yTop = this.trackerY - (endBeat - state.playheadBeat) * ppb;
+            const clampedBottom = Math.min(this.trackerY, yBottom);
+            const clampedTop = Math.max(-4, yTop);
+            const h = clampedBottom - clampedTop;
+            if (h <= 0.5) continue;
+
+            const isPlayingNow =
+              state.playheadBeat >= n.startBeat &&
+              state.playheadBeat < endBeat &&
+              !this.cb.isHandMuted(n.hand);
+
+            if (isPlayingNow) {
+              activePitches.add(n.pitch);
+              activeNoteIds.add(n.id);
+            }
+
+            const laneIdx = n.pitch - MIN_MIDI;
+            const nx = this.lanesX + laneIdx * this.colW + 0.8;
+            const nw = Math.max(2.4, this.colW - 1.6);
+
+            let fill = '#1e2d40';
+            if (state.inkStyle === 'hands') {
+              fill = n.hand === 'left' ? '#8c2d2d' : '#1e4a7a';
+            }
+            if (this.cb.isHandMuted(n.hand)) {
+              ctx.globalAlpha = 0.28;
+            }
+
+            // Recessed punched perforation look
+            this._roundSlot(ctx, nx, clampedTop, nw, Math.max(3, h), Math.min(2.2, nw * 0.32));
+            ctx.fillStyle = fill;
+            ctx.fill();
+
+            // Dark Prussian inner slot edge
+            ctx.strokeStyle = isPlayingNow ? '#f2cc7b' : '#1e2d40';
+            ctx.lineWidth = isPlayingNow ? 1.4 : 0.7;
+            ctx.stroke();
+
+            // Highlight core when firing
+            if (isPlayingNow) {
+              ctx.fillStyle = 'rgba(244, 211, 134, 0.35)';
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          // 6. Drag-punch preview or hover ghost
+          if (this.dragState && this.dragState.type === 'punch') {
+            const d = this.dragState;
+            const minStep = state.snapStep > 0 ? state.snapStep : 0.25;
+            const sB = Math.min(d.anchorBeat, d.currentEndBeat);
+            const eB = Math.max(sB + minStep, Math.max(d.anchorBeat, d.currentEndBeat));
+            const yB = Math.min(this.trackerY, this.trackerY - (sB - state.playheadBeat) * ppb);
+            const yT = this.trackerY - (eB - state.playheadBeat) * ppb;
+            const lx = this.lanesX + (d.pitch - MIN_MIDI) * this.colW + 0.8;
+            const nw = Math.max(2.4, this.colW - 1.6);
+            ctx.fillStyle = d.hand === 'left' ? 'rgba(140, 45, 45, 0.72)' : 'rgba(30, 74, 122, 0.72)';
+            ctx.fillRect(lx, yT, nw, Math.max(4, yB - yT));
+            ctx.strokeStyle = '#c99b49';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(lx, yT, nw, Math.max(4, yB - yT));
+            activePitches.add(d.pitch);
+          } else if (state.mode === 'punch' && this.hoverState && !this.hoverState.noteHit) {
+            const h = this.hoverState;
+            const dur = state.snapStep > 0 ? Math.max(0.25, state.snapStep) : 0.5;
+            const yB = Math.min(this.trackerY, this.trackerY - (h.beat - state.playheadBeat) * ppb);
+            const yT = this.trackerY - (h.beat + dur - state.playheadBeat) * ppb;
+            const lx = this.lanesX + (h.pitch - MIN_MIDI) * this.colW + 0.8;
+            const nw = Math.max(2.4, this.colW - 1.6);
+            ctx.fillStyle = 'rgba(30, 45, 64, 0.25)';
+            ctx.strokeStyle = '#1e2d40';
+            ctx.lineWidth = 1;
+            ctx.fillRect(lx, yT, nw, Math.max(4, yB - yT));
+            ctx.strokeRect(lx, yT, nw, Math.max(4, yB - yT));
+          }
+
+          // 7. Burnished Brass Tracker Bar (88 vacuum ports)
+          this._renderBrassTrackerBar(ctx, activePitches);
+
+          // 8. Pneumatic Collar & 88-Key Ivory/Ebony Piano Keyboard
+          this._renderKeyboard(ctx, activePitches);
+
+          ctx.restore();
+        }
+
+        _roundSlot(ctx, x, y, w, h, r) {
+          const rad = Math.min(r, w * 0.5, h * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(x + rad, y);
+          ctx.lineTo(x + w - rad, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+          ctx.lineTo(x + w, y + h - rad);
+          ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+          ctx.lineTo(x + rad, y + h);
+          ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+          ctx.lineTo(x, y + rad);
+          ctx.quadraticCurveTo(x, y, x + rad, y);
+          ctx.closePath();
+        }
+
+        _renderSustainRibbon(ctx, state, ppb) {
+          const evs = state.roll.sustainEvents || [];
+          if (evs.length === 0) return;
+          const xRibbon = this.rollX + this.marginW - 5;
+          let down = false;
+          let segStartBeat = 0;
+
+          const drawSeg = (b1, b2) => {
+            const yBot = Math.min(this.trackerY, this.trackerY - (b1 - state.playheadBeat) * ppb);
+            const yTop = Math.max(0, this.trackerY - (b2 - state.playheadBeat) * ppb);
+            if (yBot <= yTop) return;
+            ctx.fillStyle = '#8c6523';
+            ctx.fillRect(xRibbon, yTop, 3, yBot - yTop);
+          };
+
+          for (const ev of evs) {
+            if (ev.down && !down) {
+              down = true;
+              segStartBeat = ev.beat;
+            } else if (!ev.down && down) {
+              down = false;
+              drawSeg(segStartBeat, ev.beat);
+            }
+          }
+          if (down) {
+            drawSeg(segStartBeat, state.roll.totalBeats);
+          }
+        }
+
+        _renderBrassTrackerBar(ctx, activePitches) {
+          const y = this.trackerY;
+          const h = this.trackerH;
+
+          const brassGrad = ctx.createLinearGradient(0, y, 0, y + h);
+          brassGrad.addColorStop(0, '#966b21');
+          brassGrad.addColorStop(0.18, '#e3be74');
+          brassGrad.addColorStop(0.52, '#c99b49');
+          brassGrad.addColorStop(0.88, '#916720');
+          brassGrad.addColorStop(1, '#614210');
+
+          ctx.fillStyle = brassGrad;
+          ctx.fillRect(this.rollX, y, this.rollW, h);
+
+          // Top hairline read edge
+          ctx.fillStyle = 'rgba(255, 245, 210, 0.55)';
+          ctx.fillRect(this.rollX, y, this.rollW, 1.2);
+
+          // Brass mounting screws on left & right ends
+          const screwXs = [this.rollX + this.marginW * 0.5, this.rollX + this.rollW - this.marginW * 0.5];
+          for (const sx of screwXs) {
+            ctx.beginPath();
+            ctx.arc(sx, y + h * 0.5, 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = '#6f4b14';
+            ctx.fill();
+            ctx.strokeStyle = '#efd294';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+
+          // 88 pneumatic vacuum holes + active amber glow + octave engravings
+          const portY = y + h * 0.44;
+          const portW = Math.max(1.8, this.colW * 0.52);
+          const portH = Math.max(5.5, h * 0.42);
+
+          ctx.font = '700 8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+
+          for (let i = 0; i < KEY_COUNT; i++) {
+            const midi = MIN_MIDI + i;
+            const cx = this.lanesX + (i + 0.5) * this.colW;
+            const active = activePitches.has(midi);
+
+            if (active) {
+              ctx.fillStyle = 'rgba(255, 232, 152, 0.55)';
+              ctx.beginPath();
+              ctx.arc(cx, portY, Math.max(4, this.colW * 0.75), 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = active ? '#fff4c4' : '#24180f';
+            ctx.fillRect(cx - portW * 0.5, portY - portH * 0.5, portW, portH);
+            ctx.strokeStyle = active ? '#f0b84b' : 'rgba(255, 230, 175, 0.35)';
+            ctx.lineWidth = 0.6;
+            ctx.strokeRect(cx - portW * 0.5, portY - portH * 0.5, portW, portH);
+
+            if (midi % 12 === 0 && this.width >= 430) {
+              ctx.fillStyle = '#2d1c0c';
+              ctx.fillText('C' + (Math.floor(midi / 12) - 1), cx, y + h - 1);
+            }
+          }
+          ctx.textAlign = 'left';
+        }
+
+        _renderKeyboard(ctx, activePitches) {
+          // Mahogany-brass bridge collar
+          const bridgeY = this.trackerY + this.trackerH;
+          ctx.fillStyle = '#23160f';
+          ctx.fillRect(this.rollX, bridgeY, this.rollW, this.bridgeH);
+          ctx.fillStyle = 'rgba(201, 155, 73, 0.3)';
+          ctx.fillRect(this.lanesX, bridgeY + this.bridgeH - 1.5, this.lanesW, 1.5);
+
+          const ky = this.keyboardY;
+          const kh = this.keyboardH;
+
+          // Felt keybed red-burgundy top strip
+          ctx.fillStyle = '#6c2020';
+          ctx.fillRect(this.lanesX, ky - 2, this.lanesW, 3);
+
+          // White keys
+          for (const wk of this.whiteKeys) {
+            const x = this.lanesX + wk.xNorm * this.lanesW;
+            const w = wk.wNorm * this.lanesW;
+            const pressed = activePitches.has(wk.midi);
+
+            if (pressed) {
+              const pg = ctx.createLinearGradient(0, ky, 0, ky + kh);
+              pg.addColorStop(0, '#d59d43');
+              pg.addColorStop(0.25, '#f2d99b');
+              pg.addColorStop(1, '#e1ba68');
+              ctx.fillStyle = pg;
+            } else {
+              const wg = ctx.createLinearGradient(0, ky, 0, ky + kh);
+              wg.addColorStop(0, '#e3d6bc');
+              wg.addColorStop(0.18, '#f6eedb');
+              wg.addColorStop(0.88, '#efe3ca');
+              wg.addColorStop(1, '#cfbfa1');
+              ctx.fillStyle = wg;
+            }
+
+            ctx.fillRect(x, ky, Math.max(1, w - 0.6), kh - (pressed ? 0 : 1.5));
+            ctx.strokeStyle = '#473626';
+            ctx.lineWidth = 0.65;
+            ctx.strokeRect(x, ky, Math.max(1, w - 0.6), kh);
+          }
+
+          // Black keys
+          const bkH = kh * 0.62;
+          for (const bk of this.blackKeys) {
+            const x = this.lanesX + bk.xNorm * this.lanesW;
+            const w = bk.wNorm * this.lanesW;
+            const pressed = activePitches.has(bk.midi);
+
+            ctx.fillStyle = pressed ? '#c99b49' : '#1b1410';
+            ctx.fillRect(x, ky, Math.max(1.5, w), bkH);
+
+            if (!pressed) {
+              ctx.fillStyle = 'rgba(255, 240, 210, 0.14)';
+              ctx.fillRect(x + 0.6, ky + 1, Math.max(0.8, w * 0.35), bkH - 4);
+            }
+            ctx.strokeStyle = pressed ? '#ffe4a3' : '#090604';
+            ctx.lineWidth = 0.7;
+            ctx.strokeRect(x, ky, Math.max(1.5, w), bkH);
+          }
+        }
+      }
+
+      /* ================================================================
+         Main Application Controller
+         ================================================================ */
+      const audio = new PianoAudioEngine();
+
+      const state = {
+        activeRollId: BUILTIN_ROLLS[0].id,
+        roll: cloneRoll(BUILTIN_ROLLS[0]),
+        customRollBase: null,
+        playing: false,
+        loop: true,
+        mode: 'scrub', // 'scrub' | 'punch'
+        inkStyle: 'hands', // 'hands' | 'prussian'
+        sustainMode: 'auto', // 'auto' | 'on' | 'off'
+        snapStep: 0.25,
+        punchHand: 'auto',
+        tempoMultiplier: 1.0,
+        pixelsPerBeat: 76,
+        playheadBeat: 0,
+        leftHandMode: 'normal', // 'normal' | 'mute' | 'solo'
+        rightHandMode: 'normal',
+        manualActiveKeys: new Set(),
+        playingVoiceIds: new Set(),
+        undoStack: [],
+        nextNoteId: 10000,
+        isDirty: false
+      };
+
+      // DOM References
+      const els = {
+        audioPill: document.getElementById('audioPill'),
+        audioPillText: document.getElementById('audioPillText'),
+        rollTitle: document.getElementById('rollTitle'),
+        rollSubtitle: document.getElementById('rollSubtitle'),
+        measureDisplay: document.getElementById('measureDisplay'),
+        bpmDisplay: document.getElementById('bpmDisplay'),
+        noteCountDisplay: document.getElementById('noteCountDisplay'),
+        pedalDisplay: document.getElementById('pedalDisplay'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        rewindBtn: document.getElementById('rewindBtn'),
+        loopBtn: document.getElementById('loopBtn'),
+        modeScrubBtn: document.getElementById('modeScrubBtn'),
+        modePunchBtn: document.getElementById('modePunchBtn'),
+        tempoMultSlider: document.getElementById('tempoMultSlider'),
+        tempoMultVal: document.getElementById('tempoMultVal'),
+        rollCanvas: document.getElementById('rollCanvas'),
+        hoverReadout: document.getElementById('hoverReadout'),
+        scrubSlider: document.getElementById('scrubSlider'),
+        timeDisplay: document.getElementById('timeDisplay'),
+        rollList: document.getElementById('rollList'),
+        dropzone: document.getElementById('dropzone'),
+        midiFileInput: document.getElementById('midiFileInput'),
+        chooseFileBtn: document.getElementById('chooseFileBtn'),
+        exportMidBtn: document.getElementById('exportMidBtn'),
+        midiStatus: document.getElementById('midiStatus'),
+        lhMuteBtn: document.getElementById('lhMuteBtn'),
+        lhSoloBtn: document.getElementById('lhSoloBtn'),
+        rhMuteBtn: document.getElementById('rhMuteBtn'),
+        rhSoloBtn: document.getElementById('rhSoloBtn'),
+        sustainSelect: document.getElementById('sustainSelect'),
+        inkSelect: document.getElementById('inkSelect'),
+        zoomSlider: document.getElementById('zoomSlider'),
+        zoomVal: document.getElementById('zoomVal'),
+        volumeSlider: document.getElementById('volumeSlider'),
+        volumeVal: document.getElementById('volumeVal'),
+        snapSelect: document.getElementById('snapSelect'),
+        punchHandSelect: document.getElementById('punchHandSelect'),
+        undoBtn: document.getElementById('undoBtn'),
+        resetRollBtn: document.getElementById('resetRollBtn'),
+        clearRollBtn: document.getElementById('clearRollBtn'),
+        editBadge: document.getElementById('editBadge')
+      };
+
+      function showBanner(type, text) {
+        els.midiStatus.className = 'status-banner visible ' + type;
+        els.midiStatus.textContent = text;
+      }
+
+      function clearBanner() {
+        els.midiStatus.className = 'status-banner';
+        els.midiStatus.textContent = '';
+      }
+
+      function updateAudioBadge() {
+        if (audio.ready) {
+          els.audioPill.classList.add('ready');
+          els.audioPillText.textContent = 'Audio Active';
+        }
+      }
+
+      function activateAudioOnGesture() {
+        const ok = audio.ensureContext();
+        if (ok) updateAudioBadge();
+      }
+
+      function isHandMuted(hand) {
+        const lhSolo = state.leftHandMode === 'solo';
+        const rhSolo = state.rightHandMode === 'solo';
+        if (lhSolo || rhSolo) {
+          if (hand === 'left') return !lhSolo;
+          return !rhSolo;
+        }
+        return hand === 'left'
+          ? state.leftHandMode === 'mute'
+          : state.rightHandMode === 'mute';
+      }
+
+      function isSustainDownAtBeat(beat) {
+        if (state.sustainMode === 'on') return true;
+        if (state.sustainMode === 'off') return false;
+        let down = false;
+        for (const ev of state.roll.sustainEvents || []) {
+          if (ev.beat <= beat) down = ev.down;
+          else break;
+        }
+        return down;
+      }
+
+      function formatClock(seconds) {
+        const s = Math.max(0, Math.floor(seconds));
+        const mins = Math.floor(s / 60);
+        const rem = s % 60;
+        return mins + ':' + (rem < 10 ? '0' : '') + rem;
+      }
+
+      function persistState() {
+        safeWriteStorage({
+          activeRollId: state.activeRollId,
+          tempoMultiplier: state.tempoMultiplier,
+          pixelsPerBeat: state.pixelsPerBeat,
+          inkStyle: state.inkStyle,
+          sustainMode: state.sustainMode,
+          volume: audio.volume,
+          loop: state.loop,
+          isDirty: state.isDirty,
+          roll: state.isDirty || state.roll.isCustom ? state.roll : null
+        });
+      }
+
+      function hydrateFromStorage() {
+        const saved = safeReadStorage();
+        if (!saved) return;
+
+        if (typeof saved.tempoMultiplier === 'number') {
+          state.tempoMultiplier = clamp(saved.tempoMultiplier, 0.5, 2.0);
+        }
+        if (typeof saved.pixelsPerBeat === 'number') {
+          state.pixelsPerBeat = clamp(saved.pixelsPerBeat, 36, 140);
+        }
+        if (saved.inkStyle === 'hands' || saved.inkStyle === 'prussian') {
+          state.inkStyle = saved.inkStyle;
+        }
+        if (['auto', 'on', 'off'].includes(saved.sustainMode)) {
+          state.sustainMode = saved.sustainMode;
+        }
+        if (typeof saved.volume === 'number') {
+          audio.volume = clamp(saved.volume, 0, 1);
+        }
+        if (typeof saved.loop === 'boolean') {
+          state.loop = saved.loop;
+        }
+
+        const matchedBuiltin = BUILTIN_ROLLS.find(r => r.id === saved.activeRollId);
+        if (saved.roll && Array.isArray(saved.roll.notes)) {
+          state.roll = saved.roll;
+          state.activeRollId = saved.roll.id || (matchedBuiltin ? matchedBuiltin.id : BUILTIN_ROLLS[0].id);
+          state.isDirty = Boolean(saved.isDirty);
+          if (state.roll.isCustom) {
+            state.customRollBase = cloneRoll(state.roll);
+          }
+        } else if (matchedBuiltin) {
+          state.activeRollId = matchedBuiltin.id;
+          state.roll = cloneRoll(matchedBuiltin);
+        }
+
+        state.nextNoteId = state.roll.notes.reduce((m, n) => Math.max(m, n.id || 0), 0) + 1;
+      }
+
+      function stopActiveRollVoices() {
+        for (const vid of state.playingVoiceIds) {
+          audio.noteOff('roll:' + vid);
+        }
+        state.playingVoiceIds.clear();
+      }
+
+      function setPlaying(shouldPlay) {
+        if (shouldPlay) {
+          activateAudioOnGesture();
+          if (state.playheadBeat >= state.roll.totalBeats) {
+            state.playheadBeat = 0;
+          }
+          state.playing = true;
+          lastFrameMs = performance.now();
+        } else {
+          state.playing = false;
+          stopActiveRollVoices();
+          audio.setSustainPedal(false);
+        }
+        syncUI();
+      }
+
+      function loadRoll(rollObj, isCustom = false) {
+        setPlaying(false);
+        state.roll = cloneRoll(rollObj);
+        state.activeRollId = state.roll.id;
+        state.customRollBase = isCustom ? cloneRoll(rollObj) : null;
+        state.playheadBeat = 0;
+        state.undoStack = [];
+        state.isDirty = false;
+        state.nextNoteId = state.roll.notes.reduce((m, n) => Math.max(m, n.id || 0), 0) + 1;
+        persistState();
+        renderRollSelector();
+        syncUI();
+        canvasView.render(state);
+      }
+
+      function pushUndoSnapshot() {
+        state.undoStack.push(state.roll.notes.map(n => ({ ...n })));
+        if (state.undoStack.length > 50) state.undoStack.shift();
+      }
+
+      function undoLastEdit() {
+        if (state.undoStack.length === 0) return;
+        stopActiveRollVoices();
+        state.roll.notes = state.undoStack.pop();
+        state.isDirty = true;
+        persistState();
+        syncUI();
+        canvasView.render(state);
+      }
+
+      function renderRollSelector() {
+        els.rollList.innerHTML = '';
+        BUILTIN_ROLLS.forEach((r) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'roll-item' + (!state.roll.isCustom && state.activeRollId === r.id ? ' active' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(!state.roll.isCustom && state.activeRollId === r.id));
+
+          const main = document.createElement('div');
+          main.className = 'roll-item-main';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'roll-item-name';
+          nameSpan.textContent = r.title;
+          const compSpan = document.createElement('span');
+          compSpan.className = 'roll-item-composer';
+          compSpan.textContent = r.composer;
+          main.appendChild(nameSpan);
+          main.appendChild(compSpan);
+
+          const meta = document.createElement('span');
+          meta.className = 'roll-item-meta';
+          meta.textContent = r.timeSigNum + '/' + r.timeSigDen + ' · ' + r.bpm;
+
+          btn.appendChild(main);
+          btn.appendChild(meta);
+          btn.addEventListener('click', () => {
+            activateAudioOnGesture();
+            clearBanner();
+            loadRoll(r, false);
+          });
+          els.rollList.appendChild(btn);
+        });
+      }
+
+      function syncUI() {
+        els.rollTitle.textContent = state.roll.title;
+        els.rollSubtitle.textContent = state.roll.subtitle;
+        els.noteCountDisplay.textContent = String(state.roll.notes.length);
+
+        const sigNum = Math.max(1, state.roll.timeSigNum || 4);
+        const measureIdx = Math.floor(state.playheadBeat / sigNum) + 1;
+        const beatInMeasure = Math.floor(state.playheadBeat % sigNum) + 1;
+        els.measureDisplay.textContent =
+          (measureIdx < 10 ? '0' : '') + measureIdx + ':' + beatInMeasure;
+
+        const baseBpm = getBpmAtBeat(state.roll, state.playheadBeat);
+        const effectiveBpm = Math.round(baseBpm * state.tempoMultiplier);
+        els.bpmDisplay.textContent = effectiveBpm + ' BPM';
+
+        const pedalDown = isSustainDownAtBeat(state.playheadBeat);
+        els.pedalDisplay.textContent = pedalDown ? 'HOLD' : 'UP';
+        els.pedalDisplay.style.color = pedalDown ? '#f6d486' : 'var(--brass-bright)';
+
+        els.playPauseBtn.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+        els.loopBtn.classList.toggle('btn-active', state.loop);
+        els.loopBtn.setAttribute('aria-pressed', String(state.loop));
+
+        els.modeScrubBtn.classList.toggle('active', state.mode === 'scrub');
+        els.modeScrubBtn.setAttribute('aria-pressed', String(state.mode === 'scrub'));
+        els.modePunchBtn.classList.toggle('active', state.mode === 'punch');
+        els.modePunchBtn.setAttribute('aria-pressed', String(state.mode === 'punch'));
+        els.rollCanvas.classList.toggle('punch-mode', state.mode === 'punch');
+
+        els.tempoMultSlider.value = String(state.tempoMultiplier);
+        els.tempoMultVal.textContent = state.tempoMultiplier.toFixed(2) + '×';
+
+        els.zoomSlider.value = String(state.pixelsPerBeat);
+        els.zoomVal.textContent = state.pixelsPerBeat + 'px';
+
+        els.volumeSlider.value = String(audio.volume);
+        els.volumeVal.textContent = Math.round(audio.volume * 100) + '%';
+
+        els.sustainSelect.value = state.sustainMode;
+        els.inkSelect.value = state.inkStyle;
+        els.snapSelect.value = String(state.snapStep);
+        els.punchHandSelect.value = state.punchHand;
+
+        els.lhMuteBtn.classList.toggle('active-mute', state.leftHandMode === 'mute');
+        els.lhMuteBtn.setAttribute('aria-pressed', String(state.leftHandMode === 'mute'));
+        els.lhSoloBtn.classList.toggle('active-solo', state.leftHandMode === 'solo');
+        els.lhSoloBtn.setAttribute('aria-pressed', String(state.leftHandMode === 'solo'));
+
+        els.rhMuteBtn.classList.toggle('active-mute', state.rightHandMode === 'mute');
+        els.rhMuteBtn.setAttribute('aria-pressed', String(state.rightHandMode === 'mute'));
+        els.rhSoloBtn.classList.toggle('active-solo', state.rightHandMode === 'solo');
+        els.rhSoloBtn.setAttribute('aria-pressed', String(state.rightHandMode === 'solo'));
+
+        els.undoBtn.disabled = state.undoStack.length === 0;
+        els.editBadge.textContent = state.isDirty ? 'Edited Roll' : (state.roll.isCustom ? 'Imported .MID' : 'Clean Roll');
+
+        const curSec = beatToSeconds(state.roll, state.playheadBeat, state.tempoMultiplier);
+        const totSec = beatToSeconds(state.roll, state.roll.totalBeats, state.tempoMultiplier);
+        els.scrubSlider.max = String(state.roll.totalBeats);
+        els.scrubSlider.value = String(state.playheadBeat);
+        els.timeDisplay.textContent = formatClock(curSec) + ' / ' + formatClock(totSec);
+      }
+
+      // Initialize Canvas View
+      const canvasView = new WelteCanvasView(els.rollCanvas, {
+        getState: () => state,
+        isHandMuted,
+        setPlaying,
+        onUserGesture: activateAudioOnGesture,
+        onManualKeyOn: (midi) => {
+          activateAudioOnGesture();
+          state.manualActiveKeys.add(midi);
+          audio.noteOn('manual:' + midi, midi, 92);
+          canvasView.render(state);
+        },
+        onManualKeyOff: (midi) => {
+          state.manualActiveKeys.delete(midi);
+          audio.noteOff('manual:' + midi);
+          canvasView.render(state);
+        },
+        onPreviewNoteOn: (midi) => {
+          activateAudioOnGesture();
+          audio.noteOn('preview:' + midi, midi, 84);
+        },
+        onPreviewNoteOff: (midi) => {
+          audio.noteOff('preview:' + midi);
+        },
+        resolvePunchHand: (pitch) => {
+          if (state.punchHand === 'left' || state.punchHand === 'right') return state.punchHand;
+          return pitch < 60 ? 'left' : 'right';
+        },
+        onAddNote: ({ pitch, startBeat, durationBeats, velocity, hand }) => {
+          pushUndoSnapshot();
+          const newId = state.nextNoteId++;
+          state.roll.notes.push({
+            id: newId,
+            pitch,
+            startBeat,
+            durationBeats,
+            velocity,
+            hand
+          });
+          state.roll.notes.sort((a, b) => a.startBeat - b.startBeat || a.pitch - b.pitch);
+          if (startBeat + durationBeats > state.roll.totalBeats) {
+            const sig = state.roll.timeSigNum || 4;
+            state.roll.totalBeats = Math.ceil((startBeat + durationBeats) / sig) * sig;
+          }
+          state.isDirty = true;
+          persistState();
+          syncUI();
+          canvasView.render(state);
+        },
+        onDeleteNote: (noteId) => {
+          pushUndoSnapshot();
+          state.roll.notes = state.roll.notes.filter(n => n.id !== noteId);
+          state.isDirty = true;
+          persistState();
+          syncUI();
+          canvasView.render(state);
+        },
+        onScrubToBeat: (nextBeat, auditionCrossing) => {
+          const prevBeat = state.playheadBeat;
+          state.playheadBeat = clamp(nextBeat, 0, state.roll.totalBeats);
+          if (auditionCrossing && audio.ready) {
+            const lo = Math.min(prevBeat, state.playheadBeat);
+            const hi = Math.max(prevBeat, state.playheadBeat);
+            if (hi - lo > 0.002 && hi - lo < 1.2) {
+              for (const n of state.roll.notes) {
+                if (n.startBeat >= lo && n.startBeat <= hi && !isHandMuted(n.hand)) {
+                  audio.noteOn('scrub:' + n.id, n.pitch, n.velocity);
+                  setTimeout(() => audio.noteOff('scrub:' + n.id), 140);
+                }
+              }
+            }
+          }
+          syncUI();
+          canvasView.render(state);
+        },
+        onScrubEnd: () => {
+          // Keep paused at scrubbed beat cleanly
+        },
+        onHoverInfo: (info) => {
+          if (!info) {
+            els.hoverReadout.classList.remove('visible');
+            return;
+          }
+          const sigNum = Math.max(1, state.roll.timeSigNum || 4);
+          if (info.noteHit) {
+            const n = info.noteHit;
+            const m = Math.floor(n.startBeat / sigNum) + 1;
+            const b = (n.startBeat % sigNum) + 1;
+            els.hoverReadout.textContent =
+              midiToNoteName(n.pitch) +
+              ' · M' + m + ':' + b.toFixed(1) +
+              ' · Vel ' + n.velocity +
+              ' · ' + (n.hand === 'left' ? 'LH' : 'RH') +
+              (state.mode === 'punch' ? ' (click to erase)' : '');
+          } else {
+            const m = Math.floor(info.beat / sigNum) + 1;
+            const b = (info.beat % sigNum) + 1;
+            els.hoverReadout.textContent =
+              midiToNoteName(info.pitch) + ' · M' + m + ':' + b.toFixed(2);
+          }
+          els.hoverReadout.classList.add('visible');
+        }
+      });
+
+      // ResizeObserver for crisp DPR rendering on any screen width
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            canvasView.resize(entry.contentRect.width, entry.contentRect.height);
+            canvasView.render(state);
+          }
+        });
+        ro.observe(els.rollCanvas.parentElement);
+      } else {
+        window.addEventListener('resize', () => {
+          const rect = els.rollCanvas.parentElement.getBoundingClientRect();
+          canvasView.resize(rect.width, rect.height);
+          canvasView.render(state);
+        });
+      }
+
+      /* ================================================================
+         Playback Animation Loop
+         ================================================================ */
+      let lastFrameMs = performance.now();
+
+      function tickPlayback(nowMs) {
+        const dtSec = Math.min(0.1, Math.max(0, (nowMs - lastFrameMs) / 1000));
+        lastFrameMs = nowMs;
+
+        if (state.playing) {
+          const prevSec = beatToSeconds(state.roll, state.playheadBeat, state.tempoMultiplier);
+          const nextSec = prevSec + dtSec;
+          const nextBeat = secondsToBeat(state.roll, nextSec, state.tempoMultiplier);
+
+          const prevBeat = state.playheadBeat;
+          state.playheadBeat = nextBeat;
+
+          // Update damper pedal state
+          audio.setSustainPedal(isSustainDownAtBeat(state.playheadBeat));
+
+          // Trigger Note Ons & Note Offs cleanly
+          const stillActive = new Set();
+          for (const n of state.roll.notes) {
+            const endBeat = n.startBeat + n.durationBeats;
+            const isInside = state.playheadBeat >= n.startBeat && state.playheadBeat < endBeat;
+            const crossedStart = n.startBeat >= prevBeat && n.startBeat <= state.playheadBeat;
+
+            if ((isInside || crossedStart) && !isHandMuted(n.hand)) {
+              if (!state.playingVoiceIds.has(n.id)) {
+                audio.noteOn('roll:' + n.id, n.pitch, n.velocity);
+              }
+              if (isInside) {
+                stillActive.add(n.id);
+              } else {
+                audio.noteOff('roll:' + n.id);
+              }
+            }
+          }
+
+          for (const oldId of state.playingVoiceIds) {
+            if (!stillActive.has(oldId)) {
+              audio.noteOff('roll:' + oldId);
+            }
+          }
+          state.playingVoiceIds = stillActive;
+
+          if (state.playheadBeat >= state.roll.totalBeats) {
+            stopActiveRollVoices();
+            if (state.loop) {
+              state.playheadBeat = 0;
+            } else {
+              state.playheadBeat = state.roll.totalBeats;
+              setPlaying(false);
+            }
+          }
+
+          syncUI();
+          canvasView.render(state);
+        }
+
+        requestAnimationFrame(tickPlayback);
+      }
+
+      /* ================================================================
+         UI Control Wiring
+         ================================================================ */
+      els.playPauseBtn.addEventListener('click', () => {
+        setPlaying(!state.playing);
+      });
+
+      els.rewindBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        stopActiveRollVoices();
+        state.playheadBeat = 0;
+        syncUI();
+        canvasView.render(state);
+      });
+
+      els.loopBtn.addEventListener('click', () => {
+        state.loop = !state.loop;
+        persistState();
+        syncUI();
+      });
+
+      els.modeScrubBtn.addEventListener('click', () => {
+        state.mode = 'scrub';
+        syncUI();
+      });
+
+      els.modePunchBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        state.mode = 'punch';
+        syncUI();
+      });
+
+      els.tempoMultSlider.addEventListener('input', () => {
+        state.tempoMultiplier = parseFloat(els.tempoMultSlider.value) || 1.0;
+        persistState();
+        syncUI();
+      });
+
+      els.scrubSlider.addEventListener('input', () => {
+        activateAudioOnGesture();
+        stopActiveRollVoices();
+        state.playheadBeat = clamp(parseFloat(els.scrubSlider.value) || 0, 0, state.roll.totalBeats);
+        syncUI();
+        canvasView.render(state);
+      });
+
+      els.zoomSlider.addEventListener('input', () => {
+        state.pixelsPerBeat = parseInt(els.zoomSlider.value, 10) || 76;
+        persistState();
+        syncUI();
+        canvasView.render(state);
+      });
+
+      els.volumeSlider.addEventListener('input', () => {
+        activateAudioOnGesture();
+        audio.setVolume(parseFloat(els.volumeSlider.value));
+        persistState();
+        syncUI();
+      });
+
+      els.sustainSelect.addEventListener('change', () => {
+        state.sustainMode = els.sustainSelect.value;
+        audio.setSustainPedal(isSustainDownAtBeat(state.playheadBeat));
+        persistState();
+        syncUI();
+      });
+
+      els.inkSelect.addEventListener('change', () => {
+        state.inkStyle = els.inkSelect.value;
+        persistState();
+        syncUI();
+        canvasView.render(state);
+      });
+
+      els.snapSelect.addEventListener('change', () => {
+        state.snapStep = parseFloat(els.snapSelect.value) || 0;
+        syncUI();
+      });
+
+      els.punchHandSelect.addEventListener('change', () => {
+        state.punchHand = els.punchHandSelect.value;
+        syncUI();
+      });
+
+      function toggleHandMode(hand, mode) {
+        activateAudioOnGesture();
+        if (hand === 'left') {
+          state.leftHandMode = state.leftHandMode === mode ? 'normal' : mode;
+        } else {
+          state.rightHandMode = state.rightHandMode === mode ? 'normal' : mode;
+        }
+        stopActiveRollVoices();
+        syncUI();
+        canvasView.render(state);
+      }
+
+      els.lhMuteBtn.addEventListener('click', () => toggleHandMode('left', 'mute'));
+      els.lhSoloBtn.addEventListener('click', () => toggleHandMode('left', 'solo'));
+      els.rhMuteBtn.addEventListener('click', () => toggleHandMode('right', 'mute'));
+      els.rhSoloBtn.addEventListener('click', () => toggleHandMode('right', 'solo'));
+
+      els.undoBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        undoLastEdit();
+      });
+
+      els.clearRollBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        if (state.roll.notes.length === 0) return;
+        pushUndoSnapshot();
+        stopActiveRollVoices();
+        state.roll.notes = [];
+        state.isDirty = true;
+        persistState();
+        syncUI();
+        canvasView.render(state);
+        showBanner('success', 'Paper roll cleared — switch to Punch Notes to compose your own perforations.');
+      });
+
+      els.resetRollBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        clearBanner();
+        if (state.roll.isCustom && state.customRollBase) {
+          loadRoll(state.customRollBase, true);
+        } else {
+          const orig = BUILTIN_ROLLS.find(r => r.id === state.activeRollId) || BUILTIN_ROLLS[0];
+          loadRoll(orig, false);
+        }
+      });
+
+      /* ================================================================
+         Local File Input (.MID / .MIDI Drag & Drop + File Picker + Export)
+         ================================================================ */
+      async function handleIncomingMidiFile(file) {
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const parsedRoll = parseMidiFile(buf, file.name);
+          loadRoll(parsedRoll, true);
+          showBanner(
+            'success',
+            'Loaded "' + parsedRoll.title + '" (' + parsedRoll.notes.length + ' perforations, ' +
+            parsedRoll.timeSigNum + '/' + parsedRoll.timeSigDen + ').'
+          );
+        } catch (err) {
+          showBanner(
+            'error',
+            'Could not load "' + file.name + '": ' + (err && err.message ? err.message : 'Invalid MIDI binary.')
+          );
+        }
+      }
+
+      els.chooseFileBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        els.midiFileInput.click();
+      });
+
+      els.midiFileInput.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (file) handleIncomingMidiFile(file);
+        els.midiFileInput.value = '';
+      });
+
+      els.dropzone.addEventListener('dragover', (ev) => {
+        ev.preventDefault();
+        els.dropzone.classList.add('drag-over');
+      });
+
+      els.dropzone.addEventListener('dragleave', () => {
+        els.dropzone.classList.remove('drag-over');
+      });
+
+      els.dropzone.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        els.dropzone.classList.remove('drag-over');
+        const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+        if (file) handleIncomingMidiFile(file);
+      });
+
+      els.dropzone.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          els.midiFileInput.click();
+        }
+      });
+
+      els.exportMidBtn.addEventListener('click', () => {
+        activateAudioOnGesture();
+        const midiBytes = exportMidiFile(state.roll, state.tempoMultiplier);
+        const blob = new Blob([midiBytes], { type: 'audio/midi' });
+        const url = URL.createObjectURL(blob);
+        const slug = (state.roll.title || 'welte-roll')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '') || 'welte-roll';
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = slug + '.mid';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showBanner('success', 'Exported "' + slug + '.mid" (' + midiBytes.length + ' bytes, SMF Format 1).');
+      });
+
+      // Global Keyboard Shortcuts
+      document.addEventListener('keydown', (ev) => {
+        const tag = ev.target && ev.target.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+        if (ev.code === 'Space') {
+          ev.preventDefault();
+          setPlaying(!state.playing);
+        } else if (ev.key === 'r' || ev.key === 'R') {
+          activateAudioOnGesture();
+          stopActiveRollVoices();
+          state.playheadBeat = 0;
+          syncUI();
+          canvasView.render(state);
+        } else if (ev.key === 'p' || ev.key === 'P') {
+          activateAudioOnGesture();
+          state.mode = state.mode === 'punch' ? 'scrub' : 'punch';
+          syncUI();
+        } else if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z') {
+          ev.preventDefault();
+          activateAudioOnGesture();
+          undoLastEdit();
+        }
+      });
+
+      /* ================================================================
+         Boot & Initial Pre-Seeded Render
+         ================================================================ */
+      hydrateFromStorage();
+      renderRollSelector();
+      syncUI();
+      const initialRect = els.rollCanvas.parentElement.getBoundingClientRect();
+      if (initialRect.width > 0 && initialRect.height > 0) {
+        canvasView.resize(initialRect.width, initialRect.height);
+      }
+      canvasView.render(state);
+      requestAnimationFrame(tickPlayback);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ridge Print — Topographic Poster &amp; GPX/KML Lithograph Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f4f2ec' stroke='%237d6b56' stroke-width='2'/%3E%3Cpolyline points='4,23 11,14 16,18 22,9 28,23' fill='none' stroke='%231f6f8b' stroke-width='2.5' stroke-linejoin='round'/%3E%3Ccircle cx='22' cy='9' r='2.5' fill='%23c83e2b'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --paper-rag: #f4f2ec;
+      --paper-matte: #fbfaf6;
+      --paper-recess: #ece8de;
+      --ink-alpine: #162028;
+      --ink-muted: #525d66;
+      --sepia-contour: #7d6b56;
+      --glacier-cyan: #1f6f8b;
+      --glacier-cyan-soft: rgba(31, 111, 139, 0.12);
+      --vermilion-summit: #c83e2b;
+      --alpine-green: #3d7a5a;
+      --tick-hairline: #ccc4b4;
+      --tick-strong: #a99f8c;
+      --shadow-plate: 0 18px 44px rgba(22, 32, 40, 0.10), 0 2px 8px rgba(22, 32, 40, 0.06);
+      --font-sans: 'Helvetica Neue', Helvetica, 'Liberation Sans', Arial, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --radius-sm: 4px;
+      --radius-md: 6px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--paper-rag);
+      color: var(--ink-alpine);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--paper-rag);
+      background-image:
+        linear-gradient(to right, rgba(204, 196, 180, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(204, 196, 180, 0.22) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--ink-alpine);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--glacier-cyan);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--glacier-cyan);
+      outline-offset: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* Compact Swiss Top Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      background-color: var(--paper-matte);
+      border-bottom: 1px solid var(--tick-hairline);
+      padding: 6px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      letter-spacing: 0.01em;
+      flex-wrap: wrap;
+    }
+
+    .topbar-home {
+      font-weight: 600;
+      color: var(--ink-alpine);
+      padding: 3px 6px 3px 0;
+    }
+
+    .topbar-sep {
+      color: var(--tick-strong);
+      user-select: none;
+    }
+
+    .topbar-crumb {
+      color: var(--ink-muted);
+    }
+
+    .topbar-title {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 12px;
+      color: var(--ink-alpine);
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--alpine-green);
+      background-color: rgba(61, 122, 90, 0.08);
+      border: 1px solid rgba(61, 122, 90, 0.28);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .privacy-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: var(--alpine-green);
+      flex-shrink: 0;
+    }
+
+    /* Main Studio Grid */
+    .studio-shell {
+      flex: 1;
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Left Cartography Bench */
+    .control-bench {
+      background-color: var(--paper-matte);
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .bench-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--tick-hairline);
+      background-color: var(--paper-recess);
+    }
+
+    .bench-tab {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--tick-hairline);
+      background: transparent;
+      padding: 10px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .bench-tab:last-child {
+      border-right: none;
+    }
+
+    .bench-tab[aria-selected="true"] {
+      background-color: var(--paper-matte);
+      color: var(--ink-alpine);
+      box-shadow: inset 0 -2px 0 var(--glacier-cyan);
+    }
+
+    .bench-panel {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bench-panel[hidden] {
+      display: none;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--sepia-contour);
+      margin: 0 0 6px;
+    }
+
+    /* Local File Dropzone */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--tick-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-rag);
+      padding: 14px 12px;
+      text-align: center;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dropzone.is-dragover {
+      border-color: var(--glacier-cyan);
+      background-color: var(--glacier-cyan-soft);
+    }
+
+    .dropzone-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .dropzone-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-alpine);
+      margin-bottom: 2px;
+    }
+
+    .dropzone-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .file-feedback {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--tick-hairline);
+      background-color: var(--paper-rag);
+      color: var(--ink-alpine);
+      display: none;
+    }
+
+    .file-feedback.is-visible {
+      display: block;
+    }
+
+    .file-feedback.is-error {
+      border-color: rgba(200, 62, 43, 0.45);
+      background-color: rgba(200, 62, 43, 0.08);
+      color: var(--vermilion-summit);
+    }
+
+    /* Preset Track List */
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      padding: 9px 10px;
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-matte);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--tick-strong);
+      background-color: var(--paper-rag);
+    }
+
+    .preset-btn.is-active {
+      border-color: var(--glacier-cyan);
+      background-color: var(--glacier-cyan-soft);
+    }
+
+    .preset-name {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-alpine);
+      line-height: 1.25;
+    }
+
+    .preset-region {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .preset-peak {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--vermilion-summit);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Live Telemetry Grid */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      background-color: var(--tick-hairline);
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .tele-cell {
+      background-color: var(--paper-matte);
+      padding: 7px 9px;
+    }
+
+    .tele-k {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sepia-contour);
+    }
+
+    .tele-v {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-alpine);
+      margin-top: 1px;
+    }
+
+    /* Range Controls */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .slider-title {
+      font-weight: 600;
+      color: var(--ink-alpine);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--glacier-cyan);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--glacier-cyan);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .slider-hint {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Layer Toggles */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .toggle-chip {
+      appearance: none;
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-rag);
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .toggle-chip[aria-pressed="true"] {
+      border-color: var(--glacier-cyan);
+      background-color: var(--glacier-cyan-soft);
+      color: var(--ink-alpine);
+    }
+
+    .toggle-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid var(--tick-strong);
+      background-color: transparent;
+      flex-shrink: 0;
+    }
+
+    .toggle-chip[aria-pressed="true"] .toggle-led {
+      border-color: var(--glacier-cyan);
+      background-color: var(--glacier-cyan);
+    }
+
+    /* Form Inputs */
+    .field-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-alpine);
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 7px 9px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--ink-alpine);
+      background-color: var(--paper-rag);
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+    }
+
+    .text-input:focus {
+      outline: none;
+      border-color: var(--glacier-cyan);
+      background-color: var(--paper-matte);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--tick-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-matte);
+      color: var(--ink-alpine);
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background-color: var(--paper-rag);
+      border-color: var(--ink-alpine);
+    }
+
+    .action-btn.is-primary {
+      background-color: var(--ink-alpine);
+      border-color: var(--ink-alpine);
+      color: var(--paper-matte);
+    }
+
+    .action-btn.is-primary:hover {
+      background-color: var(--glacier-cyan);
+      border-color: var(--glacier-cyan);
+    }
+
+    .action-btn.is-accent {
+      background-color: var(--vermilion-summit);
+      border-color: var(--vermilion-summit);
+      color: var(--paper-matte);
+    }
+
+    .action-btn.is-accent:hover {
+      background-color: #a93221;
+      border-color: #a93221;
+    }
+
+    /* Poster Stage & Toolbar */
+    .poster-stage-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .stage-toolbar {
+      background-color: var(--paper-matte);
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background-color: var(--paper-rag);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--tick-hairline);
+      background: transparent;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .seg-btn:last-child {
+      border-right: none;
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background-color: var(--ink-alpine);
+      color: var(--paper-matte);
+    }
+
+    .palette-swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+      border: 1px solid var(--tick-hairline);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-rag);
+    }
+
+    .swatch-btn {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--ink-alpine);
+      transform: scale(1.08);
+    }
+
+    .swatch-core {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(22, 32, 40, 0.25);
+      display: block;
+    }
+
+    .toolbar-exports {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--tick-strong);
+      border-radius: var(--radius-sm);
+      background-color: var(--paper-matte);
+      color: var(--ink-alpine);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .mini-btn:hover {
+      background-color: var(--paper-rag);
+      border-color: var(--ink-alpine);
+    }
+
+    .mini-btn.is-primary {
+      background-color: var(--ink-alpine);
+      border-color: var(--ink-alpine);
+      color: var(--paper-matte);
+    }
+
+    .mini-btn.is-primary:hover {
+      background-color: var(--glacier-cyan);
+      border-color: var(--glacier-cyan);
+    }
+
+    /* Poster Mount */
+    .poster-mount {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0 4px;
+    }
+
+    .poster-frame {
+      margin: 0;
+      width: 100%;
+      max-width: 570px;
+      aspect-ratio: 3 / 4;
+      background-color: var(--paper-matte);
+      border: 1px solid var(--tick-hairline);
+      box-shadow: var(--shadow-plate);
+      border-radius: 2px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    @media (min-width: 980px) and (min-height: 760px) {
+      .poster-frame {
+        width: auto;
+        height: calc(100vh - 180px);
+        max-height: 820px;
+        min-height: 500px;
+        max-width: 100%;
+      }
+    }
+
+    #poster-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .toast-bar {
+      min-height: 20px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--glacier-cyan);
+    }
+
+    /* Discreet Footer */
+    .site-footer {
+      border-top: 1px solid var(--tick-hairline);
+      background-color: var(--paper-matte);
+      padding: 10px 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .site-footer a {
+      color: var(--ink-alpine);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: var(--tick-strong);
+      text-underline-offset: 2px;
+    }
+
+    /* Mobile Responsive (390px and narrow viewports) */
+    @media (max-width: 979px) {
+      .studio-shell {
+        grid-template-columns: 1fr;
+        padding: 12px;
+        gap: 14px;
+      }
+
+      .poster-stage-wrap {
+        order: 1;
+      }
+
+      .control-bench {
+        order: 2;
+      }
+
+      .topbar {
+        padding: 8px 12px;
+      }
+
+      .stage-toolbar {
+        padding: 8px 10px;
+      }
+
+      .seg-btn {
+        padding: 6px 8px;
+        font-size: 11px;
+      }
+
+      .poster-frame {
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .topbar-nav {
+        font-size: 12px;
+        gap: 6px;
+      }
+
+      .privacy-badge {
+        font-size: 10px;
+        padding: 2px 7px;
+      }
+
+      .toggle-grid,
+      .btn-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .seg-group {
+        width: 100%;
+      }
+
+      .seg-btn {
+        flex: 1;
+        text-align: center;
+        padding: 6px 4px;
+        font-size: 10.5px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav" aria-label="Breadcrumb">
+      <a class="topbar-home" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <a class="topbar-crumb" href="../">Showcase</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <span class="topbar-title">Ridge Print</span>
+    </nav>
+    <div class="topbar-meta">
+      <span class="privacy-badge" title="All XML parsing, terrain math, and exports run offline inside your browser">
+        <span class="privacy-dot" aria-hidden="true"></span>
+        100% local — zero upload
+      </span>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <aside class="control-bench" aria-label="Cartography studio controls">
+      <div class="bench-tabs" role="tablist" aria-label="Control categories">
+        <button type="button" class="bench-tab" role="tab" id="tab-tracks" aria-controls="panel-tracks" aria-selected="true">
+          Tracks &amp; File
+        </button>
+        <button type="button" class="bench-tab" role="tab" id="tab-carto" aria-controls="panel-carto" aria-selected="false">
+          Cartography
+        </button>
+        <button type="button" class="bench-tab" role="tab" id="tab-print" aria-controls="panel-print" aria-selected="false">
+          Title &amp; Export
+        </button>
+      </div>
+
+      <!-- TAB 1: TRACKS & FILE -->
+      <section class="bench-panel" id="panel-tracks" role="tabpanel" aria-labelledby="tab-tracks">
+        <div>
+          <h2 class="section-label">
+            <span>Local GPX / KML Import</span>
+            <span>Browser DOMParser</span>
+          </h2>
+          <div class="dropzone" id="dropzone">
+            <input
+              type="file"
+              id="file-input"
+              class="dropzone-input"
+              accept=".gpx,.kml,.xml"
+              aria-label="Upload local GPX or KML file">
+            <div class="dropzone-title">Drop .gpx or .kml file here, or click to browse</div>
+            <div class="dropzone-sub">Parses &lt;trkpt&gt;, &lt;rtept&gt;, &lt;LineString&gt;, &lt;gx:Track&gt; locally</div>
+          </div>
+          <div class="file-feedback" id="file-feedback" role="status" aria-live="polite"></div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Iconic Global Tracks</span>
+            <span>5 Presets</span>
+          </h2>
+          <div class="preset-list" id="preset-list"></div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Geospatial Telemetry</span>
+            <span id="telemetry-pts-badge">—</span>
+          </h2>
+          <div class="telemetry-grid" id="telemetry-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CARTOGRAPHY -->
+      <section class="bench-panel" id="panel-carto" role="tabpanel" aria-labelledby="tab-carto" hidden>
+        <div>
+          <h2 class="section-label">
+            <span>Swiss Ink Palette</span>
+            <span id="palette-name-label">Federal Ivory</span>
+          </h2>
+          <div class="preset-list" id="palette-card-list"></div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Geometry &amp; Signal Filters</span>
+            <span>Live Math</span>
+          </h2>
+          <div class="slider-group">
+            <div class="slider-row">
+              <div class="slider-head">
+                <label class="slider-title" for="slider-simplify">Douglas-Peucker Simplify</label>
+                <span class="slider-val" id="val-simplify">12 m</span>
+              </div>
+              <input type="range" id="slider-simplify" min="0" max="80" step="2" value="12">
+              <span class="slider-hint" id="hint-simplify">Protects summit &amp; valley pins while cleaning GPS jitter</span>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label class="slider-title" for="slider-smooth">Gaussian Elevation Smooth</label>
+                <span class="slider-val" id="val-smooth">1.5 σ</span>
+              </div>
+              <input type="range" id="slider-smooth" min="0" max="5" step="0.5" value="1.5">
+              <span class="slider-hint">1D Gaussian kernel across elevation profile</span>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label class="slider-title" for="slider-hysteresis">Hysteresis Gain Filter</label>
+                <span class="slider-val" id="val-hysteresis">4 m</span>
+              </div>
+              <input type="range" id="slider-hysteresis" min="0" max="25" step="1" value="4">
+              <span class="slider-hint">Deadband threshold for cumulative ascent &amp; descent</span>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label class="slider-title" for="slider-relief">Relief Exaggeration</label>
+                <span class="slider-val" id="val-relief">1.20×</span>
+              </div>
+              <input type="range" id="slider-relief" min="0.5" max="2.4" step="0.05" value="1.20">
+              <span class="slider-hint">Scales 2.5D curtain height &amp; 3D axonometric vertical lift</span>
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-head">
+                <label class="slider-title" for="slider-contours">Contour Density</label>
+                <span class="slider-val" id="val-contours">12 levels</span>
+              </div>
+              <input type="range" id="slider-contours" min="6" max="18" step="2" value="12">
+              <span class="slider-hint">Marching Squares elevation rings around track field</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Cartographic Layers</span>
+            <span>Toggle</span>
+          </h2>
+          <div class="toggle-grid" id="layer-toggles"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TITLE & EXPORT -->
+      <section class="bench-panel" id="panel-print" role="tabpanel" aria-labelledby="tab-print" hidden>
+        <div>
+          <h2 class="section-label">
+            <span>Poster Typography</span>
+            <span>Live Print</span>
+          </h2>
+          <div class="field-stack">
+            <label class="field-label">
+              Poster Title
+              <input type="text" class="text-input" id="input-title" maxlength="46" autocomplete="off">
+            </label>
+            <label class="field-label">
+              Subtitle / Region
+              <input type="text" class="text-input" id="input-subtitle" maxlength="64" autocomplete="off">
+            </label>
+            <label class="field-label">
+              Edition / Sheet Stamp
+              <input type="text" class="text-input" id="input-edition" maxlength="48" autocomplete="off">
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Units &amp; Measurement</span>
+            <span>Metric / Imperial</span>
+          </h2>
+          <div class="seg-group" style="width: 100%;" role="group" aria-label="Unit system">
+            <button type="button" class="seg-btn" style="flex:1;" id="panel-unit-metric" data-unit="metric" aria-pressed="true">Metric (km / m)</button>
+            <button type="button" class="seg-btn" style="flex:1;" id="panel-unit-imperial" data-unit="imperial" aria-pressed="false">Imperial (mi / ft)</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 class="section-label">
+            <span>Print-Ready Exports</span>
+            <span>840×1120 Vector / 2100×2800 PNG</span>
+          </h2>
+          <div class="btn-grid">
+            <button type="button" class="action-btn is-primary" id="panel-export-svg">Download .svg</button>
+            <button type="button" class="action-btn is-accent" id="panel-export-png">Download .png</button>
+            <button type="button" class="action-btn" id="btn-share-url">Copy Share Link</button>
+            <button type="button" class="action-btn" id="btn-reset-studio">Reset Defaults</button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <section class="poster-stage-wrap" aria-label="Interactive topographic poster stage">
+      <div class="stage-toolbar">
+        <div class="toolbar-group">
+          <div class="seg-group" role="group" aria-label="Poster layout mode">
+            <button type="button" class="seg-btn" data-mode="curtain" aria-pressed="true">2.5D Curtain</button>
+            <button type="button" class="seg-btn" data-mode="ribbon" aria-pressed="false">3D Ribbon</button>
+            <button type="button" class="seg-btn" data-mode="topo" aria-pressed="false">Topo Plan</button>
+          </div>
+
+          <div class="palette-swatches" role="group" aria-label="Ink palette" id="toolbar-palettes"></div>
+
+          <div class="seg-group" role="group" aria-label="Units quick switch">
+            <button type="button" class="seg-btn" data-unit="metric" aria-pressed="true">km/m</button>
+            <button type="button" class="seg-btn" data-unit="imperial" aria-pressed="false">mi/ft</button>
+          </div>
+        </div>
+
+        <div class="toolbar-exports">
+          <button type="button" class="mini-btn" id="toolbar-share" aria-label="Copy shareable poster link">Share URL</button>
+          <button type="button" class="mini-btn is-primary" id="toolbar-export-svg">↓ .SVG</button>
+          <button type="button" class="mini-btn" id="toolbar-export-png">↓ .PNG</button>
+        </div>
+      </div>
+
+      <div class="poster-mount">
+        <figure class="poster-frame">
+          <svg id="poster-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1120" role="img" aria-label="Topographic route print poster"></svg>
+        </figure>
+        <div class="toast-bar" id="toast-bar" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var STORAGE_KEY = 'orchestrator-neon:ridge-print:state';
+      var EARTH_RADIUS_M = 6371000;
+
+      var PALETTES = {
+        'federal-ivory': {
+          id: 'federal-ivory',
+          name: 'Federal Ivory',
+          sub: 'Swiss Rag & Sepia',
+          outerBg: '#fbfaf6',
+          posterBg: '#fbfaf6',
+          mapBg: '#f6f3ec',
+          ridgeFill: '#faf8f2',
+          ink: '#162028',
+          inkMuted: '#4e5b66',
+          contour: '#7d6b56',
+          tick: '#ccc4b4',
+          lowColor: '#1f6f8b',
+          midColor: '#3d7a5a',
+          highColor: '#c83e2b',
+          accent: '#c83e2b',
+          washBand: 'rgba(125, 107, 86, 0.055)'
+        },
+        'glacier-cyan': {
+          id: 'glacier-cyan',
+          name: 'Glacier Cyan',
+          sub: 'Alpine Ice Blueprint',
+          outerBg: '#f3f7fa',
+          posterBg: '#f3f7fa',
+          mapBg: '#eaf1f6',
+          ridgeFill: '#f1f6fa',
+          ink: '#0f2438',
+          inkMuted: '#3f5d75',
+          contour: '#557891',
+          tick: '#b7cad8',
+          lowColor: '#2589bd',
+          midColor: '#1b5f70',
+          highColor: '#d44d3a',
+          accent: '#2589bd',
+          washBand: 'rgba(37, 137, 189, 0.06)'
+        },
+        'nocturne-contour': {
+          id: 'nocturne-contour',
+          name: 'Nocturne Contour',
+          sub: 'Midnight Survey Plate',
+          outerBg: '#12181f',
+          posterBg: '#12181f',
+          mapBg: '#161e26',
+          ridgeFill: '#151c24',
+          ink: '#ece9e0',
+          inkMuted: '#99a5b2',
+          contour: '#697887',
+          tick: '#2f3b47',
+          lowColor: '#45b5d4',
+          midColor: '#52b788',
+          highColor: '#f05d43',
+          accent: '#45b5d4',
+          washBand: 'rgba(69, 181, 212, 0.065)'
+        },
+        'terracotta-ridge': {
+          id: 'terracotta-ridge',
+          name: 'Terracotta Ridge',
+          sub: 'Ochre & Sandstone Ink',
+          outerBg: '#f8f1e7',
+          posterBg: '#f8f1e7',
+          mapBg: '#f2e8da',
+          ridgeFill: '#f7efe3',
+          ink: '#2a1d17',
+          inkMuted: '#685145',
+          contour: '#986950',
+          tick: '#d8c3ae',
+          lowColor: '#2a7b80',
+          midColor: '#667f4c',
+          highColor: '#c94326',
+          accent: '#c94326',
+          washBand: 'rgba(152, 105, 80, 0.065)'
+        }
+      };
+
+      var PRESET_DEFS = [
+        {
+          id: 'tmb-chamonix',
+          title: 'TOUR DU MONT BLANC',
+          subtitle: 'Chamonix Col Loop · Haute-Savoie, France',
+          edition: 'SHEET № 01 · ALPES DU NORD',
+          regionTag: 'Haute-Savoie, France',
+          peakLabel: '2,525 m',
+          seed: 107,
+          anchors: [
+            [45.9237, 6.8694, 1035],
+            [45.9325, 6.9188, 1913],
+            [45.9265, 6.9095, 2190],
+            [45.9570, 6.9060, 1345],
+            [45.9810, 6.9260, 1252],
+            [46.0005, 6.9475, 1462],
+            [46.0269, 6.9698, 2191],
+            [46.0130, 6.9455, 2201],
+            [46.0002, 6.9222, 1461],
+            [45.9840, 6.9000, 2211],
+            [45.9785, 6.8935, 2352],
+            [45.9600, 6.8850, 1877],
+            [45.9480, 6.8475, 2414],
+            [45.9334, 6.8374, 2525],
+            [45.9210, 6.8170, 2150],
+            [45.8942, 6.7985, 1008],
+            [45.9105, 6.8410, 1022],
+            [45.9237, 6.8694, 1035]
+          ]
+        },
+        {
+          id: 'inca-trail',
+          title: 'INCA TRAIL',
+          subtitle: "Dead Woman's Pass · Cordillera Vilcabamba, Peru",
+          edition: 'SHEET № 02 · ANDES SURVEY',
+          regionTag: 'Cusco Region, Peru',
+          peakLabel: '4,215 m',
+          seed: 213,
+          anchors: [
+            [-13.2040, -72.3710, 2720],
+            [-13.2210, -72.4040, 2860],
+            [-13.2380, -72.4350, 3000],
+            [-13.2460, -72.4560, 3360],
+            [-13.2490, -72.4730, 3800],
+            [-13.2462, -72.4872, 4215],
+            [-13.2380, -72.4970, 3600],
+            [-13.2260, -72.5090, 3950],
+            [-13.2190, -72.5170, 3620],
+            [-13.2060, -72.5280, 3680],
+            [-13.1930, -72.5360, 2650],
+            [-13.1750, -72.5370, 2720],
+            [-13.1631, -72.5450, 2430]
+          ]
+        },
+        {
+          id: 'fuji-yoshida',
+          title: 'MOUNT FUJI',
+          subtitle: 'Yoshida Summit Ascent · Yamanashi, Japan',
+          edition: 'SHEET № 03 · KENGAMINE CRATER',
+          regionTag: 'Yamanashi, Japan',
+          peakLabel: '3,776 m',
+          seed: 337,
+          anchors: [
+            [35.3948, 138.7330, 2305],
+            [35.3885, 138.7425, 2390],
+            [35.3820, 138.7450, 2610],
+            [35.3775, 138.7458, 2790],
+            [35.3702, 138.7420, 3100],
+            [35.3665, 138.7392, 3400],
+            [35.3638, 138.7365, 3580],
+            [35.3622, 138.7340, 3715],
+            [35.3658, 138.7290, 3732],
+            [35.3635, 138.7252, 3748],
+            [35.3606, 138.7273, 3776],
+            [35.3578, 138.7318, 3730],
+            [35.3605, 138.7355, 3705],
+            [35.3690, 138.7445, 3120],
+            [35.3790, 138.7485, 2710],
+            [35.3895, 138.7435, 2380],
+            [35.3948, 138.7330, 2305]
+          ]
+        },
+        {
+          id: 'milford-track',
+          title: 'MILFORD TRACK',
+          subtitle: 'Mackinnon Pass · Fiordland National Park, NZ',
+          edition: 'SHEET № 04 · FIORDLAND SOUND',
+          regionTag: 'Southland, New Zealand',
+          peakLabel: '1,154 m',
+          seed: 409,
+          anchors: [
+            [-44.9220, 167.9260, 205],
+            [-44.9060, 167.9020, 222],
+            [-44.8850, 167.8730, 245],
+            [-44.8640, 167.8440, 325],
+            [-44.8440, 167.8140, 430],
+            [-44.8260, 167.7860, 600],
+            [-44.8120, 167.7720, 910],
+            [-44.8010, 167.7670, 1154],
+            [-44.7910, 167.7560, 820],
+            [-44.7820, 167.7450, 440],
+            [-44.7600, 167.7820, 210],
+            [-44.7350, 167.8180, 125],
+            [-44.7110, 167.8540, 52],
+            [-44.6940, 167.8790, 18],
+            [-44.6820, 167.8930, 4]
+          ]
+        },
+        {
+          id: 'grand-canyon',
+          title: 'GRAND CANYON',
+          subtitle: 'Rim to River Loop · Colorado Plateau, Arizona',
+          edition: 'SHEET № 05 · INNER GORGE',
+          regionTag: 'Arizona, USA',
+          peakLabel: '2,213 m',
+          seed: 521,
+          anchors: [
+            [36.0528, -112.0838, 2213],
+            [36.0604, -112.0870, 2005],
+            [36.0665, -112.0890, 1865],
+            [36.0762, -112.0885, 1590],
+            [36.0865, -112.0912, 1220],
+            [36.0992, -112.0947, 735],
+            [36.1055, -112.0952, 776],
+            [36.1008, -112.1045, 748],
+            [36.0968, -112.1165, 755],
+            [36.0882, -112.1225, 960],
+            [36.0785, -112.1268, 1175],
+            [36.0672, -112.1355, 1475],
+            [36.0622, -112.1398, 1750],
+            [36.0572, -112.1438, 2090],
+            [36.0550, -112.1140, 2145],
+            [36.0528, -112.0838, 2213]
+          ]
+        }
+      ];
+
+      var DEFAULT_STATE = {
+        presetId: 'tmb-chamonix',
+        sourceType: 'preset',
+        customTrackName: '',
+        rawPoints: null,
+        layoutMode: 'curtain',
+        paletteId: 'federal-ivory',
+        units: 'metric',
+        simplifyM: 12,
+        smoothSigma: 1.5,
+        hysteresisM: 4,
+        reliefScale: 1.20,
+        contourCount: 12,
+        layers: {
+          contours: true,
+          heatline: true,
+          pins: true,
+          graticule: true
+        },
+        title: PRESET_DEFS[0].title,
+        subtitle: PRESET_DEFS[0].subtitle,
+        edition: PRESET_DEFS[0].edition,
+        customTitleEdited: false
+      };
+
+      var state = cloneState(DEFAULT_STATE);
+      var currentProcessed = null;
+
+      function cloneState(obj) {
+        return {
+          presetId: obj.presetId,
+          sourceType: obj.sourceType,
+          customTrackName: obj.customTrackName,
+          rawPoints: obj.rawPoints,
+          layoutMode: obj.layoutMode,
+          paletteId: obj.paletteId,
+          units: obj.units,
+          simplifyM: obj.simplifyM,
+          smoothSigma: obj.smoothSigma,
+          hysteresisM: obj.hysteresisM,
+          reliefScale: obj.reliefScale,
+          contourCount: obj.contourCount,
+          layers: {
+            contours: obj.layers.contours,
+            heatline: obj.layers.heatline,
+            pins: obj.layers.pins,
+            graticule: obj.layers.graticule
+          },
+          title: obj.title,
+          subtitle: obj.subtitle,
+          edition: obj.edition,
+          customTitleEdited: obj.customTitleEdited
+        };
+      }
+
+      /* Deterministic PRNG for seeded relief micro-texture */
+      function mulberry32(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function buildPresetPoints(preset) {
+        var anchors = preset.anchors;
+        var rand = mulberry32(preset.seed);
+        var out = [];
+        var subSteps = 6;
+        for (var i = 0; i < anchors.length - 1; i++) {
+          var a = anchors[i];
+          var b = anchors[i + 1];
+          var dLat = b[0] - a[0];
+          var dLon = b[1] - a[1];
+          var dEle = b[2] - a[2];
+          var len = Math.hypot(dLat, dLon) || 1e-6;
+          var perpLat = -dLon / len;
+          var perpLon = dLat / len;
+          var phase = rand() * Math.PI * 2;
+          var wiggleAmp = Math.min(0.0018, len * 0.12);
+          var eleWiggle = Math.min(7, Math.abs(dEle) * 0.035 + 2.5);
+
+          for (var s = 0; s < subSteps; s++) {
+            var t = s / subSteps;
+            var env = Math.sin(t * Math.PI);
+            var meander = Math.sin(t * Math.PI * 2 + phase) * wiggleAmp * env;
+            var lat = a[0] + dLat * t + perpLat * meander;
+            var lon = a[1] + dLon * t + perpLon * meander;
+            var ele = a[2] + dEle * t + Math.sin(t * Math.PI * 3 + phase) * eleWiggle * env;
+            out.push({
+              lat: lat,
+              lon: lon,
+              ele: Math.round(ele * 10) / 10,
+              time: null
+            });
+          }
+        }
+        var last = anchors[anchors.length - 1];
+        out.push({ lat: last[0], lon: last[1], ele: last[2], time: null });
+        return out;
+      }
+
+      function getPresetById(id) {
+        for (var i = 0; i < PRESET_DEFS.length; i++) {
+          if (PRESET_DEFS[i].id === id) return PRESET_DEFS[i];
+        }
+        return PRESET_DEFS[0];
+      }
+
+      /* XML GPX & KML Local Parser */
+      function getElementsByLocalName(root, localName) {
+        var matched = [];
+        var all = root.getElementsByTagName('*');
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].localName === localName) {
+            matched.push(all[i]);
+          }
+        }
+        return matched;
+      }
+
+      function getChildTextByLocalName(parent, localName) {
+        var children = parent.children || [];
+        for (var i = 0; i < children.length; i++) {
+          if (children[i].localName === localName) {
+            return (children[i].textContent || '').trim();
+          }
+        }
+        var nested = getElementsByLocalName(parent, localName);
+        if (nested.length > 0) {
+          return (nested[0].textContent || '').trim();
+        }
+        return '';
+      }
+
+      function parseTrackXml(xmlText, fileName) {
+        var parser = new DOMParser();
+        var doc = parser.parseFromString(xmlText, 'application/xml');
+        var parseErrors = getElementsByLocalName(doc, 'parsererror');
+        if (parseErrors.length > 0) {
+          throw new Error('Malformed XML file. Ensure valid GPX or KML syntax.');
+        }
+
+        var root = doc.documentElement;
+        if (!root) {
+          throw new Error('Empty XML document.');
+        }
+
+        var points = [];
+        var detectedName = '';
+        var rootTag = (root.localName || '').toLowerCase();
+
+        if (rootTag === 'gpx' || getElementsByLocalName(doc, 'trkpt').length > 0 || getElementsByLocalName(doc, 'rtept').length > 0) {
+          var trks = getElementsByLocalName(doc, 'trk');
+          if (trks.length > 0) {
+            detectedName = getChildTextByLocalName(trks[0], 'name');
+          }
+          if (!detectedName) {
+            var metas = getElementsByLocalName(doc, 'metadata');
+            if (metas.length > 0) detectedName = getChildTextByLocalName(metas[0], 'name');
+          }
+
+          var ptNodes = getElementsByLocalName(doc, 'trkpt');
+          if (ptNodes.length === 0) ptNodes = getElementsByLocalName(doc, 'rtept');
+          if (ptNodes.length === 0) ptNodes = getElementsByLocalName(doc, 'wpt');
+
+          for (var i = 0; i < ptNodes.length; i++) {
+            var node = ptNodes[i];
+            var lat = parseFloat(node.getAttribute('lat'));
+            var lon = parseFloat(node.getAttribute('lon'));
+            if (!isFinite(lat) || !isFinite(lon)) continue;
+            var eleText = getChildTextByLocalName(node, 'ele');
+            var ele = parseFloat(eleText);
+            var timeText = getChildTextByLocalName(node, 'time');
+            points.push({
+              lat: lat,
+              lon: lon,
+              ele: isFinite(ele) ? ele : null,
+              time: timeText || null
+            });
+          }
+        } else if (rootTag === 'kml' || getElementsByLocalName(doc, 'coordinates').length > 0 || getElementsByLocalName(doc, 'coord').length > 0) {
+          var placemarks = getElementsByLocalName(doc, 'Placemark');
+          for (var p = 0; p < placemarks.length; p++) {
+            if (!detectedName) {
+              detectedName = getChildTextByLocalName(placemarks[p], 'name');
+            }
+          }
+          if (!detectedName) {
+            var docs = getElementsByLocalName(doc, 'Document');
+            if (docs.length > 0) detectedName = getChildTextByLocalName(docs[0], 'name');
+          }
+
+          var gxTracks = getElementsByLocalName(doc, 'Track');
+          if (gxTracks.length > 0) {
+            for (var t = 0; t < gxTracks.length; t++) {
+              var whens = getElementsByLocalName(gxTracks[t], 'when');
+              var coords = getElementsByLocalName(gxTracks[t], 'coord');
+              for (var c = 0; c < coords.length; c++) {
+                var parts = (coords[c].textContent || '').trim().split(/\s+/);
+                if (parts.length < 2) continue;
+                var kLon = parseFloat(parts[0]);
+                var kLat = parseFloat(parts[1]);
+                var kEle = parts.length >= 3 ? parseFloat(parts[2]) : NaN;
+                if (!isFinite(kLat) || !isFinite(kLon)) continue;
+                points.push({
+                  lat: kLat,
+                  lon: kLon,
+                  ele: isFinite(kEle) ? kEle : null,
+                  time: whens[c] ? (whens[c].textContent || '').trim() : null
+                });
+              }
+            }
+          }
+
+          if (points.length === 0) {
+            var lineStrings = getElementsByLocalName(doc, 'LineString');
+            var coordBlocks = [];
+            if (lineStrings.length > 0) {
+              for (var ls = 0; ls < lineStrings.length; ls++) {
+                var lsCoords = getElementsByLocalName(lineStrings[ls], 'coordinates');
+                for (var lc = 0; lc < lsCoords.length; lc++) coordBlocks.push(lsCoords[lc]);
+              }
+            } else {
+              coordBlocks = getElementsByLocalName(doc, 'coordinates');
+            }
+
+            for (var b = 0; b < coordBlocks.length; b++) {
+              var tuples = (coordBlocks[b].textContent || '').trim().split(/\s+/);
+              for (var k = 0; k < tuples.length; k++) {
+                var segs = tuples[k].split(',');
+                if (segs.length < 2) continue;
+                var cLon = parseFloat(segs[0]);
+                var cLat = parseFloat(segs[1]);
+                var cEle = segs.length >= 3 ? parseFloat(segs[2]) : NaN;
+                if (!isFinite(cLat) || !isFinite(cLon)) continue;
+                points.push({
+                  lat: cLat,
+                  lon: cLon,
+                  ele: isFinite(cEle) ? cEle : null,
+                  time: null
+                });
+              }
+            }
+          }
+        } else {
+          throw new Error('Unsupported XML root <' + root.localName + '>. Expected GPX or KML.');
+        }
+
+        if (points.length < 2) {
+          throw new Error('Need at least 2 valid track coordinates to generate a poster.');
+        }
+
+        var hasElevation = false;
+        for (var j = 0; j < points.length; j++) {
+          if (points[j].ele !== null && isFinite(points[j].ele)) {
+            hasElevation = true;
+            break;
+          }
+        }
+
+        var lastValidEle = 0;
+        for (var m = 0; m < points.length; m++) {
+          if (points[m].ele === null || !isFinite(points[m].ele)) {
+            points[m].ele = lastValidEle;
+          } else {
+            lastValidEle = points[m].ele;
+          }
+        }
+
+        var cleanName = detectedName || (fileName ? fileName.replace(/\.(gpx|kml|xml)$/i, '') : 'Imported Track');
+        return {
+          name: cleanName.trim(),
+          points: points,
+          hasElevation: hasElevation
+        };
+      }
+
+      /* Geospatial Math Engine */
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        var toRad = Math.PI / 180;
+        var p1 = lat1 * toRad;
+        var p2 = lat2 * toRad;
+        var dp = (lat2 - lat1) * toRad;
+        var dl = (lon2 - lon1) * toRad;
+        var a = Math.sin(dp / 2) * Math.sin(dp / 2) +
+                Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+        return 2 * EARTH_RADIUS_M * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+      }
+
+      function gaussianSmoothElevations(points, sigma) {
+        var n = points.length;
+        if (sigma <= 0.05 || n < 3) {
+          return points.map(function (pt) {
+            return { lat: pt.lat, lon: pt.lon, ele: pt.ele, time: pt.time };
+          });
+        }
+        var radius = Math.min(n - 1, Math.ceil(sigma * 3));
+        var kernel = [];
+        var denom = 2 * sigma * sigma;
+        for (var k = -radius; k <= radius; k++) {
+          kernel.push(Math.exp(-(k * k) / denom));
+        }
+
+        var out = [];
+        for (var i = 0; i < n; i++) {
+          var sum = 0;
+          var wSum = 0;
+          for (var j = -radius; j <= radius; j++) {
+            var idx = i + j;
+            if (idx < 0) idx = 0;
+            if (idx >= n) idx = n - 1;
+            var w = kernel[j + radius];
+            sum += points[idx].ele * w;
+            wSum += w;
+          }
+          out.push({
+            lat: points[i].lat,
+            lon: points[i].lon,
+            ele: sum / wSum,
+            time: points[i].time
+          });
+        }
+        return out;
+      }
+
+      function douglasPeuckerSimplify(points, toleranceMeters, protectedIndices) {
+        var n = points.length;
+        if (toleranceMeters <= 0.1 || n <= 4) {
+          return points.slice();
+        }
+
+        var latSum = 0;
+        var lonSum = 0;
+        for (var i = 0; i < n; i++) {
+          latSum += points[i].lat;
+          lonSum += points[i].lon;
+        }
+        var lat0 = latSum / n;
+        var lon0 = lonSum / n;
+        var toRad = Math.PI / 180;
+        var cosLat = Math.cos(lat0 * toRad);
+
+        var xy = new Array(n);
+        for (var j = 0; j < n; j++) {
+          xy[j] = {
+            x: (points[j].lon - lon0) * toRad * EARTH_RADIUS_M * cosLat,
+            y: (points[j].lat - lat0) * toRad * EARTH_RADIUS_M
+          };
+        }
+
+        var keep = new Uint8Array(n);
+        keep[0] = 1;
+        keep[n - 1] = 1;
+        if (protectedIndices) {
+          for (var p = 0; p < protectedIndices.length; p++) {
+            var idx = protectedIndices[p];
+            if (idx >= 0 && idx < n) keep[idx] = 1;
+          }
+        }
+
+        function perpDist(pt, a, b) {
+          var dx = b.x - a.x;
+          var dy = b.y - a.y;
+          var lenSq = dx * dx + dy * dy;
+          if (lenSq === 0) {
+            return Math.hypot(pt.x - a.x, pt.y - a.y);
+          }
+          var t = ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / lenSq;
+          if (t < 0) t = 0;
+          if (t > 1) t = 1;
+          var px = a.x + t * dx;
+          var py = a.y + t * dy;
+          return Math.hypot(pt.x - px, pt.y - py);
+        }
+
+        var stack = [[0, n - 1]];
+        while (stack.length > 0) {
+          var pair = stack.pop();
+          var start = pair[0];
+          var end = pair[1];
+          if (end - start <= 1) continue;
+          var maxDist = -1;
+          var maxIdx = -1;
+          for (var k = start + 1; k < end; k++) {
+            var d = perpDist(xy[k], xy[start], xy[end]);
+            if (d > maxDist) {
+              maxDist = d;
+              maxIdx = k;
+            }
+          }
+          if (maxDist > toleranceMeters && maxIdx !== -1) {
+            keep[maxIdx] = 1;
+            stack.push([start, maxIdx], [maxIdx, end]);
+          }
+        }
+
+        var result = [];
+        for (var m = 0; m < n; m++) {
+          if (keep[m]) result.push(points[m]);
+        }
+        return result;
+      }
+
+      function computeAscentDescentHysteresis(points, thresholdM) {
+        if (points.length < 2) return { ascent: 0, descent: 0 };
+        var T = Math.max(0, thresholdM);
+        var ascent = 0;
+        var descent = 0;
+        var mode = null;
+        var extreme = points[0].ele;
+
+        for (var i = 1; i < points.length; i++) {
+          var e = points[i].ele;
+          if (T === 0) {
+            var delta = e - points[i - 1].ele;
+            if (delta > 0) ascent += delta;
+            else descent += -delta;
+            continue;
+          }
+          if (mode === null) {
+            if (e - extreme >= T) {
+              ascent += e - extreme;
+              mode = 'up';
+              extreme = e;
+            } else if (extreme - e >= T) {
+              descent += extreme - e;
+              mode = 'down';
+              extreme = e;
+            }
+          } else if (mode === 'up') {
+            if (e > extreme) {
+              ascent += e - extreme;
+              extreme = e;
+            } else if (extreme - e >= T) {
+              descent += extreme - e;
+              mode = 'down';
+              extreme = e;
+            }
+          } else if (mode === 'down') {
+            if (e < extreme) {
+              descent += extreme - e;
+              extreme = e;
+            } else if (e - extreme >= T) {
+              ascent += e - extreme;
+              mode = 'up';
+              extreme = e;
+            }
+          }
+        }
+        return { ascent: ascent, descent: descent };
+      }
+
+      function processTrack(rawPoints, cfg) {
+        var smoothed = gaussianSmoothElevations(rawPoints, cfg.smoothSigma);
+
+        var minEleRaw = Infinity;
+        var maxEleRaw = -Infinity;
+        var minIdxRaw = 0;
+        var maxIdxRaw = 0;
+        for (var i = 0; i < smoothed.length; i++) {
+          if (smoothed[i].ele < minEleRaw) {
+            minEleRaw = smoothed[i].ele;
+            minIdxRaw = i;
+          }
+          if (smoothed[i].ele > maxEleRaw) {
+            maxEleRaw = smoothed[i].ele;
+            maxIdxRaw = i;
+          }
+        }
+
+        var simplified = douglasPeuckerSimplify(smoothed, cfg.simplifyM, [minIdxRaw, maxIdxRaw]);
+
+        /* Cumulative distance, bounds, steepest grade, min/max on simplified track */
+        var n = simplified.length;
+        var cumDistM = new Array(n);
+        cumDistM[0] = 0;
+        var totalDistM = 0;
+
+        var minLat = Infinity;
+        var maxLat = -Infinity;
+        var minLon = Infinity;
+        var maxLon = -Infinity;
+        var minEle = Infinity;
+        var maxEle = -Infinity;
+        var minIdx = 0;
+        var maxIdx = 0;
+
+        for (var j = 0; j < n; j++) {
+          var p = simplified[j];
+          if (p.lat < minLat) minLat = p.lat;
+          if (p.lat > maxLat) maxLat = p.lat;
+          if (p.lon < minLon) minLon = p.lon;
+          if (p.lon > maxLon) maxLon = p.lon;
+          if (p.ele < minEle) {
+            minEle = p.ele;
+            minIdx = j;
+          }
+          if (p.ele > maxEle) {
+            maxEle = p.ele;
+            maxIdx = j;
+          }
+          if (j > 0) {
+            var segM = haversineMeters(simplified[j - 1].lat, simplified[j - 1].lon, p.lat, p.lon);
+            totalDistM += segM;
+            cumDistM[j] = totalDistM;
+          }
+        }
+
+        /* Steepest grade over >= 30m spatial window to avoid GPS noise spikes */
+        var steepestUp = 0;
+        var steepestDown = 0;
+        var steepestIdx = 0;
+        for (var a = 0; a < n - 1; a++) {
+          var winDist = 0;
+          var winEle = 0;
+          var b = a + 1;
+          while (b < n) {
+            winDist = cumDistM[b] - cumDistM[a];
+            winEle = simplified[b].ele - simplified[a].ele;
+            if (winDist >= 30 || b === n - 1) break;
+            b++;
+          }
+          if (winDist >= 10) {
+            var grade = (winEle / winDist) * 100;
+            if (grade > steepestUp) {
+              steepestUp = grade;
+              steepestIdx = b;
+            }
+            if (-grade > steepestDown) {
+              steepestDown = -grade;
+            }
+          }
+        }
+        var steepestAbs = Math.max(steepestUp, steepestDown);
+        steepestAbs = Math.min(95, steepestAbs);
+
+        /* Ascent/descent computed on smoothed elevation stream with hysteresis */
+        var gainLoss = computeAscentDescentHysteresis(smoothed, cfg.hysteresisM);
+        var distKm = totalDistM / 1000;
+        var naismithHours = (distKm / 5.0) + (gainLoss.ascent / 600.0);
+
+        /* Equirectangular local meter projection normalized into [0, 1] square with padding */
+        var midLat = (minLat + maxLat) / 2;
+        var cosLat = Math.max(0.15, Math.cos(midLat * Math.PI / 180));
+        var latSpanDeg = Math.max(0.002, maxLat - minLat);
+        var lonSpanDeg = Math.max(0.002, maxLon - minLon);
+
+        var widthM = lonSpanDeg * (Math.PI / 180) * EARTH_RADIUS_M * cosLat;
+        var heightM = latSpanDeg * (Math.PI / 180) * EARTH_RADIUS_M;
+        var maxSpanM = Math.max(widthM, heightM, 120);
+
+        var padFrac = 0.14;
+        var boxSpanM = maxSpanM / (1 - 2 * padFrac);
+        var originX = (widthM - boxSpanM) / 2;
+        var originY = (heightM - boxSpanM) / 2;
+
+        var normPts = new Array(n);
+        var eleSpan = Math.max(10, maxEle - minEle);
+        for (var q = 0; q < n; q++) {
+          var xm = (simplified[q].lon - minLon) * (Math.PI / 180) * EARTH_RADIUS_M * cosLat;
+          var ym = (maxLat - simplified[q].lat) * (Math.PI / 180) * EARTH_RADIUS_M;
+          normPts[q] = {
+            nx: (xm - originX) / boxSpanM,
+            ny: (ym - originY) / boxSpanM,
+            nz: (simplified[q].ele - minEle) / eleSpan,
+            ele: simplified[q].ele,
+            distM: cumDistM[q],
+            lat: simplified[q].lat,
+            lon: simplified[q].lon
+          };
+        }
+
+        return {
+          rawCount: rawPoints.length,
+          simplifiedCount: n,
+          points: simplified,
+          normPts: normPts,
+          cumDistM: cumDistM,
+          totalDistM: totalDistM,
+          ascentM: gainLoss.ascent,
+          descentM: gainLoss.descent,
+          minEle: minEle,
+          maxEle: maxEle,
+          minIdx: minIdx,
+          maxIdx: maxIdx,
+          steepestGrade: steepestAbs,
+          steepestIdx: steepestIdx,
+          naismithHours: naismithHours,
+          bounds: {
+            minLat: minLat,
+            maxLat: maxLat,
+            minLon: minLon,
+            maxLon: maxLon,
+            boxSpanM: boxSpanM,
+            midLat: midLat
+          }
+        };
+      }
+
+      /* Synthetic Topographic Scalar Field + Marching Squares Iso-Contours */
+      function buildTerrainField(normPts, seed) {
+        var size = 44;
+        var step = Math.max(1, Math.floor(normPts.length / 56));
+        var guides = [];
+        for (var i = 0; i < normPts.length; i += step) {
+          guides.push(normPts[i]);
+        }
+        if (guides[guides.length - 1] !== normPts[normPts.length - 1]) {
+          guides.push(normPts[normPts.length - 1]);
+        }
+
+        var grid = new Array(size);
+        var minF = Infinity;
+        var maxF = -Infinity;
+        var phaseA = ((seed % 97) / 97) * Math.PI * 2;
+        var phaseB = ((seed % 53) / 53) * Math.PI * 2;
+
+        for (var r = 0; r < size; r++) {
+          var v = -0.04 + (r / (size - 1)) * 1.08;
+          var row = new Float32Array(size);
+          for (var c = 0; c < size; c++) {
+            var u = -0.04 + (c / (size - 1)) * 1.08;
+            var wSum = 0;
+            var zSum = 0;
+            var minD2 = Infinity;
+
+            for (var g = 0; g < guides.length; g++) {
+              var dx = u - guides[g].nx;
+              var dy = v - guides[g].ny;
+              var d2 = dx * dx + dy * dy;
+              if (d2 < minD2) minD2 = d2;
+              var w = 1 / (d2 + 0.016);
+              wSum += w;
+              zSum += w * guides[g].nz;
+            }
+
+            var baseZ = zSum / wSum;
+            var dMin = Math.sqrt(minD2);
+            var blend = Math.min(1, Math.max(0, (dMin - 0.04) / 0.24));
+            var harmonic = (
+              Math.sin(u * 8.4 + phaseA) * Math.cos(v * 7.8 + phaseB) * 0.55 +
+              Math.sin((u + v) * 12.2 + phaseB) * 0.28 +
+              Math.cos((u - v) * 15.0 + phaseA) * 0.17
+            );
+            /* Soft falloff near map frame edges so peaks close cleanly into contour rings */
+            var edgeFade = Math.max(0, 1 - Math.max(0, dMin - 0.22) * 0.9);
+            var val = baseZ * (0.68 + 0.32 * edgeFade) + harmonic * 0.15 * blend;
+            row[c] = val;
+            if (val < minF) minF = val;
+            if (val > maxF) maxF = val;
+          }
+          grid[r] = row;
+        }
+
+        var span = Math.max(0.05, maxF - minF);
+        for (var r2 = 0; r2 < size; r2++) {
+          for (var c2 = 0; c2 < size; c2++) {
+            grid[r2][c2] = (grid[r2][c2] - minF) / span;
+          }
+        }
+
+        return { size: size, grid: grid };
+      }
+
+      function sampleTerrain(field, u, v) {
+        var size = field.size;
+        var gx = ((u + 0.04) / 1.08) * (size - 1);
+        var gy = ((v + 0.04) / 1.08) * (size - 1);
+        if (gx < 0) gx = 0;
+        if (gx > size - 1.001) gx = size - 1.001;
+        if (gy < 0) gy = 0;
+        if (gy > size - 1.001) gy = size - 1.001;
+        var c0 = Math.floor(gx);
+        var r0 = Math.floor(gy);
+        var tx = gx - c0;
+        var ty = gy - r0;
+        var g = field.grid;
+        var v00 = g[r0][c0];
+        var v10 = g[r0][c0 + 1];
+        var v01 = g[r0 + 1][c0];
+        var v11 = g[r0 + 1][c0 + 1];
+        var top = v00 + (v10 - v00) * tx;
+        var bot = v01 + (v11 - v01) * tx;
+        return top + (bot - top) * ty;
+      }
+
+      function extractMarchingSquaresSegments(field, level) {
+        var size = field.size;
+        var g = field.grid;
+        var segs = [];
+
+        function interp(p1, p2, v1, v2) {
+          var dv = v2 - v1;
+          var t = Math.abs(dv) < 1e-6 ? 0.5 : (level - v1) / dv;
+          if (t < 0) t = 0;
+          if (t > 1) t = 1;
+          return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
+        }
+
+        for (var r = 0; r < size - 1; r++) {
+          var y0 = -0.04 + (r / (size - 1)) * 1.08;
+          var y1 = -0.04 + ((r + 1) / (size - 1)) * 1.08;
+          for (var c = 0; c < size - 1; c++) {
+            var x0 = -0.04 + (c / (size - 1)) * 1.08;
+            var x1 = -0.04 + ((c + 1) / (size - 1)) * 1.08;
+
+            var v0 = g[r][c];
+            var v1 = g[r][c + 1];
+            var v2 = g[r + 1][c + 1];
+            var v3 = g[r + 1][c];
+
+            var code = (v0 >= level ? 8 : 0) |
+                       (v1 >= level ? 4 : 0) |
+                       (v2 >= level ? 2 : 0) |
+                       (v3 >= level ? 1 : 0);
+
+            if (code === 0 || code === 15) continue;
+
+            var top = interp([x0, y0], [x1, y0], v0, v1);
+            var right = interp([x1, y0], [x1, y1], v1, v2);
+            var bottom = interp([x0, y1], [x1, y1], v3, v2);
+            var left = interp([x0, y0], [x0, y1], v0, v3);
+
+            switch (code) {
+              case 1: case 14: segs.push([left, bottom]); break;
+              case 2: case 13: segs.push([bottom, right]); break;
+              case 3: case 12: segs.push([left, right]); break;
+              case 4: case 11: segs.push([top, right]); break;
+              case 5: segs.push([left, top], [bottom, right]); break;
+              case 6: case 9: segs.push([top, bottom]); break;
+              case 7: case 8: segs.push([left, top]); break;
+              case 10: segs.push([top, right], [left, bottom]); break;
+            }
+          }
+        }
+        return segs;
+      }
+
+      /* Color & Unit Formatting Helpers */
+      function parseHex(hex) {
+        var h = hex.replace('#', '');
+        return [
+          parseInt(h.slice(0, 2), 16),
+          parseInt(h.slice(2, 4), 16),
+          parseInt(h.slice(4, 6), 16)
+        ];
+      }
+
+      function mixHex(c1, c2, t) {
+        var a = parseHex(c1);
+        var b = parseHex(c2);
+        var r = Math.round(a[0] + (b[0] - a[0]) * t);
+        var g = Math.round(a[1] + (b[1] - a[1]) * t);
+        var bl = Math.round(a[2] + (b[2] - a[2]) * t);
+        return 'rgb(' + r + ',' + g + ',' + bl + ')';
+      }
+
+      function elevationColor(nz, palette) {
+        var t = Math.max(0, Math.min(1, nz));
+        if (t < 0.5) {
+          return mixHex(palette.lowColor, palette.midColor, t * 2);
+        }
+        return mixHex(palette.midColor, palette.highColor, (t - 0.5) * 2);
+      }
+
+      function escapeXml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatDist(meters, units) {
+        if (units === 'imperial') {
+          var miles = meters / 1609.344;
+          return miles.toFixed(miles >= 100 ? 0 : 1) + ' mi';
+        }
+        var km = meters / 1000;
+        return km.toFixed(km >= 100 ? 0 : 1) + ' km';
+      }
+
+      function formatEle(meters, units) {
+        if (units === 'imperial') {
+          var ft = Math.round(meters * 3.28084);
+          return ft.toLocaleString('en-US') + ' ft';
+        }
+        return Math.round(meters).toLocaleString('en-US') + ' m';
+      }
+
+      function formatDuration(hours) {
+        var totalMin = Math.max(1, Math.round(hours * 60));
+        var h = Math.floor(totalMin / 60);
+        var m = totalMin % 60;
+        return h + 'h ' + (m < 10 ? '0' + m : m) + 'm';
+      }
+
+      function formatCoord(deg, posHem, negHem) {
+        var hem = deg >= 0 ? posHem : negHem;
+        return Math.abs(deg).toFixed(2) + '°' + hem;
+      }
+
+      function f1(n) {
+        return n.toFixed(1);
+      }
+
+      /* Poster SVG Renderer */
+      function renderPosterSvg(data, cfg) {
+        var svg = document.getElementById('poster-svg');
+        var pal = PALETTES[cfg.paletteId] || PALETTES['federal-ivory'];
+        var fontSans = "'Helvetica Neue', Helvetica, 'Liberation Sans', Arial, sans-serif";
+        var fontMono = "'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace";
+
+        var W = 840;
+        var H = 1120;
+        var frameX = 28;
+        var frameY = 28;
+        var frameW = 784;
+        var frameH = 1064;
+
+        var mapX = 76;
+        var mapY = 160;
+        var mapW = 688;
+        var mapH = 682;
+
+        var seed = cfg.sourceType === 'preset' ? getPresetById(cfg.presetId).seed : 709;
+        var field = buildTerrainField(data.normPts, seed);
+
+        var out = [];
+        out.push('<defs>');
+        out.push('<clipPath id="poster-map-clip"><rect x="' + mapX + '" y="' + mapY + '" width="' + mapW + '" height="' + mapH + '" /></clipPath>');
+        out.push('<linearGradient id="ele-legend-grad" x1="0%" y1="0%" x2="100%" y2="0%">');
+        out.push('<stop offset="0%" stop-color="' + pal.lowColor + '" />');
+        out.push('<stop offset="50%" stop-color="' + pal.midColor + '" />');
+        out.push('<stop offset="100%" stop-color="' + pal.highColor + '" />');
+        out.push('</linearGradient>');
+        out.push('</defs>');
+
+        /* Cotton rag / lithograph matte background */
+        out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + pal.posterBg + '" />');
+
+        /* Outer Swiss double frame & corner registration crosshairs */
+        out.push('<rect x="' + frameX + '" y="' + frameY + '" width="' + frameW + '" height="' + frameH + '" fill="none" stroke="' + pal.ink + '" stroke-width="1.2" />');
+        out.push('<rect x="' + (frameX + 5) + '" y="' + (frameY + 5) + '" width="' + (frameW - 10) + '" height="' + (frameH - 10) + '" fill="none" stroke="' + pal.tick + '" stroke-width="0.7" />');
+
+        var regCorners = [
+          [frameX, frameY],
+          [frameX + frameW, frameY],
+          [frameX, frameY + frameH],
+          [frameX + frameW, frameY + frameH]
+        ];
+        for (var rc = 0; rc < regCorners.length; rc++) {
+          var cx = regCorners[rc][0];
+          var cy = regCorners[rc][1];
+          out.push('<line x1="' + (cx - 10) + '" y1="' + cy + '" x2="' + (cx + 10) + '" y2="' + cy + '" stroke="' + pal.ink + '" stroke-width="0.8" opacity="0.65" />');
+          out.push('<line x1="' + cx + '" y1="' + (cy - 10) + '" x2="' + cx + '" y2="' + (cy + 10) + '" stroke="' + pal.ink + '" stroke-width="0.8" opacity="0.65" />');
+        }
+
+        /* Header Typography Block */
+        var b = data.bounds;
+        var coordBadge = formatCoord(b.minLat, 'N', 'S') + ' – ' + formatCoord(b.maxLat, 'N', 'S') +
+                         '  ·  ' + formatCoord(b.minLon, 'E', 'W') + ' – ' + formatCoord(b.maxLon, 'E', 'W');
+        out.push('<text x="56" y="64" font-family="' + fontMono + '" font-size="10.5" letter-spacing="1.6" fill="' + pal.contour + '">' + escapeXml(cfg.edition.toUpperCase()) + '</text>');
+        out.push('<text x="784" y="64" text-anchor="end" font-family="' + fontMono + '" font-size="10.5" letter-spacing="0.8" fill="' + pal.inkMuted + '">' + escapeXml(coordBadge) + '</text>');
+
+        var titleText = (cfg.title || 'RIDGE PRINT').toUpperCase();
+        var titleSize = titleText.length > 26 ? 30 : (titleText.length > 18 ? 35 : 40);
+        out.push('<text x="56" y="108" font-family="' + fontSans + '" font-size="' + titleSize + '" font-weight="700" letter-spacing="1.4" fill="' + pal.ink + '">' + escapeXml(titleText) + '</text>');
+        out.push('<text x="56" y="134" font-family="' + fontSans + '" font-size="14" font-weight="400" letter-spacing="0.3" fill="' + pal.inkMuted + '">' + escapeXml(cfg.subtitle) + '</text>');
+
+        /* North Compass & Dynamic Scale Bar */
+        var scaleTargetM = b.boxSpanM * 0.25;
+        var niceStepsM = cfg.units === 'imperial'
+          ? [402.3, 804.7, 1609.3, 3218.7, 8046.7, 16093.4, 32186.9, 80467]
+          : [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000];
+        var chosenM = niceStepsM[0];
+        for (var ns = 0; ns < niceStepsM.length; ns++) {
+          if (niceStepsM[ns] <= scaleTargetM * 1.4) chosenM = niceStepsM[ns];
+        }
+        var barPx = Math.max(38, Math.min(110, (chosenM / b.boxSpanM) * mapW));
+        var scaleLabel = cfg.units === 'imperial'
+          ? (chosenM / 1609.344).toFixed(chosenM < 1609 ? 2 : 0) + ' mi'
+          : (chosenM >= 1000 ? (chosenM / 1000) + ' km' : chosenM + ' m');
+
+        /* Compass Rose at top-right */
+        out.push('<g transform="translate(766, 106)">');
+        out.push('<circle cx="0" cy="0" r="14" fill="none" stroke="' + pal.tick + '" stroke-width="0.9" />');
+        out.push('<polygon points="0,-12 4.5,5 0,2 -4.5,5" fill="' + pal.ink + '" />');
+        out.push('<text x="0" y="-17" text-anchor="middle" font-family="' + fontMono + '" font-size="8.5" font-weight="700" fill="' + pal.ink + '">N</text>');
+        out.push('</g>');
+
+        /* Scale bar at bottom of header */
+        var sbX = 736 - barPx;
+        out.push('<g transform="translate(' + f1(sbX) + ', 132)">');
+        out.push('<line x1="0" y1="0" x2="' + f1(barPx) + '" y2="0" stroke="' + pal.ink + '" stroke-width="1.4" />');
+        out.push('<line x1="0" y1="-3" x2="0" y2="3" stroke="' + pal.ink + '" stroke-width="1.2" />');
+        out.push('<line x1="' + f1(barPx / 2) + '" y1="-2" x2="' + f1(barPx / 2) + '" y2="2" stroke="' + pal.ink + '" stroke-width="0.9" />');
+        out.push('<line x1="' + f1(barPx) + '" y1="-3" x2="' + f1(barPx) + '" y2="3" stroke="' + pal.ink + '" stroke-width="1.2" />');
+        out.push('<text x="' + f1(barPx / 2) + '" y="-6" text-anchor="middle" font-family="' + fontMono + '" font-size="9" fill="' + pal.inkMuted + '">' + escapeXml(scaleLabel) + '</text>');
+        out.push('</g>');
+
+        /* Map Stage Backing Box */
+        out.push('<rect x="' + mapX + '" y="' + mapY + '" width="' + mapW + '" height="' + mapH + '" fill="' + pal.mapBg + '" stroke="' + pal.ink + '" stroke-width="1" />');
+
+        /* Map Stage Clipped Interior */
+        out.push('<g clip-path="url(#poster-map-clip)">');
+
+        if (cfg.layoutMode === 'curtain') {
+          renderCurtainMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono);
+        } else if (cfg.layoutMode === 'ribbon') {
+          renderRibbonMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono);
+        } else {
+          renderTopoPlanMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono);
+        }
+
+        out.push('</g>');
+
+        /* Coordinate Graticule Frame Ticks around Map Stage */
+        if (cfg.layers.graticule) {
+          var tickDivs = 4;
+          for (var td = 0; td <= tickDivs; td++) {
+            var frac = td / tickDivs;
+            var tx = mapX + frac * mapW;
+            var ty = mapY + frac * mapH;
+            out.push('<line x1="' + f1(tx) + '" y1="' + (mapY - 5) + '" x2="' + f1(tx) + '" y2="' + mapY + '" stroke="' + pal.inkMuted + '" stroke-width="0.9" />');
+            out.push('<line x1="' + f1(tx) + '" y1="' + (mapY + mapH) + '" x2="' + f1(tx) + '" y2="' + (mapY + mapH + 5) + '" stroke="' + pal.inkMuted + '" stroke-width="0.9" />');
+            out.push('<line x1="' + (mapX - 5) + '" y1="' + f1(ty) + '" x2="' + mapX + '" y2="' + f1(ty) + '" stroke="' + pal.inkMuted + '" stroke-width="0.9" />');
+            out.push('<line x1="' + (mapX + mapW) + '" y1="' + f1(ty) + '" x2="' + (mapX + mapW + 5) + '" y2="' + f1(ty) + '" stroke="' + pal.inkMuted + '" stroke-width="0.9" />');
+          }
+          var latTop = formatCoord(b.maxLat, 'N', 'S');
+          var latBot = formatCoord(b.minLat, 'N', 'S');
+          var lonLeft = formatCoord(b.minLon, 'E', 'W');
+          var lonRight = formatCoord(b.maxLon, 'E', 'W');
+          out.push('<text x="' + mapX + '" y="' + (mapY - 8) + '" font-family="' + fontMono + '" font-size="8" fill="' + pal.contour + '">' + escapeXml(lonLeft) + '</text>');
+          out.push('<text x="' + (mapX + mapW) + '" y="' + (mapY - 8) + '" text-anchor="end" font-family="' + fontMono + '" font-size="8" fill="' + pal.contour + '">' + escapeXml(lonRight) + '</text>');
+          out.push('<text x="' + (mapX - 7) + '" y="' + (mapY + 8) + '" text-anchor="end" font-family="' + fontMono + '" font-size="7.5" fill="' + pal.contour + '">' + escapeXml(latTop) + '</text>');
+          out.push('<text x="' + (mapX - 7) + '" y="' + (mapY + mapH) + '" text-anchor="end" font-family="' + fontMono + '" font-size="7.5" fill="' + pal.contour + '">' + escapeXml(latBot) + '</text>');
+        }
+
+        /* Layout mode corner tag inside map box */
+        var modeLabel = cfg.layoutMode === 'curtain'
+          ? '2.5D RIDGE CURTAIN'
+          : (cfg.layoutMode === 'ribbon' ? '3D AXONOMETRIC RIBBON' : 'PLANIMETRIC CONTOUR + PROFILE');
+        out.push('<text x="' + (mapX + 12) + '" y="' + (mapY + 20) + '" font-family="' + fontMono + '" font-size="9" letter-spacing="1.2" fill="' + pal.contour + '">' + modeLabel + '</text>');
+
+        /* Bottom Telemetry Strip (y = 864 .. 1066) */
+        var stripY = 864;
+        out.push('<line x1="56" y1="' + stripY + '" x2="784" y2="' + stripY + '" stroke="' + pal.ink + '" stroke-width="1.2" />');
+
+        var metrics = [
+          { k: 'DISTANCE', v: formatDist(data.totalDistM, cfg.units), w: 108 },
+          { k: 'ASCENT', v: '+' + formatEle(data.ascentM, cfg.units), w: 112 },
+          { k: 'DESCENT', v: '-' + formatEle(data.descentM, cfg.units), w: 112 },
+          { k: 'MIN / MAX ELE', v: formatEle(data.minEle, cfg.units) + '–' + formatEle(data.maxEle, cfg.units), w: 164 },
+          { k: 'STEEPEST GRADE', v: data.steepestGrade.toFixed(1) + '%', w: 120 },
+          { k: 'NAISMITH EST.', v: formatDuration(data.naismithHours), w: 112 }
+        ];
+
+        var curX = 56;
+        for (var mc = 0; mc < metrics.length; mc++) {
+          if (mc > 0) {
+            out.push('<line x1="' + f1(curX) + '" y1="' + (stripY + 10) + '" x2="' + f1(curX) + '" y2="' + (stripY + 66) + '" stroke="' + pal.tick + '" stroke-width="0.8" />');
+          }
+          var padL = mc === 0 ? 0 : 11;
+          var valFontSize = mc === 3 ? '12.5' : '13.5';
+          out.push('<text x="' + f1(curX + padL) + '" y="' + (stripY + 28) + '" font-family="' + fontMono + '" font-size="8.5" letter-spacing="0.8" fill="' + pal.contour + '">' + metrics[mc].k + '</text>');
+          out.push('<text x="' + f1(curX + padL) + '" y="' + (stripY + 54) + '" font-family="' + fontMono + '" font-size="' + valFontSize + '" font-weight="700" fill="' + pal.ink + '">' + escapeXml(metrics[mc].v) + '</text>');
+          curX += metrics[mc].w;
+        }
+
+        out.push('<line x1="56" y1="' + (stripY + 76) + '" x2="784" y2="' + (stripY + 76) + '" stroke="' + pal.tick + '" stroke-width="0.8" />');
+
+        /* Elevation Gradient Legend + Processing Colophon */
+        var legY = stripY + 98;
+        out.push('<text x="56" y="' + legY + '" font-family="' + fontMono + '" font-size="9" letter-spacing="0.8" fill="' + pal.contour + '">ELEVATION RAMP</text>');
+        out.push('<rect x="160" y="' + (legY - 8) + '" width="150" height="8" rx="1.5" fill="url(#ele-legend-grad)" />');
+        out.push('<text x="320" y="' + legY + '" font-family="' + fontMono + '" font-size="9.5" fill="' + pal.inkMuted + '">' + escapeXml(formatEle(data.minEle, cfg.units)) + ' → ' + escapeXml(formatEle(data.maxEle, cfg.units)) + '</text>');
+
+        var procInfo = 'PTS ' + data.rawCount + '→' + data.simplifiedCount +
+                       ' · DP ' + cfg.simplifyM + 'm · GAUSS ' + cfg.smoothSigma + 'σ · HYST ' + cfg.hysteresisM + 'm';
+        out.push('<text x="784" y="' + legY + '" text-anchor="end" font-family="' + fontMono + '" font-size="9" fill="' + pal.inkMuted + '">' + escapeXml(procInfo) + '</text>');
+
+        /* Footer Signature inside Lithograph */
+        out.push('<text x="56" y="1064" font-family="' + fontMono + '" font-size="8.5" letter-spacing="1.2" fill="' + pal.contour + '">RIDGE PRINT LITHOGRAPH · 100% LOCAL BROWSER CARTOGRAPHY</text>');
+        out.push('<text x="784" y="1064" text-anchor="end" font-family="' + fontMono + '" font-size="8.5" letter-spacing="0.8" fill="' + pal.contour + '">DATUM WGS84 · NAISMITH 5 KM/H + 600 M/H</text>');
+
+        svg.innerHTML = out.join('');
+      }
+
+      /* MODE 1: 2.5D Swiss Ridge Elevation Curtain */
+      function renderCurtainMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono) {
+        if (cfg.layers.contours) {
+          drawContours2D(out, field, cfg.contourCount, pal, mapX, mapY, mapW, mapH, 0.42);
+        }
+
+        var slices = 38;
+        var samples = 88;
+        var padX = 44;
+        var drawW = mapW - padX * 2;
+        var startY = mapY + 132;
+        var endY = mapY + mapH - 44;
+        var maxLift = 110 * cfg.reliefScale;
+
+        for (var s = 0; s < slices; s++) {
+          var v = 0.04 + (s / (slices - 1)) * 0.92;
+          var baseY = startY + (s / (slices - 1)) * (endY - startY);
+          var polyPts = [];
+          var linePts = [];
+
+          for (var i = 0; i < samples; i++) {
+            var u = 0.02 + (i / (samples - 1)) * 0.96;
+            var px = mapX + padX + u * drawW;
+            var h = sampleTerrain(field, u, v);
+            var py = baseY - h * maxLift;
+            if (i === 0) polyPts.push('M' + f1(px) + ',' + f1(baseY + 8));
+            polyPts.push('L' + f1(px) + ',' + f1(py));
+            linePts.push((i === 0 ? 'M' : 'L') + f1(px) + ',' + f1(py));
+          }
+          polyPts.push('L' + f1(mapX + padX + 0.98 * drawW) + ',' + f1(baseY + 8) + ' Z');
+
+          var depthRatio = s / (slices - 1);
+          var strokeAlpha = (0.38 + depthRatio * 0.56).toFixed(2);
+          var strokeColor = depthRatio < 0.45 ? pal.contour : pal.ink;
+
+          out.push('<path d="' + polyPts.join(' ') + '" fill="' + pal.ridgeFill + '" stroke="none" />');
+          out.push('<path d="' + linePts.join(' ') + '" fill="none" stroke="' + strokeColor + '" stroke-width="' + (0.85 + depthRatio * 0.45).toFixed(2) + '" stroke-opacity="' + strokeAlpha + '" stroke-linejoin="round" />');
+        }
+
+        /* Project actual route onto the 2.5D curtain surface */
+        var projected = [];
+        for (var p = 0; p < data.normPts.length; p++) {
+          var pt = data.normPts[p];
+          var clampedV = Math.max(0.02, Math.min(0.98, pt.ny));
+          var routeBaseY = startY + ((clampedV - 0.04) / 0.92) * (endY - startY);
+          var terrainH = sampleTerrain(field, pt.nx, pt.ny);
+          var routeLift = Math.max(terrainH, pt.nz) * maxLift;
+          projected.push({
+            x: mapX + padX + pt.nx * drawW,
+            y: routeBaseY - routeLift,
+            baseY: routeBaseY,
+            nz: pt.nz,
+            ele: pt.ele
+          });
+        }
+
+        drawRouteHaloAndHeatline(out, projected, cfg, pal, 5.8, 3.0);
+
+        if (cfg.layers.pins) {
+          drawColPins(out, projected, data, cfg, pal, fontMono, true);
+        }
+      }
+
+      /* MODE 2: 3D Axonometric Terrain Ribbon */
+      function renderRibbonMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono) {
+        var cx = mapX + mapW * 0.5;
+        var cy = mapY + mapH * 0.64;
+        var angle = -32 * (Math.PI / 180);
+        var cosA = Math.cos(angle);
+        var sinA = Math.sin(angle);
+        var scaleX = mapW * 0.62;
+        var scaleY = mapH * 0.34;
+        var liftPx = 166 * cfg.reliefScale;
+
+        function proj3D(nx, ny, nz) {
+          var dx = nx - 0.5;
+          var dy = ny - 0.5;
+          var rx = dx * cosA - dy * sinA;
+          var ry = dx * sinA + dy * cosA;
+          return {
+            x: cx + rx * scaleX,
+            y: cy + ry * scaleY - nz * liftPx
+          };
+        }
+
+        /* Axonometric Base Plinth & Datum Grid */
+        var c00 = proj3D(0, 0, 0);
+        var c10 = proj3D(1, 0, 0);
+        var c11 = proj3D(1, 1, 0);
+        var c01 = proj3D(0, 1, 0);
+
+        out.push('<polygon points="' +
+          f1(c00.x) + ',' + f1(c00.y) + ' ' +
+          f1(c10.x) + ',' + f1(c10.y) + ' ' +
+          f1(c11.x) + ',' + f1(c11.y) + ' ' +
+          f1(c01.x) + ',' + f1(c01.y) + '" fill="' + pal.washBand + '" stroke="' + pal.tick + '" stroke-width="1" />');
+
+        var gridLines = 8;
+        for (var g = 1; g < gridLines; g++) {
+          var t = g / gridLines;
+          var a1 = proj3D(t, 0, 0);
+          var a2 = proj3D(t, 1, 0);
+          var b1 = proj3D(0, t, 0);
+          var b2 = proj3D(1, t, 0);
+          out.push('<line x1="' + f1(a1.x) + '" y1="' + f1(a1.y) + '" x2="' + f1(a2.x) + '" y2="' + f1(a2.y) + '" stroke="' + pal.tick + '" stroke-width="0.6" stroke-opacity="0.7" />');
+          out.push('<line x1="' + f1(b1.x) + '" y1="' + f1(b1.y) + '" x2="' + f1(b2.x) + '" y2="' + f1(b2.y) + '" stroke="' + pal.tick + '" stroke-width="0.6" stroke-opacity="0.7" />');
+        }
+
+        /* Vertical Elevation Datum Scale Posts at Back Corner (0, 0) */
+        var postBase = proj3D(0, 0, 0);
+        var postTop = proj3D(0, 0, 1);
+        out.push('<line x1="' + f1(postBase.x) + '" y1="' + f1(postBase.y) + '" x2="' + f1(postTop.x) + '" y2="' + f1(postTop.y) + '" stroke="' + pal.inkMuted + '" stroke-width="0.9" stroke-dasharray="3 3" />');
+        var midPost = proj3D(0, 0, 0.5);
+        out.push('<line x1="' + f1(postTop.x - 5) + '" y1="' + f1(postTop.y) + '" x2="' + f1(postTop.x + 5) + '" y2="' + f1(postTop.y) + '" stroke="' + pal.highColor + '" stroke-width="1.2" />');
+        out.push('<text x="' + f1(postTop.x - 8) + '" y="' + f1(postTop.y + 3) + '" text-anchor="end" font-family="' + fontMono + '" font-size="8.5" fill="' + pal.highColor + '">' + escapeXml(formatEle(data.maxEle, cfg.units)) + '</text>');
+        out.push('<text x="' + f1(midPost.x - 8) + '" y="' + f1(midPost.y + 3) + '" text-anchor="end" font-family="' + fontMono + '" font-size="8" fill="' + pal.contour + '">' + escapeXml(formatEle((data.minEle + data.maxEle) / 2, cfg.units)) + '</text>');
+        out.push('<text x="' + f1(postBase.x - 8) + '" y="' + f1(postBase.y + 3) + '" text-anchor="end" font-family="' + fontMono + '" font-size="8.5" fill="' + pal.lowColor + '">' + escapeXml(formatEle(data.minEle, cfg.units)) + '</text>');
+
+        /* Lifted 3D Contour Strata */
+        if (cfg.layers.contours) {
+          var strataCount = Math.max(4, Math.round(cfg.contourCount * 0.65));
+          for (var sc = 1; sc <= strataCount; sc++) {
+            var level = sc / (strataCount + 1);
+            var segs = extractMarchingSquaresSegments(field, level);
+            if (segs.length === 0) continue;
+            var dParts = [];
+            for (var k = 0; k < segs.length; k++) {
+              var s0 = proj3D(segs[k][0][0], segs[k][0][1], level * 0.85);
+              var s1 = proj3D(segs[k][1][0], segs[k][1][1], level * 0.85);
+              dParts.push('M' + f1(s0.x) + ',' + f1(s0.y) + 'L' + f1(s1.x) + ',' + f1(s1.y));
+            }
+            var isIndex = sc % 3 === 0;
+            out.push('<path d="' + dParts.join('') + '" fill="none" stroke="' + pal.contour + '" stroke-width="' + (isIndex ? '0.95' : '0.55') + '" stroke-opacity="' + (isIndex ? '0.48' : '0.26') + '" />');
+          }
+        }
+
+        /* Ground Projection Shadow + Elevation Curtain Ribbon */
+        var groundPts = [];
+        var elevatedPts = [];
+        for (var i = 0; i < data.normPts.length; i++) {
+          var np = data.normPts[i];
+          var gp = proj3D(np.nx, np.ny, 0);
+          var ep = proj3D(np.nx, np.ny, np.nz);
+          groundPts.push(gp);
+          elevatedPts.push({ x: ep.x, y: ep.y, baseY: gp.y, nz: np.nz, ele: np.ele });
+        }
+
+        var shadowD = groundPts.map(function (pt, idx) {
+          return (idx === 0 ? 'M' : 'L') + f1(pt.x) + ',' + f1(pt.y);
+        }).join(' ');
+        out.push('<path d="' + shadowD + '" fill="none" stroke="' + pal.inkMuted + '" stroke-width="1.2" stroke-opacity="0.4" stroke-dasharray="3 3" />');
+
+        for (var r = 0; r < elevatedPts.length - 1; r++) {
+          var e0 = elevatedPts[r];
+          var e1 = elevatedPts[r + 1];
+          var g0 = groundPts[r];
+          var g1 = groundPts[r + 1];
+          var avgNz = (e0.nz + e1.nz) / 2;
+          var ribbonCol = cfg.layers.heatline ? elevationColor(avgNz, pal) : pal.ink;
+          out.push('<polygon points="' +
+            f1(e0.x) + ',' + f1(e0.y) + ' ' +
+            f1(e1.x) + ',' + f1(e1.y) + ' ' +
+            f1(g1.x) + ',' + f1(g1.y) + ' ' +
+            f1(g0.x) + ',' + f1(g0.y) + '" fill="' + ribbonCol + '" fill-opacity="0.22" stroke="none" />');
+          if (r % 4 === 0) {
+            out.push('<line x1="' + f1(e0.x) + '" y1="' + f1(e0.y) + '" x2="' + f1(g0.x) + '" y2="' + f1(g0.y) + '" stroke="' + ribbonCol + '" stroke-width="0.65" stroke-opacity="0.42" />');
+          }
+        }
+
+        drawRouteHaloAndHeatline(out, elevatedPts, cfg, pal, 6.2, 3.3);
+
+        if (cfg.layers.pins) {
+          drawColPins(out, elevatedPts, data, cfg, pal, fontMono, true);
+        }
+      }
+
+      /* MODE 3: Classic Topographic Route + Precision Elevation Profile */
+      function renderTopoPlanMode(out, data, field, cfg, pal, mapX, mapY, mapW, mapH, fontMono) {
+        var planH = Math.round(mapH * 0.68);
+        var profY = mapY + planH;
+        var profH = mapH - planH;
+
+        /* Sub-frame clip for Planimetric Map */
+        if (cfg.layers.contours) {
+          drawContours2D(out, field, cfg.contourCount, pal, mapX, mapY, mapW, planH, 0.56);
+        }
+
+        /* Faint graticule crosshairs inside planimetric map */
+        if (cfg.layers.graticule) {
+          for (var g = 1; g < 4; g++) {
+            var gx = mapX + (g / 4) * mapW;
+            var gy = mapY + (g / 4) * planH;
+            out.push('<line x1="' + f1(gx) + '" y1="' + mapY + '" x2="' + f1(gx) + '" y2="' + (mapY + planH) + '" stroke="' + pal.tick + '" stroke-width="0.55" stroke-opacity="0.5" />');
+            out.push('<line x1="' + mapX + '" y1="' + f1(gy) + '" x2="' + (mapX + mapW) + '" y2="' + f1(gy) + '" stroke="' + pal.tick + '" stroke-width="0.55" stroke-opacity="0.5" />');
+          }
+        }
+
+        var planPts = [];
+        for (var i = 0; i < data.normPts.length; i++) {
+          var np = data.normPts[i];
+          planPts.push({
+            x: mapX + np.nx * mapW,
+            y: mapY + np.ny * planH,
+            baseY: mapY + np.ny * planH,
+            nz: np.nz,
+            ele: np.ele
+          });
+        }
+
+        drawRouteHaloAndHeatline(out, planPts, cfg, pal, 6.2, 3.2);
+
+        if (cfg.layers.pins) {
+          drawColPins(out, planPts, data, cfg, pal, fontMono, false);
+        }
+
+        /* Lower Elevation Profile Band */
+        out.push('<rect x="' + mapX + '" y="' + profY + '" width="' + mapW + '" height="' + profH + '" fill="' + pal.posterBg + '" />');
+        out.push('<line x1="' + mapX + '" y1="' + profY + '" x2="' + (mapX + mapW) + '" y2="' + profY + '" stroke="' + pal.ink + '" stroke-width="1" />');
+
+        var pPadL = 56;
+        var pPadR = 24;
+        var pPadT = 28;
+        var pPadB = 34;
+        var gx0 = mapX + pPadL;
+        var gxW = mapW - pPadL - pPadR;
+        var gy0 = profY + pPadT;
+        var gyH = profH - pPadT - pPadB;
+
+        out.push('<text x="' + (mapX + 12) + '" y="' + (profY + 17) + '" font-family="' + fontMono + '" font-size="8.5" letter-spacing="1" fill="' + pal.contour + '">ELEVATION PROFILE</text>');
+
+        /* Horizontal elevation ticks */
+        for (var e = 0; e <= 2; e++) {
+          var ef = e / 2;
+          var ey = gy0 + (1 - ef) * gyH;
+          var eVal = data.minEle + ef * (data.maxEle - data.minEle);
+          out.push('<line x1="' + gx0 + '" y1="' + f1(ey) + '" x2="' + (gx0 + gxW) + '" y2="' + f1(ey) + '" stroke="' + pal.tick + '" stroke-width="0.7" stroke-dasharray="2 3" />');
+          out.push('<text x="' + (gx0 - 6) + '" y="' + f1(ey + 3) + '" text-anchor="end" font-family="' + fontMono + '" font-size="8.5" fill="' + pal.inkMuted + '">' + escapeXml(formatEle(eVal, cfg.units)) + '</text>');
+        }
+
+        /* Distance axis markers */
+        for (var d = 0; d <= 4; d++) {
+          var df = d / 4;
+          var dx = gx0 + df * gxW;
+          var dVal = df * data.totalDistM;
+          out.push('<line x1="' + f1(dx) + '" y1="' + (gy0 + gyH) + '" x2="' + f1(dx) + '" y2="' + (gy0 + gyH + 4) + '" stroke="' + pal.inkMuted + '" stroke-width="0.8" />');
+          out.push('<text x="' + f1(dx) + '" y="' + (gy0 + gyH + 15) + '" text-anchor="middle" font-family="' + fontMono + '" font-size="8.5" fill="' + pal.inkMuted + '">' + escapeXml(formatDist(dVal, cfg.units)) + '</text>');
+        }
+
+        var profPts = [];
+        var totalD = Math.max(1, data.totalDistM);
+        var areaD = [];
+        for (var k = 0; k < data.normPts.length; k++) {
+          var p = data.normPts[k];
+          var px = gx0 + (p.distM / totalD) * gxW;
+          var py = gy0 + (1 - p.nz) * gyH;
+          profPts.push({ x: px, y: py, nz: p.nz, ele: p.ele });
+          if (k === 0) areaD.push('M' + f1(px) + ',' + f1(gy0 + gyH));
+          areaD.push('L' + f1(px) + ',' + f1(py));
+        }
+        areaD.push('L' + f1(gx0 + gxW) + ',' + f1(gy0 + gyH) + ' Z');
+
+        out.push('<path d="' + areaD.join(' ') + '" fill="' + pal.washBand + '" stroke="none" />');
+        drawRouteHaloAndHeatline(out, profPts, cfg, pal, 4.2, 2.4);
+
+        /* Peak dot on profile */
+        var pMax = profPts[data.maxIdx];
+        if (pMax) {
+          out.push('<circle cx="' + f1(pMax.x) + '" cy="' + f1(pMax.y) + '" r="3.5" fill="' + pal.highColor + '" stroke="' + pal.posterBg + '" stroke-width="1.2" />');
+          var lblAlign = pMax.x > gx0 + gxW * 0.78 ? 'end' : (pMax.x < gx0 + gxW * 0.22 ? 'start' : 'middle');
+          out.push('<text x="' + f1(pMax.x) + '" y="' + f1(pMax.y - 7) + '" text-anchor="' + lblAlign + '" font-family="' + fontMono + '" font-size="8.5" font-weight="700" fill="' + pal.highColor + '">▲ ' + escapeXml(formatEle(data.maxEle, cfg.units)) + '</text>');
+        }
+      }
+
+      /* Shared Vector Layers */
+      function drawContours2D(out, field, contourCount, pal, mapX, mapY, mapW, mapH, opacityScale) {
+        var levels = Math.max(4, contourCount);
+        for (var c = 1; c < levels; c++) {
+          var lvl = c / levels;
+          var segs = extractMarchingSquaresSegments(field, lvl);
+          if (segs.length === 0) continue;
+          var dArr = [];
+          for (var i = 0; i < segs.length; i++) {
+            var x1 = mapX + segs[i][0][0] * mapW;
+            var y1 = mapY + segs[i][0][1] * mapH;
+            var x2 = mapX + segs[i][1][0] * mapW;
+            var y2 = mapY + segs[i][1][1] * mapH;
+            dArr.push('M' + f1(x1) + ',' + f1(y1) + 'L' + f1(x2) + ',' + f1(y2));
+          }
+          var isIndex = c % 4 === 0;
+          var sw = isIndex ? '1.05' : '0.55';
+          var op = ((isIndex ? 0.62 : 0.34) * opacityScale).toFixed(2);
+          out.push('<path d="' + dArr.join('') + '" fill="none" stroke="' + pal.contour + '" stroke-width="' + sw + '" stroke-opacity="' + op + '" />');
+        }
+      }
+
+      function drawRouteHaloAndHeatline(out, pts, cfg, pal, haloW, lineW) {
+        if (pts.length < 2) return;
+        var fullD = pts.map(function (pt, idx) {
+          return (idx === 0 ? 'M' : 'L') + f1(pt.x) + ',' + f1(pt.y);
+        }).join(' ');
+        out.push('<path d="' + fullD + '" fill="none" stroke="' + pal.posterBg + '" stroke-width="' + haloW + '" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.92" />');
+
+        if (!cfg.layers.heatline) {
+          out.push('<path d="' + fullD + '" fill="none" stroke="' + pal.highColor + '" stroke-width="' + lineW + '" stroke-linecap="round" stroke-linejoin="round" />');
+          return;
+        }
+
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i];
+          var b = pts[i + 1];
+          var avgNz = (a.nz + b.nz) / 2;
+          var col = elevationColor(avgNz, pal);
+          out.push('<line x1="' + f1(a.x) + '" y1="' + f1(a.y) + '" x2="' + f1(b.x) + '" y2="' + f1(b.y) + '" stroke="' + col + '" stroke-width="' + lineW + '" stroke-linecap="round" />');
+        }
+      }
+
+      function drawColPins(out, pts, data, cfg, pal, fontMono, showDropStem) {
+        var maxP = pts[data.maxIdx];
+        var minP = pts[data.minIdx];
+        var startP = pts[0];
+
+        if (startP) {
+          out.push('<circle cx="' + f1(startP.x) + '" cy="' + f1(startP.y) + '" r="3.4" fill="' + pal.posterBg + '" stroke="' + pal.ink + '" stroke-width="1.6" />');
+        }
+
+        function placeBadge(pt, label, badgeCol, preferAbove) {
+          if (!pt) return;
+          if (showDropStem && pt.baseY > pt.y + 4) {
+            out.push('<line x1="' + f1(pt.x) + '" y1="' + f1(pt.y) + '" x2="' + f1(pt.x) + '" y2="' + f1(pt.baseY) + '" stroke="' + badgeCol + '" stroke-width="0.9" stroke-dasharray="2 2" stroke-opacity="0.7" />');
+          }
+          var stemY = preferAbove ? pt.y - 22 : pt.y + 22;
+          if (stemY < 185) stemY = pt.y + 24;
+          if (stemY > 815) stemY = pt.y - 22;
+
+          var boxW = Math.max(66, label.length * 6.2 + 12);
+          var boxX = pt.x - boxW / 2;
+          if (boxX < 84) boxX = 84;
+          if (boxX + boxW > 756) boxX = 756 - boxW;
+          var boxY = stemY - 10;
+
+          out.push('<line x1="' + f1(pt.x) + '" y1="' + f1(pt.y) + '" x2="' + f1(pt.x) + '" y2="' + f1(stemY) + '" stroke="' + badgeCol + '" stroke-width="1.1" />');
+          out.push('<circle cx="' + f1(pt.x) + '" cy="' + f1(pt.y) + '" r="4.5" fill="' + badgeCol + '" stroke="' + pal.posterBg + '" stroke-width="1.6" />');
+          out.push('<rect x="' + f1(boxX) + '" y="' + f1(boxY) + '" width="' + f1(boxW) + '" height="18" rx="2" fill="' + pal.posterBg + '" stroke="' + badgeCol + '" stroke-width="1" />');
+          out.push('<text x="' + f1(boxX + boxW / 2) + '" y="' + f1(boxY + 12.2) + '" text-anchor="middle" font-family="' + fontMono + '" font-size="9" font-weight="700" fill="' + pal.ink + '">' + escapeXml(label) + '</text>');
+        }
+
+        placeBadge(maxP, 'MAX ' + formatEle(data.maxEle, cfg.units), pal.highColor, true);
+        if (data.minIdx !== data.maxIdx) {
+          placeBadge(minP, 'MIN ' + formatEle(data.minEle, cfg.units), pal.lowColor, false);
+        }
+      }
+
+      /* Export Handlers */
+      function getExportSlug() {
+        var base = (state.title || 'ridge-print')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        return (base || 'ridge-print') + '-' + state.layoutMode;
+      }
+
+      function buildStandaloneSvgString(widthPx, heightPx) {
+        var svgEl = document.getElementById('poster-svg');
+        var clone = svgEl.cloneNode(true);
+        clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+        clone.setAttribute('width', String(widthPx));
+        clone.setAttribute('height', String(heightPx));
+        clone.setAttribute('viewBox', '0 0 840 1120');
+        return '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
+      }
+
+      function triggerDownload(blob, filename) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1200);
+      }
+
+      function exportSvg() {
+        var svgStr = buildStandaloneSvgString(840, 1120);
+        var blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        var filename = getExportSlug() + '.svg';
+        triggerDownload(blob, filename);
+        showToast('Exported vector ' + filename);
+      }
+
+      function exportPng() {
+        var outW = 2100;
+        var outH = 2800;
+        var svgStr = buildStandaloneSvgString(outW, outH);
+        var svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        var url = URL.createObjectURL(svgBlob);
+        var img = new Image();
+        var pal = PALETTES[state.paletteId] || PALETTES['federal-ivory'];
+
+        img.onload = function () {
+          var canvas = document.createElement('canvas');
+          canvas.width = outW;
+          canvas.height = outH;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = pal.posterBg;
+          ctx.fillRect(0, 0, outW, outH);
+          ctx.drawImage(img, 0, 0, outW, outH);
+          URL.revokeObjectURL(url);
+
+          canvas.toBlob(function (pngBlob) {
+            if (!pngBlob) {
+              showToast('PNG export failed in this browser');
+              return;
+            }
+            var filename = getExportSlug() + '.png';
+            triggerDownload(pngBlob, filename);
+            showToast('Exported 2100×2800 ' + filename);
+          }, 'image/png');
+        };
+
+        img.onerror = function () {
+          URL.revokeObjectURL(url);
+          showToast('Could not rasterize SVG to PNG');
+        };
+
+        img.src = url;
+      }
+
+      /* Persistence & URL Share State */
+      function saveStateToStorage() {
+        try {
+          var payload = {
+            presetId: state.presetId,
+            layoutMode: state.layoutMode,
+            paletteId: state.paletteId,
+            units: state.units,
+            simplifyM: state.simplifyM,
+            smoothSigma: state.smoothSigma,
+            hysteresisM: state.hysteresisM,
+            reliefScale: state.reliefScale,
+            contourCount: state.contourCount,
+            layers: state.layers,
+            title: state.title,
+            subtitle: state.subtitle,
+            edition: state.edition,
+            customTitleEdited: state.customTitleEdited
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch {}
+      }
+
+      function loadInitialState() {
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            var parsed = JSON.parse(saved);
+            applySerializedPatch(parsed);
+          }
+        } catch {}
+
+        try {
+          var params = new URLSearchParams(window.location.search);
+          if (params.has('preset') && PRESET_DEFS.some(function (p) { return p.id === params.get('preset'); })) {
+            var pDef = getPresetById(params.get('preset'));
+            state.presetId = pDef.id;
+            state.sourceType = 'preset';
+            state.title = pDef.title;
+            state.subtitle = pDef.subtitle;
+            state.edition = pDef.edition;
+            state.customTitleEdited = false;
+          }
+          if (params.has('mode') && ['curtain', 'ribbon', 'topo'].indexOf(params.get('mode')) !== -1) {
+            state.layoutMode = params.get('mode');
+          }
+          if (params.has('palette') && PALETTES[params.get('palette')]) {
+            state.paletteId = params.get('palette');
+          }
+          if (params.has('units') && (params.get('units') === 'metric' || params.get('units') === 'imperial')) {
+            state.units = params.get('units');
+          }
+          if (params.has('title')) {
+            state.title = params.get('title').slice(0, 46);
+            state.customTitleEdited = true;
+          }
+          if (params.has('subtitle')) {
+            state.subtitle = params.get('subtitle').slice(0, 64);
+            state.customTitleEdited = true;
+          }
+          if (params.has('edition')) {
+            state.edition = params.get('edition').slice(0, 48);
+          }
+          if (params.has('simp')) state.simplifyM = clampNum(parseFloat(params.get('simp')), 0, 80, state.simplifyM);
+          if (params.has('smooth')) state.smoothSigma = clampNum(parseFloat(params.get('smooth')), 0, 5, state.smoothSigma);
+          if (params.has('hyst')) state.hysteresisM = clampNum(parseFloat(params.get('hyst')), 0, 25, state.hysteresisM);
+          if (params.has('relief')) state.reliefScale = clampNum(parseFloat(params.get('relief')), 0.5, 2.4, state.reliefScale);
+          if (params.has('contours')) state.contourCount = clampNum(parseInt(params.get('contours'), 10), 6, 18, state.contourCount);
+        } catch {}
+      }
+
+      function applySerializedPatch(patch) {
+        if (!patch || typeof patch !== 'object') return;
+        if (patch.presetId && PRESET_DEFS.some(function (p) { return p.id === patch.presetId; })) {
+          state.presetId = patch.presetId;
+        }
+        if (patch.layoutMode && ['curtain', 'ribbon', 'topo'].indexOf(patch.layoutMode) !== -1) {
+          state.layoutMode = patch.layoutMode;
+        }
+        if (patch.paletteId && PALETTES[patch.paletteId]) {
+          state.paletteId = patch.paletteId;
+        }
+        if (patch.units === 'metric' || patch.units === 'imperial') {
+          state.units = patch.units;
+        }
+        if (typeof patch.simplifyM === 'number') state.simplifyM = clampNum(patch.simplifyM, 0, 80, 12);
+        if (typeof patch.smoothSigma === 'number') state.smoothSigma = clampNum(patch.smoothSigma, 0, 5, 1.5);
+        if (typeof patch.hysteresisM === 'number') state.hysteresisM = clampNum(patch.hysteresisM, 0, 25, 4);
+        if (typeof patch.reliefScale === 'number') state.reliefScale = clampNum(patch.reliefScale, 0.5, 2.4, 1.2);
+        if (typeof patch.contourCount === 'number') state.contourCount = clampNum(patch.contourCount, 6, 18, 12);
+        if (patch.layers && typeof patch.layers === 'object') {
+          state.layers.contours = patch.layers.contours !== false;
+          state.layers.heatline = patch.layers.heatline !== false;
+          state.layers.pins = patch.layers.pins !== false;
+          state.layers.graticule = patch.layers.graticule !== false;
+        }
+        if (typeof patch.customTitleEdited === 'boolean') {
+          state.customTitleEdited = patch.customTitleEdited;
+        }
+        if (state.customTitleEdited) {
+          if (typeof patch.title === 'string') state.title = patch.title;
+          if (typeof patch.subtitle === 'string') state.subtitle = patch.subtitle;
+          if (typeof patch.edition === 'string') state.edition = patch.edition;
+        } else {
+          var pDef = getPresetById(state.presetId);
+          state.title = pDef.title;
+          state.subtitle = pDef.subtitle;
+          state.edition = pDef.edition;
+        }
+      }
+
+      function clampNum(val, min, max, fallback) {
+        if (!isFinite(val)) return fallback;
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function copyShareLink() {
+        var urlObj = new URL(window.location.href);
+        urlObj.searchParams.set('preset', state.presetId);
+        urlObj.searchParams.set('mode', state.layoutMode);
+        urlObj.searchParams.set('palette', state.paletteId);
+        urlObj.searchParams.set('units', state.units);
+        urlObj.searchParams.set('title', state.title);
+        urlObj.searchParams.set('subtitle', state.subtitle);
+        urlObj.searchParams.set('edition', state.edition);
+        urlObj.searchParams.set('simp', String(state.simplifyM));
+        urlObj.searchParams.set('smooth', String(state.smoothSigma));
+        urlObj.searchParams.set('hyst', String(state.hysteresisM));
+        urlObj.searchParams.set('relief', state.reliefScale.toFixed(2));
+        urlObj.searchParams.set('contours', String(state.contourCount));
+
+        var shareUrl = urlObj.toString();
+        try {
+          window.history.replaceState({}, '', shareUrl);
+        } catch {}
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(function () {
+            showToast('Shareable poster URL copied to clipboard');
+          }, function () {
+            showToast('URL bar updated with poster state');
+          });
+        } else {
+          showToast('URL bar updated with poster state');
+        }
+      }
+
+      var toastTimer = null;
+      function showToast(msg) {
+        var bar = document.getElementById('toast-bar');
+        bar.textContent = msg;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          bar.textContent = '';
+        }, 3200);
+      }
+
+      /* UI Synchronization & Rendering Pipeline */
+      function buildPresetButtons() {
+        var container = document.getElementById('preset-list');
+        container.innerHTML = '';
+        for (var i = 0; i < PRESET_DEFS.length; i++) {
+          (function (p) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn';
+            btn.dataset.presetId = p.id;
+            btn.innerHTML =
+              '<span><span class="preset-name"></span><span class="preset-region"></span></span>' +
+              '<span class="preset-peak"></span>';
+            btn.querySelector('.preset-name').textContent = p.title + ' — ' + p.subtitle.split(' · ')[0];
+            btn.querySelector('.preset-region').textContent = p.regionTag;
+            btn.querySelector('.preset-peak').textContent = p.peakLabel;
+            btn.addEventListener('click', function () {
+              selectPreset(p.id);
+            });
+            container.appendChild(btn);
+          })(PRESET_DEFS[i]);
+        }
+      }
+
+      function buildPaletteControls() {
+        var toolbar = document.getElementById('toolbar-palettes');
+        var cards = document.getElementById('palette-card-list');
+        toolbar.innerHTML = '';
+        cards.innerHTML = '';
+
+        var keys = Object.keys(PALETTES);
+        for (var i = 0; i < keys.length; i++) {
+          (function (pal) {
+            var swBtn = document.createElement('button');
+            swBtn.type = 'button';
+            swBtn.className = 'swatch-btn';
+            swBtn.dataset.paletteId = pal.id;
+            swBtn.setAttribute('aria-label', 'Palette: ' + pal.name);
+            swBtn.title = pal.name;
+            swBtn.innerHTML = '<span class="swatch-core" style="background: linear-gradient(135deg, ' + pal.posterBg + ' 45%, ' + pal.highColor + ' 45%, ' + pal.lowColor + ' 100%);"></span>';
+            swBtn.addEventListener('click', function () {
+              selectPalette(pal.id);
+            });
+            toolbar.appendChild(swBtn);
+
+            var cardBtn = document.createElement('button');
+            cardBtn.type = 'button';
+            cardBtn.className = 'preset-btn';
+            cardBtn.dataset.paletteId = pal.id;
+            cardBtn.innerHTML =
+              '<span><span class="preset-name"></span><span class="preset-region"></span></span>' +
+              '<span style="display:inline-flex;gap:3px;">' +
+              '<span style="width:12px;height:12px;border-radius:2px;border:1px solid rgba(0,0,0,0.2);background:' + pal.posterBg + ';"></span>' +
+              '<span style="width:12px;height:12px;border-radius:2px;background:' + pal.lowColor + ';"></span>' +
+              '<span style="width:12px;height:12px;border-radius:2px;background:' + pal.highColor + ';"></span>' +
+              '</span>';
+            cardBtn.querySelector('.preset-name').textContent = pal.name;
+            cardBtn.querySelector('.preset-region').textContent = pal.sub;
+            cardBtn.addEventListener('click', function () {
+              selectPalette(pal.id);
+            });
+            cards.appendChild(cardBtn);
+          })(PALETTES[keys[i]]);
+        }
+      }
+
+      function buildLayerToggles() {
+        var defs = [
+          { key: 'contours', label: 'Contour Rings' },
+          { key: 'heatline', label: 'Elevation Heat-Line' },
+          { key: 'pins', label: 'Col & Summit Pins' },
+          { key: 'graticule', label: 'Coordinate Ticks' }
+        ];
+        var container = document.getElementById('layer-toggles');
+        container.innerHTML = '';
+        for (var i = 0; i < defs.length; i++) {
+          (function (d) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toggle-chip';
+            btn.dataset.layerKey = d.key;
+            btn.setAttribute('aria-pressed', state.layers[d.key] ? 'true' : 'false');
+            btn.innerHTML = '<span></span><span class="toggle-led" aria-hidden="true"></span>';
+            btn.querySelector('span').textContent = d.label;
+            btn.addEventListener('click', function () {
+              state.layers[d.key] = !state.layers[d.key];
+              updateAll();
+            });
+            container.appendChild(btn);
+          })(defs[i]);
+        }
+      }
+
+      function selectPreset(id) {
+        var p = getPresetById(id);
+        state.presetId = p.id;
+        state.sourceType = 'preset';
+        state.rawPoints = null;
+        state.customTrackName = '';
+        state.title = p.title;
+        state.subtitle = p.subtitle;
+        state.edition = p.edition;
+        state.customTitleEdited = false;
+        setFileFeedback('', false, false);
+        updateAll();
+      }
+
+      function selectPalette(id) {
+        if (!PALETTES[id]) return;
+        state.paletteId = id;
+        updateAll();
+      }
+
+      function setFileFeedback(message, isError, isVisible) {
+        var box = document.getElementById('file-feedback');
+        box.textContent = message;
+        box.classList.toggle('is-error', Boolean(isError));
+        box.classList.toggle('is-visible', Boolean(isVisible));
+      }
+
+      function handleUploadedFile(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            var parsed = parseTrackXml(String(ev.target.result || ''), file.name);
+            state.sourceType = 'file';
+            state.rawPoints = parsed.points;
+            state.customTrackName = parsed.name;
+            state.title = parsed.name.toUpperCase().slice(0, 46);
+            state.subtitle = file.name + (parsed.hasElevation ? ' · Local GPX/KML Track' : ' · Local Track (no elevation tags)');
+            state.edition = 'LOCAL FILE · ZERO UPLOAD';
+            state.customTitleEdited = true;
+            setFileFeedback('Loaded ' + file.name + ' (' + parsed.points.length + ' pts) — processed locally', false, true);
+            updateAll();
+            showToast('Loaded ' + parsed.name);
+          } catch (err) {
+            setFileFeedback(err && err.message ? err.message : 'Unable to parse file.', true, true);
+          }
+        };
+        reader.onerror = function () {
+          setFileFeedback('Could not read file from disk.', true, true);
+        };
+        reader.readAsText(file);
+      }
+
+      function updateTelemetryUI(data) {
+        document.getElementById('telemetry-pts-badge').textContent = data.rawCount + ' → ' + data.simplifiedCount + ' pts';
+        var cells = [
+          { k: 'Distance', v: formatDist(data.totalDistM, state.units) },
+          { k: 'Ascent / Descent', v: '+' + formatEle(data.ascentM, state.units) + ' / -' + formatEle(data.descentM, state.units) },
+          { k: 'Min / Max Ele', v: formatEle(data.minEle, state.units) + ' – ' + formatEle(data.maxEle, state.units) },
+          { k: 'Steepest Grade', v: data.steepestGrade.toFixed(1) + '%' },
+          { k: 'Naismith Est.', v: formatDuration(data.naismithHours) },
+          { k: 'Simplification', v: 'ε ' + state.simplifyM + ' m (' + Math.round((data.simplifiedCount / Math.max(1, data.rawCount)) * 100) + '%)' }
+        ];
+        var grid = document.getElementById('telemetry-grid');
+        grid.innerHTML = '';
+        for (var i = 0; i < cells.length; i++) {
+          var div = document.createElement('div');
+          div.className = 'tele-cell';
+          div.innerHTML = '<span class="tele-k"></span><span class="tele-v"></span>';
+          div.querySelector('.tele-k').textContent = cells[i].k;
+          div.querySelector('.tele-v').textContent = cells[i].v;
+          grid.appendChild(div);
+        }
+      }
+
+      function syncControlsUI() {
+        var presetBtns = document.querySelectorAll('#preset-list .preset-btn');
+        for (var i = 0; i < presetBtns.length; i++) {
+          var active = state.sourceType === 'preset' && presetBtns[i].dataset.presetId === state.presetId;
+          presetBtns[i].classList.toggle('is-active', active);
+        }
+
+        var modeBtns = document.querySelectorAll('[data-mode]');
+        for (var m = 0; m < modeBtns.length; m++) {
+          modeBtns[m].setAttribute('aria-pressed', modeBtns[m].dataset.mode === state.layoutMode ? 'true' : 'false');
+        }
+
+        var unitBtns = document.querySelectorAll('[data-unit]');
+        for (var u = 0; u < unitBtns.length; u++) {
+          unitBtns[u].setAttribute('aria-pressed', unitBtns[u].dataset.unit === state.units ? 'true' : 'false');
+        }
+
+        var swBtns = document.querySelectorAll('#toolbar-palettes .swatch-btn');
+        for (var s = 0; s < swBtns.length; s++) {
+          swBtns[s].setAttribute('aria-pressed', swBtns[s].dataset.paletteId === state.paletteId ? 'true' : 'false');
+        }
+
+        var palCards = document.querySelectorAll('#palette-card-list .preset-btn');
+        for (var c = 0; c < palCards.length; c++) {
+          palCards[c].classList.toggle('is-active', palCards[c].dataset.paletteId === state.paletteId);
+        }
+        document.getElementById('palette-name-label').textContent = PALETTES[state.paletteId].name;
+
+        var layerBtns = document.querySelectorAll('#layer-toggles .toggle-chip');
+        for (var l = 0; l < layerBtns.length; l++) {
+          var key = layerBtns[l].dataset.layerKey;
+          layerBtns[l].setAttribute('aria-pressed', state.layers[key] ? 'true' : 'false');
+        }
+
+        document.getElementById('slider-simplify').value = String(state.simplifyM);
+        document.getElementById('val-simplify').textContent = state.simplifyM + ' m';
+        document.getElementById('slider-smooth').value = String(state.smoothSigma);
+        document.getElementById('val-smooth').textContent = state.smoothSigma + ' σ';
+        document.getElementById('slider-hysteresis').value = String(state.hysteresisM);
+        document.getElementById('val-hysteresis').textContent = state.hysteresisM + ' m';
+        document.getElementById('slider-relief').value = String(state.reliefScale);
+        document.getElementById('val-relief').textContent = state.reliefScale.toFixed(2) + '×';
+        document.getElementById('slider-contours').value = String(state.contourCount);
+        document.getElementById('val-contours').textContent = state.contourCount + ' levels';
+
+        var titleInput = document.getElementById('input-title');
+        var subInput = document.getElementById('input-subtitle');
+        var edInput = document.getElementById('input-edition');
+        if (document.activeElement !== titleInput) titleInput.value = state.title;
+        if (document.activeElement !== subInput) subInput.value = state.subtitle;
+        if (document.activeElement !== edInput) edInput.value = state.edition;
+      }
+
+      function updateAll() {
+        var rawPts = state.sourceType === 'file' && state.rawPoints
+          ? state.rawPoints
+          : buildPresetPoints(getPresetById(state.presetId));
+
+        currentProcessed = processTrack(rawPts, state);
+        renderPosterSvg(currentProcessed, state);
+        updateTelemetryUI(currentProcessed);
+        syncControlsUI();
+        if (currentProcessed) {
+          document.getElementById('hint-simplify').textContent =
+            'Active vertices: ' + currentProcessed.rawCount + ' raw → ' + currentProcessed.simplifiedCount + ' retained';
+        }
+        saveStateToStorage();
+      }
+
+      /* Wire Up Tabs & Event Listeners */
+      function initEvents() {
+        var tabs = document.querySelectorAll('.bench-tab');
+        var panels = document.querySelectorAll('.bench-panel');
+        for (var t = 0; t < tabs.length; t++) {
+          tabs[t].addEventListener('click', function () {
+            var targetId = this.getAttribute('aria-controls');
+            for (var i = 0; i < tabs.length; i++) {
+              tabs[i].setAttribute('aria-selected', tabs[i] === this ? 'true' : 'false');
+            }
+            for (var j = 0; j < panels.length; j++) {
+              panels[j].hidden = panels[j].id !== targetId;
+            }
+          });
+        }
+
+        var dropzone = document.getElementById('dropzone');
+        var fileInput = document.getElementById('file-input');
+
+        dropzone.addEventListener('dragover', function (e) {
+          e.preventDefault();
+          dropzone.classList.add('is-dragover');
+        });
+        dropzone.addEventListener('dragleave', function () {
+          dropzone.classList.remove('is-dragover');
+        });
+        dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+          if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            handleUploadedFile(e.dataTransfer.files[0]);
+          }
+        });
+        fileInput.addEventListener('change', function () {
+          if (this.files && this.files.length > 0) {
+            handleUploadedFile(this.files[0]);
+            this.value = '';
+          }
+        });
+
+        var modeBtns = document.querySelectorAll('[data-mode]');
+        for (var m = 0; m < modeBtns.length; m++) {
+          modeBtns[m].addEventListener('click', function () {
+            state.layoutMode = this.dataset.mode;
+            updateAll();
+          });
+        }
+
+        var unitBtns = document.querySelectorAll('[data-unit]');
+        for (var u = 0; u < unitBtns.length; u++) {
+          unitBtns[u].addEventListener('click', function () {
+            state.units = this.dataset.unit;
+            updateAll();
+          });
+        }
+
+        document.getElementById('slider-simplify').addEventListener('input', function () {
+          state.simplifyM = parseFloat(this.value);
+          updateAll();
+        });
+        document.getElementById('slider-smooth').addEventListener('input', function () {
+          state.smoothSigma = parseFloat(this.value);
+          updateAll();
+        });
+        document.getElementById('slider-hysteresis').addEventListener('input', function () {
+          state.hysteresisM = parseFloat(this.value);
+          updateAll();
+        });
+        document.getElementById('slider-relief').addEventListener('input', function () {
+          state.reliefScale = parseFloat(this.value);
+          updateAll();
+        });
+        document.getElementById('slider-contours').addEventListener('input', function () {
+          state.contourCount = parseInt(this.value, 10);
+          updateAll();
+        });
+
+        document.getElementById('input-title').addEventListener('input', function () {
+          state.title = this.value;
+          state.customTitleEdited = true;
+          updateAll();
+        });
+        document.getElementById('input-subtitle').addEventListener('input', function () {
+          state.subtitle = this.value;
+          state.customTitleEdited = true;
+          updateAll();
+        });
+        document.getElementById('input-edition').addEventListener('input', function () {
+          state.edition = this.value;
+          state.customTitleEdited = true;
+          updateAll();
+        });
+
+        document.getElementById('toolbar-export-svg').addEventListener('click', exportSvg);
+        document.getElementById('panel-export-svg').addEventListener('click', exportSvg);
+        document.getElementById('toolbar-export-png').addEventListener('click', exportPng);
+        document.getElementById('panel-export-png').addEventListener('click', exportPng);
+        document.getElementById('toolbar-share').addEventListener('click', copyShareLink);
+        document.getElementById('btn-share-url').addEventListener('click', copyShareLink);
+
+        document.getElementById('btn-reset-studio').addEventListener('click', function () {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+            var cleanUrl = window.location.pathname;
+            window.history.replaceState({}, '', cleanUrl);
+          } catch {}
+          state = cloneState(DEFAULT_STATE);
+          setFileFeedback('', false, false);
+          updateAll();
+          showToast('Studio restored to Tour du Mont Blanc defaults');
+        });
+      }
+
+      /* Bootstrap */
+      loadInitialState();
+      buildPresetButtons();
+      buildPaletteControls();
+      buildLayerToggles();
+      initEvents();
+      updateAll();
+    })();
+  </script>
+</body>
+</html>

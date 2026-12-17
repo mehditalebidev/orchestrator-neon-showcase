@@ -1,0 +1,3782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mycelium — Forest Ecology &amp; Hyphal Network Strategy</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314120e' stroke='%23f0b94d' stroke-width='1.5'/%3E%3Cpath d='M8 9C12 16 14 18 16 20C18 18 20 14 24 9M16 20v7' fill='none' stroke='%23f0b94d' stroke-width='2.5' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='9' r='3' fill='%23f0b94d'/%3E%3Ccircle cx='24' cy='9' r='3' fill='%236bc278'/%3E%3Ccircle cx='16' cy='25' r='3' fill='%2349b6c6'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --soil-deep: #14120e;
+      --bark-panel: #1f1b15;
+      --humus-card: #262119;
+      --humus-hover: #2f291f;
+      --border-engraved: #3f3628;
+      --border-brass: #866c40;
+      --gold: #f0b94d;
+      --gold-bright: #ffd983;
+      --gold-dim: rgba(240, 185, 77, 0.22);
+      --sage: #6bc278;
+      --sage-bright: #9be0a5;
+      --sage-dim: rgba(107, 194, 120, 0.2);
+      --teal: #49b6c6;
+      --teal-bright: #83e1ef;
+      --teal-dim: rgba(73, 182, 198, 0.2);
+      --blight: #c74b8c;
+      --blight-bright: #f076b6;
+      --blight-dim: rgba(199, 75, 140, 0.24);
+      --amber-warn: #e08a3c;
+      --parchment: #efe6d2;
+      --parchment-muted: #b8ad96;
+      --parchment-dim: #7f7563;
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --shadow-card: inset 0 1px 0 rgba(255, 236, 194, 0.06), 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--soil-deep);
+      color: var(--parchment);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(71, 61, 36, 0.22) 0%, transparent 60%),
+        radial-gradient(circle at 12% 88%, rgba(73, 182, 198, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 88% 85%, rgba(199, 75, 140, 0.06) 0%, transparent 40%);
+    }
+
+    a {
+      color: var(--parchment-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--gold-bright);
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--gold-bright);
+      outline-offset: 2px;
+    }
+
+    /* Compact Top Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 14px;
+      background: linear-gradient(180deg, #1b1712 0%, #15120e 100%);
+      border-bottom: 1px solid var(--border-engraved);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .nav-back {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      white-space: nowrap;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+
+    .nav-back:hover {
+      background: rgba(240, 185, 77, 0.1);
+    }
+
+    .crumb-sep {
+      color: var(--parchment-dim);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .nav-showcase {
+      font-size: 12px;
+      color: var(--parchment-muted);
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--parchment);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ecosystem-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--humus-card);
+      border: 1px solid var(--border-engraved);
+      color: var(--gold);
+      white-space: nowrap;
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .top-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      background: var(--humus-card);
+      border: 1px solid var(--border-engraved);
+      color: var(--parchment);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .top-btn:hover {
+      background: var(--humus-hover);
+      border-color: var(--border-brass);
+    }
+
+    .top-btn.icon-only {
+      width: 32px;
+      padding: 0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 326px;
+      gap: 12px;
+      padding: 10px 14px;
+      max-width: 1620px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: 0;
+    }
+
+    /* Stage Container */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .stage-frame {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 360px;
+      background: var(--bark-panel);
+      border: 1px solid var(--border-engraved);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-frame::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(134, 108, 64, 0.18);
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    #forest-svg {
+      width: 100%;
+      height: 100%;
+      flex: 1 1 auto;
+      display: block;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Floating Stage HUDs */
+    .stage-hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .weather-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(20, 18, 14, 0.86);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-engraved);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      max-width: 68%;
+    }
+
+    .weather-icon {
+      font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .weather-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .weather-title {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--parchment);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .weather-effect {
+      font-size: 11px;
+      color: var(--parchment-muted);
+      font-family: var(--font-mono);
+    }
+
+    .legend-chip {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(20, 18, 14, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-engraved);
+      font-size: 11px;
+      color: var(--parchment-muted);
+      flex-wrap: wrap;
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Contextual Edge / Node Quick Popover on Stage */
+    .stage-context-bar {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: rgba(26, 22, 17, 0.94);
+      border: 1px solid var(--border-brass);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+      z-index: 8;
+      max-width: calc(100% - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .stage-context-bar[hidden] {
+      display: none;
+    }
+
+    .ctx-label {
+      font-size: 12px;
+      color: var(--parchment);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .ctx-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-engraved);
+      background: var(--humus-card);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.14s ease;
+    }
+
+    .ctx-btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      background: var(--humus-hover);
+    }
+
+    .ctx-btn.gold {
+      border-color: rgba(240, 185, 77, 0.5);
+      color: var(--gold-bright);
+    }
+
+    .ctx-btn.danger {
+      border-color: rgba(199, 75, 140, 0.55);
+      color: var(--blight-bright);
+    }
+
+    .ctx-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Tool Dock under Stage */
+    .tool-dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--bark-panel);
+      border: 1px solid var(--border-engraved);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      flex-wrap: wrap;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      background: var(--humus-card);
+      border: 1px solid var(--border-engraved);
+      color: var(--parchment);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover:not(:disabled) {
+      background: var(--humus-hover);
+      border-color: var(--border-brass);
+    }
+
+    .tool-btn.active {
+      background: linear-gradient(180deg, rgba(240, 185, 77, 0.2) 0%, rgba(180, 128, 36, 0.14) 100%);
+      border-color: var(--gold);
+      color: var(--gold-bright);
+      box-shadow: 0 0 0 1px rgba(240, 185, 77, 0.25);
+    }
+
+    .tool-btn.active.sever-active {
+      background: linear-gradient(180deg, rgba(199, 75, 140, 0.24) 0%, rgba(130, 40, 88, 0.15) 100%);
+      border-color: var(--blight-bright);
+      color: var(--blight-bright);
+      box-shadow: 0 0 0 1px rgba(240, 118, 182, 0.25);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tool-cost {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--parchment-muted);
+      font-weight: 500;
+    }
+
+    .tool-btn.active .tool-cost {
+      color: var(--gold);
+    }
+
+    .tool-kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(20, 18, 14, 0.65);
+      border: 1px solid var(--border-engraved);
+      color: var(--parchment-dim);
+    }
+
+    .dock-hint {
+      font-size: 11.5px;
+      color: var(--parchment-muted);
+      padding: 0 4px;
+    }
+
+    /* Right Ledger Panel */
+    .ledger-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .ledger-card {
+      background: var(--bark-panel);
+      border: 1px solid var(--border-engraved);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--parchment);
+      margin: 0;
+    }
+
+    .card-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--parchment-muted);
+    }
+
+    /* Key Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-box {
+      background: var(--humus-card);
+      border: 1px solid var(--border-engraved);
+      border-radius: 7px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--parchment-dim);
+    }
+
+    .stat-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--parchment);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stat-delta {
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .c-gold { color: var(--gold); }
+    .c-sage { color: var(--sage); }
+    .c-teal { color: var(--teal); }
+    .c-blight { color: var(--blight-bright); }
+    .c-warn { color: var(--amber-warn); }
+
+    /* Primary Advance Season Button */
+    .advance-btn {
+      width: 100%;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid #d49f3a;
+      background: linear-gradient(180deg, #4b3919 0%, #312511 100%);
+      color: var(--gold-bright);
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 150, 0.2), 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, filter 0.15s ease, border-color 0.15s ease;
+    }
+
+    .advance-btn:hover:not(:disabled) {
+      filter: brightness(1.12);
+      border-color: var(--gold-bright);
+    }
+
+    .advance-btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .advance-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .forecast-strip {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--parchment-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+    }
+
+    /* Sapling Vitality List */
+    .sapling-card {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sapling-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      max-height: 350px;
+      padding-right: 2px;
+    }
+
+    .sapling-row {
+      background: var(--humus-card);
+      border: 1px solid var(--border-engraved);
+      border-radius: 7px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .sapling-row:hover {
+      background: var(--humus-hover);
+      border-color: var(--border-brass);
+    }
+
+    .sapling-row.selected {
+      border-color: var(--gold);
+      background: rgba(240, 185, 77, 0.08);
+    }
+
+    .sapling-row.mature {
+      border-color: rgba(107, 194, 120, 0.45);
+      background: rgba(107, 194, 120, 0.07);
+    }
+
+    .sapling-row.dead {
+      opacity: 0.55;
+      border-color: rgba(199, 75, 140, 0.35);
+    }
+
+    .sapling-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sapling-name {
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--parchment);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-thriving {
+      color: var(--sage-bright);
+      background: var(--sage-dim);
+      border-color: rgba(107, 194, 120, 0.4);
+    }
+
+    .status-stressed {
+      color: var(--gold-bright);
+      background: var(--gold-dim);
+      border-color: rgba(240, 185, 77, 0.4);
+    }
+
+    .status-starving {
+      color: var(--blight-bright);
+      background: var(--blight-dim);
+      border-color: rgba(199, 75, 140, 0.45);
+    }
+
+    .status-mature {
+      color: var(--sage-bright);
+      background: rgba(107, 194, 120, 0.25);
+      border-color: var(--sage);
+    }
+
+    .bars-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mini-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mini-meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--parchment-muted);
+    }
+
+    .meter-track {
+      height: 5px;
+      border-radius: 999px;
+      background: #15120e;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .meter-fill.carbon { background: linear-gradient(90deg, #b88424, var(--gold)); }
+    .meter-fill.mineral { background: linear-gradient(90deg, #277985, var(--teal)); }
+
+    .maturity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--parchment-dim);
+    }
+
+    .pips {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .pip {
+      width: 9px;
+      height: 6px;
+      border-radius: 2px;
+      background: #15120e;
+      border: 1px solid var(--border-engraved);
+    }
+
+    .pip.filled {
+      background: var(--sage);
+      border-color: var(--sage-bright);
+    }
+
+    /* Inspector Card */
+    .inspector-body {
+      font-size: 12px;
+      color: var(--parchment-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .insp-kv {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .insp-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border-engraved);
+      background: #15120e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--parchment-dim);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .site-footer a {
+      color: var(--gold);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 9, 7, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--bark-panel);
+      border: 1px solid var(--border-brass);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-engraved);
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--parchment);
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border-engraved);
+      background: var(--humus-card);
+      color: var(--parchment);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      border-color: var(--gold);
+    }
+
+    .eco-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .eco-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-engraved);
+      background: var(--humus-card);
+      text-align: left;
+      width: 100%;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .eco-item:hover {
+      border-color: var(--border-brass);
+      background: var(--humus-hover);
+    }
+
+    .eco-item.current {
+      border-color: var(--gold);
+      background: rgba(240, 185, 77, 0.1);
+    }
+
+    .eco-name {
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .eco-desc {
+      font-size: 12px;
+      color: var(--parchment-muted);
+      margin-top: 2px;
+    }
+
+    .eco-record {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--sage);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .guide-list {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      color: var(--parchment-muted);
+      font-size: 13px;
+    }
+
+    .guide-list strong {
+      color: var(--parchment);
+    }
+
+    /* SVG Interactive Elements */
+    .svg-node {
+      cursor: pointer;
+    }
+
+    .svg-edge-hit {
+      cursor: pointer;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 0.72; }
+      50% { transform: scale(1.1); opacity: 0.32; }
+    }
+
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.4s ease-in-out infinite;
+    }
+
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translateY(4px); }
+      15% { opacity: 1; transform: translateY(0px); }
+      100% { opacity: 0; transform: translateY(-22px); }
+    }
+
+    .float-fx {
+      animation: floatUpFade 1.35s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 980px) and (min-height: 720px) {
+      .workspace {
+        height: calc(100dvh - 84px);
+      }
+      .sapling-list {
+        max-height: none;
+        flex: 1 1 auto;
+      }
+    }
+
+    @media (max-width: 979px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 8px 10px;
+      }
+      .stage-frame {
+        min-height: 300px;
+        aspect-ratio: 1000 / 640;
+      }
+      .legend-chip {
+        display: none;
+      }
+      .weather-chip {
+        max-width: 100%;
+      }
+      .sapling-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar {
+        padding: 6px 10px;
+      }
+      .nav-showcase, .crumb-sep.sec-crumb {
+        display: none;
+      }
+      .ecosystem-pill {
+        max-width: 132px;
+      }
+      .tool-kbd {
+        display: none;
+      }
+      .tool-btn {
+        padding: 5px 8px;
+        font-size: 11.5px;
+      }
+      .summary-stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      .stage-hud-top {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+      }
+      .weather-chip {
+        padding: 4px 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-ring {
+        animation: none;
+      }
+      .meter-fill {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="nav-back" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="crumb-sep sec-crumb" aria-hidden="true">/</span>
+      <a class="nav-showcase" href="../">Showcase</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="brand-title">Mycelium</span>
+      <span class="ecosystem-pill" id="top-ecosystem-pill">I. Whispering Glade</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="top-btn" id="btn-ecosystems" title="Choose Forest Ecosystem">
+        <span>Ecosystems</span>
+        <span id="eco-progress-badge" class="c-gold">1/7</span>
+      </button>
+      <button type="button" class="top-btn icon-only" id="btn-sound" aria-label="Toggle wooden sound effects" aria-pressed="true" title="Toggle Sound">🔊</button>
+      <button type="button" class="top-btn icon-only" id="btn-restart" aria-label="Restart current ecosystem" title="Restart Ecosystem">↻</button>
+      <button type="button" class="top-btn icon-only" id="btn-guide" aria-label="Open botanical field guide" title="Field Guide">?</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-column" aria-label="Subterranean Mycelial Network Stage">
+      <div class="stage-frame">
+        <div class="stage-hud-top">
+          <div class="weather-chip" id="weather-chip">
+            <span class="weather-icon" id="weather-icon" aria-hidden="true">🌱</span>
+            <div class="weather-meta">
+              <div class="weather-title">
+                <span id="weather-season-label">Season 1 · Spring Thaw</span>
+              </div>
+              <div class="weather-effect" id="weather-effect-label">+15% Minerals · +1 Bonus Biomass</div>
+            </div>
+          </div>
+
+          <div class="legend-chip" aria-label="Network legend">
+            <span class="leg-item"><span class="leg-dot" style="background: var(--gold);"></span>Carbon</span>
+            <span class="leg-item"><span class="leg-dot" style="background: var(--teal);"></span>Mineral</span>
+            <span class="leg-item"><span class="leg-dot" style="background: var(--sage);"></span>Sapling</span>
+            <span class="leg-item"><span class="leg-dot" style="background: var(--blight-bright);"></span>Blight</span>
+          </div>
+        </div>
+
+        <svg id="forest-svg" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Interactive forest root and fungal network cross-section">
+          <defs>
+            <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e271a" />
+              <stop offset="70%" stop-color="#222a1b" />
+              <stop offset="100%" stop-color="#181c13" />
+            </linearGradient>
+            <linearGradient id="soil-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#201a12" />
+              <stop offset="28%" stop-color="#191510" />
+              <stop offset="70%" stop-color="#14110d" />
+              <stop offset="100%" stop-color="#0f0d0a" />
+            </linearGradient>
+            <linearGradient id="gold-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffe194" />
+              <stop offset="100%" stop-color="#d8962a" />
+            </linearGradient>
+            <linearGradient id="teal-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#87e8f5" />
+              <stop offset="100%" stop-color="#2d8b9a" />
+            </linearGradient>
+            <linearGradient id="blight-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f280bd" />
+              <stop offset="100%" stop-color="#8c265a" />
+            </linearGradient>
+            <linearGradient id="granite-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#5d584f" />
+              <stop offset="100%" stop-color="#38342e" />
+            </linearGradient>
+            <pattern id="woodcut-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <line x1="0" y1="0" x2="0" y2="8" stroke="#181613" stroke-width="1.6" stroke-opacity="0.65" />
+            </pattern>
+            <pattern id="soil-grain" width="60" height="60" patternUnits="userSpaceOnUse">
+              <circle cx="11" cy="14" r="1" fill="#3a3022" opacity="0.45" />
+              <circle cx="38" cy="24" r="0.9" fill="#463a28" opacity="0.35" />
+              <circle cx="24" cy="49" r="1.1" fill="#2e261c" opacity="0.55" />
+              <circle cx="52" cy="42" r="0.8" fill="#4b3e2b" opacity="0.32" />
+            </pattern>
+            <filter id="glow-gold" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="glow-blight" x="-35%" y="-35%" width="170%" height="170%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          <g id="layer-backdrop"></g>
+          <g id="layer-boulders"></g>
+          <g id="layer-warnings"></g>
+          <g id="layer-edges"></g>
+          <g id="layer-particles"></g>
+          <g id="layer-nodes"></g>
+          <g id="layer-floating-fx"></g>
+        </svg>
+
+        <div class="stage-context-bar" id="stage-context-bar" hidden>
+          <span class="ctx-label" id="ctx-label">Strand Lv.1</span>
+          <button type="button" class="ctx-btn gold" id="ctx-reinforce">Reinforce</button>
+          <button type="button" class="ctx-btn danger" id="ctx-sever">Sever</button>
+          <button type="button" class="ctx-btn" id="ctx-clear">Done</button>
+        </div>
+      </div>
+
+      <div class="tool-dock" role="toolbar" aria-label="Mycelial Network Actions">
+        <div class="tool-group">
+          <button type="button" class="tool-btn active" data-tool="connect" id="tool-connect">
+            <span>〰 Grow Hypha</span>
+            <span class="tool-cost">3–9⚡</span>
+            <span class="tool-kbd">1</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="reinforce" id="tool-reinforce">
+            <span>◈ Reinforce</span>
+            <span class="tool-cost">5–8⚡</span>
+            <span class="tool-kbd">2</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="relay" id="tool-relay">
+            <span>✦ Branch Relay</span>
+            <span class="tool-cost">6⚡</span>
+            <span class="tool-kbd">3</span>
+          </button>
+          <button type="button" class="tool-btn" data-tool="sever" id="tool-sever">
+            <span>✂ Sever</span>
+            <span class="tool-cost">1–2⚡</span>
+            <span class="tool-kbd">4</span>
+          </button>
+          <button type="button" class="tool-btn" id="tool-undo" disabled>
+            <span>↶ Undo</span>
+            <span class="tool-kbd">Z</span>
+          </button>
+        </div>
+        <div class="dock-hint" id="dock-hint">Click or drag between two nodes to weave a golden hypha.</div>
+      </div>
+    </section>
+
+    <aside class="ledger-panel" aria-label="Forest Ecology Ledger">
+      <div class="ledger-card">
+        <div class="card-header">
+          <h2 class="card-title">Forest Ledger</h2>
+          <span class="card-sub" id="best-record-label">No record yet</span>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Biomass Energy</span>
+            <span class="stat-value">
+              <span class="c-gold" id="stat-biomass">20⚡</span>
+              <span class="stat-delta c-sage" id="stat-biomass-income">+6/turn</span>
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Forest Survival</span>
+            <span class="stat-value">
+              <span id="stat-mature">0/2</span>
+              <span class="stat-delta c-teal" id="stat-survival-pct">100%</span>
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Mother Vitality</span>
+            <span class="stat-value">
+              <span class="c-sage" id="stat-mother-hp">100%</span>
+              <span class="stat-delta" id="stat-blight-status">Safe</span>
+            </span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Network Upkeep</span>
+            <span class="stat-value">
+              <span id="stat-upkeep">0.4 C</span>
+              <span class="stat-delta" id="stat-edges-count">1 link</span>
+            </span>
+          </div>
+        </div>
+
+        <button type="button" class="advance-btn" id="btn-advance">
+          <span>Advance Season</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <div class="forecast-strip">
+          <span id="advance-preview-text">Next: 1 thriving, 1 starving</span>
+          <span id="next-weather-text">Next: ☀ Drought</span>
+        </div>
+      </div>
+
+      <div class="ledger-card" id="inspector-card" hidden>
+        <div class="card-header">
+          <h2 class="card-title" id="insp-title">Selected Strand</h2>
+          <button type="button" class="top-btn" id="insp-close" style="height:24px;padding:0 7px;font-size:11px;">Close</button>
+        </div>
+        <div class="inspector-body" id="insp-body"></div>
+      </div>
+
+      <div class="ledger-card sapling-card">
+        <div class="card-header">
+          <h2 class="card-title">Understory Saplings</h2>
+          <span class="card-sub" id="target-maturity-label">Target: 3 seasons</span>
+        </div>
+        <div class="sapling-list" id="sapling-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <span>Illuminated Mycology Woodcut · Subterranean Nutrient Flow Simulation</span>
+    <span>Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+  </footer>
+
+  <!-- Ecosystem Selector Modal -->
+  <div class="modal-backdrop" id="modal-ecosystems" hidden role="dialog" aria-modal="true" aria-labelledby="eco-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="eco-modal-title">Forest Ecosystems</h2>
+        <button type="button" class="close-btn" id="close-ecosystems" aria-label="Close ecosystems dialog">✕</button>
+      </div>
+      <div class="eco-grid" id="eco-grid"></div>
+    </div>
+  </div>
+
+  <!-- Field Guide Modal -->
+  <div class="modal-backdrop" id="modal-guide" hidden role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="guide-modal-title">Mycology Field Guide</h2>
+        <button type="button" class="close-btn" id="close-guide" aria-label="Close field guide">✕</button>
+      </div>
+      <ul class="guide-list">
+        <li><strong>Goal:</strong> Weave a fungal network linking golden <strong>Mother Trees</strong> (Carbon/Sugar) and turquoise <strong>Mineral Pockets</strong> to every shaded <strong>Sapling</strong> until they mature across consecutive seasons.</li>
+        <li><strong>Flow &amp; Bottlenecks:</strong> Nutrients take the lowest-resistance path. Level 1 strands cap at <strong>7.0 flow</strong>; granite boulders sharply raise soil resistance and growing cost. <strong>Reinforce</strong> bottleneck highways to Lv.2 (<strong>12.5 cap</strong>) or Lv.3 (<strong>20 cap</strong> + Blight Immunity).</li>
+        <li><strong>Branch Out Relays:</strong> Plant fungal Relay knots in rich humus soil to curve around solid granite boulders and split flow across multiple saplings.</li>
+        <li><strong>Quarantine Blight:</strong> Violet Blight nodes siphon nutrients and creep along Level 1/2 strands or very short uninsulated soil gaps. <strong>Sever</strong> infected bridges (1⚡) or armor borders with Lv.3 Highways to quarantine blight!</li>
+        <li><strong>Shortcuts:</strong> Keys <code>1–4</code> switch tools, <code>Z</code> undoes, <code>Space</code> advances the season, <code>Esc</code> clears selection.</li>
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="ctx-btn gold" id="guide-done">Return to Forest</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Game Summary Modal -->
+  <div class="modal-backdrop" id="modal-result" hidden role="dialog" aria-modal="true" aria-labelledby="result-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="result-modal-title">Canopy Restored</h2>
+        <button type="button" class="close-btn" id="close-result" aria-label="Close summary dialog">✕</button>
+      </div>
+      <p id="result-message" style="margin:0;color:var(--parchment-muted);font-size:13.5px;"></p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label">Survival</span>
+          <span class="stat-value c-sage" id="res-survival">100%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Seasons</span>
+          <span class="stat-value c-gold" id="res-turns">4</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Best Record</span>
+          <span class="stat-value c-teal" id="res-best">100% · 4s</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ctx-btn" id="res-undo">↶ Undo Last Turn</button>
+        <button type="button" class="ctx-btn" id="res-restart">↻ Replay Ecosystem</button>
+        <button type="button" class="ctx-btn gold" id="res-next">Next Forest →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // CONSTANTS & LOCAL STORAGE
+      // =========================================================================
+      const STORAGE_BEST_KEY = 'orchestrator-neon:mycelium-net:best';
+      const STORAGE_PREFS_KEY = 'orchestrator-neon:mycelium-net:prefs';
+
+      const WORLD_W = 1000;
+      const WORLD_H = 620;
+      const HORIZON_Y = 114;
+      const MAX_HYPHA_REACH = 258;
+      const SPORE_PROXIMITY_REACH = 96;
+      const RELAY_PLANT_COST = 6;
+
+      const EDGE_CAPACITY = [0, 7.0, 12.5, 20.0];
+      const EDGE_CONDUCTIVITY = [0, 1.0, 1.72, 2.55];
+      const EDGE_UPKEEP = [0, 0.25, 0.45, 0.72];
+
+      const SEASONS = {
+        spring: {
+          id: 'spring',
+          name: 'Spring Thaw',
+          icon: '🌱',
+          effect: '+15% Minerals · +1 Bonus Biomass',
+          carbonMult: 1.0,
+          mineralMult: 1.15,
+          resistMult: 1.0,
+          needBonus: 0,
+          biomassBonus: 1,
+          blightBoost: 0
+        },
+        summer: {
+          id: 'summer',
+          name: 'Summer Drought',
+          icon: '☀',
+          effect: '-25% Minerals · +0.6 Sapling Thirst',
+          carbonMult: 1.0,
+          mineralMult: 0.75,
+          resistMult: 1.05,
+          needBonus: 0.6,
+          biomassBonus: 0,
+          blightBoost: 0
+        },
+        autumn: {
+          id: 'autumn',
+          name: 'Autumn Leaf Fall',
+          icon: '🍂',
+          effect: '+25% Carbon Surge · +2 Bonus Biomass',
+          carbonMult: 1.25,
+          mineralMult: 1.0,
+          resistMult: 0.95,
+          needBonus: 0,
+          biomassBonus: 2,
+          blightBoost: 0
+        },
+        frost: {
+          id: 'frost',
+          name: 'Early Frost',
+          icon: '❄',
+          effect: '+30% Soil Resistance (Lv.2/3 Excel)',
+          carbonMult: 0.95,
+          mineralMult: 0.95,
+          resistMult: 1.3,
+          needBonus: 0,
+          biomassBonus: 0,
+          blightBoost: 0
+        },
+        beetle: {
+          id: 'beetle',
+          name: 'Bark Beetle Surge',
+          icon: '🪲',
+          effect: '-20% Canopy Carbon · Faster Blight Creep',
+          carbonMult: 0.8,
+          mineralMult: 1.0,
+          resistMult: 1.0,
+          needBonus: 0,
+          biomassBonus: 0,
+          blightBoost: 1
+        }
+      };
+
+      const ECOSYSTEMS = [
+        {
+          id: 'whispering-glade',
+          numeral: 'I',
+          name: 'Whispering Glade',
+          subtitle: 'Connect golden sugar & turquoise minerals to awaken two shaded saplings.',
+          targetMaturity: 3,
+          startBiomass: 20,
+          baseIncome: 5,
+          schedule: ['spring', 'autumn', 'summer', 'spring'],
+          boulders: [
+            { x: 350, y: 295, r: 38 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Elder Oak', x: 225, y: 168, carbonOut: 11 },
+            { id: 'S1', type: 'sapling', name: 'Silver Birch', x: 445, y: 168, carbonNeed: 3.0, mineralNeed: 2.0 },
+            { id: 'S2', type: 'sapling', name: 'Red Maple', x: 675, y: 172, carbonNeed: 3.0, mineralNeed: 2.5 },
+            { id: 'P1', type: 'mineral', name: 'Quartz Spring', x: 495, y: 375, mineralOut: 9 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 }
+          ]
+        },
+        {
+          id: 'granite-ridge',
+          numeral: 'II',
+          name: 'Granite Ridge',
+          subtitle: 'Plant fungal Relays around buried granite strata to avoid heavy routing penalties.',
+          targetMaturity: 3,
+          startBiomass: 24,
+          baseIncome: 5,
+          schedule: ['spring', 'summer', 'autumn', 'frost', 'spring'],
+          boulders: [
+            { x: 355, y: 320, r: 48 },
+            { x: 515, y: 280, r: 54 },
+            { x: 670, y: 340, r: 46 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Highland Fir', x: 175, y: 165, carbonOut: 15 },
+            { id: 'S1', type: 'sapling', name: 'Alder Shoot', x: 375, y: 166, carbonNeed: 3.0, mineralNeed: 2.5 },
+            { id: 'S2', type: 'sapling', name: 'Larch Seedling', x: 600, y: 170, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S3', type: 'sapling', name: 'Cedar Sprout', x: 825, y: 174, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'P1', type: 'mineral', name: 'Basalt Seep', x: 770, y: 465, mineralOut: 13 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 }
+          ]
+        },
+        {
+          id: 'violet-thicket',
+          numeral: 'III',
+          name: 'Violet Thicket',
+          subtitle: 'Sever the infected strand immediately to quarantine creeping blight before linking minerals.',
+          targetMaturity: 4,
+          startBiomass: 26,
+          baseIncome: 6,
+          schedule: ['spring', 'autumn', 'summer', 'beetle', 'frost'],
+          boulders: [
+            { x: 325, y: 295, r: 38 },
+            { x: 635, y: 300, r: 40 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Beech Matriarch', x: 205, y: 166, carbonOut: 15 },
+            { id: 'S1', type: 'sapling', name: 'Hazel Shoot', x: 430, y: 166, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S2', type: 'sapling', name: 'Rowan Sprout', x: 645, y: 170, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S3', type: 'sapling', name: 'Yew Seedling', x: 835, y: 174, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'R1', type: 'relay', name: 'Humus Knot', x: 445, y: 355 },
+            { id: 'P1', type: 'mineral', name: 'Moss Aquifer', x: 220, y: 475, mineralOut: 10 },
+            { id: 'P2', type: 'mineral', name: 'Slate Vein', x: 790, y: 460, mineralOut: 10 },
+            { id: 'X1', type: 'blight', name: 'Violet Spore', x: 495, y: 490 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 },
+            { id: 'E2', a: 'S1', b: 'R1', level: 1 },
+            { id: 'E3', a: 'R1', b: 'X1', level: 1 }
+          ]
+        },
+        {
+          id: 'drought-hollow',
+          numeral: 'IV',
+          name: 'Drought Hollow',
+          subtitle: 'Consecutive Summer Droughts punish thin Level 1 strands. Reinforce central highways.',
+          targetMaturity: 4,
+          startBiomass: 28,
+          baseIncome: 6,
+          schedule: ['summer', 'summer', 'autumn', 'spring', 'summer', 'autumn'],
+          boulders: [
+            { x: 365, y: 345, r: 56 },
+            { x: 625, y: 345, r: 56 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Canyon Pine', x: 170, y: 165, carbonOut: 19 },
+            { id: 'S1', type: 'sapling', name: 'Juniper', x: 335, y: 166, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S2', type: 'sapling', name: 'Aspen', x: 498, y: 170, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S3', type: 'sapling', name: 'White Oak', x: 675, y: 166, carbonNeed: 3.5, mineralNeed: 3.0 },
+            { id: 'S4', type: 'sapling', name: 'Sequoia', x: 840, y: 174, carbonNeed: 4.0, mineralNeed: 3.5 },
+            { id: 'R1', type: 'relay', name: 'Chasm Relay', x: 495, y: 345 },
+            { id: 'P1', type: 'mineral', name: 'Deep Spring', x: 495, y: 515, mineralOut: 18 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 },
+            { id: 'E2', a: 'S1', b: 'S2', level: 1 },
+            { id: 'E3', a: 'P1', b: 'R1', level: 1 },
+            { id: 'E4', a: 'R1', b: 'S2', level: 1 }
+          ]
+        },
+        {
+          id: 'twin-canopy',
+          numeral: 'V',
+          name: 'Twin Canopy',
+          subtitle: 'Balance dual Mother Trees while quarantining an aggressive central blight nest.',
+          targetMaturity: 4,
+          startBiomass: 30,
+          baseIncome: 6,
+          schedule: ['spring', 'summer', 'beetle', 'autumn', 'frost'],
+          boulders: [
+            { x: 365, y: 350, r: 44 },
+            { x: 635, y: 350, r: 44 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'West Cedar', x: 145, y: 165, carbonOut: 13 },
+            { id: 'M2', type: 'mother', name: 'East Hemlock', x: 855, y: 165, carbonOut: 13 },
+            { id: 'S1', type: 'sapling', name: 'Dogwood', x: 320, y: 170, carbonNeed: 4.0, mineralNeed: 3.2 },
+            { id: 'S2', type: 'sapling', name: 'Hornbeam', x: 455, y: 174, carbonNeed: 4.0, mineralNeed: 3.2 },
+            { id: 'S3', type: 'sapling', name: 'Sycamore', x: 580, y: 174, carbonNeed: 4.0, mineralNeed: 3.2 },
+            { id: 'S4', type: 'sapling', name: 'Chestnut', x: 710, y: 168, carbonNeed: 4.0, mineralNeed: 3.2 },
+            { id: 'R1', type: 'relay', name: 'Hollow Knot', x: 500, y: 285 },
+            { id: 'P1', type: 'mineral', name: 'West Aquifer', x: 255, y: 485, mineralOut: 11 },
+            { id: 'P2', type: 'mineral', name: 'East Aquifer', x: 745, y: 485, mineralOut: 11 },
+            { id: 'X1', type: 'blight', name: 'Myco-Parasite', x: 500, y: 410 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 },
+            { id: 'E2', a: 'M2', b: 'S4', level: 1 },
+            { id: 'E3', a: 'R1', b: 'X1', level: 1 }
+          ]
+        },
+        {
+          id: 'frostbitten-mire',
+          numeral: 'VI',
+          name: 'Frostbitten Mire',
+          subtitle: 'High frost resistance rewards Lv.2/3 trunks feeding five scattered saplings.',
+          targetMaturity: 5,
+          startBiomass: 36,
+          baseIncome: 7,
+          schedule: ['frost', 'spring', 'summer', 'beetle', 'frost', 'autumn'],
+          boulders: [
+            { x: 390, y: 315, r: 46 },
+            { x: 610, y: 315, r: 46 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Heartwood Spruce', x: 500, y: 160, carbonOut: 26 },
+            { id: 'S1', type: 'sapling', name: 'Bog Willow', x: 130, y: 175, carbonNeed: 3.5, mineralNeed: 3.2 },
+            { id: 'S2', type: 'sapling', name: 'Tamarack', x: 270, y: 168, carbonNeed: 3.5, mineralNeed: 3.2 },
+            { id: 'S3', type: 'sapling', name: 'Birch Sapling', x: 385, y: 165, carbonNeed: 3.5, mineralNeed: 3.2 },
+            { id: 'S4', type: 'sapling', name: 'Balsam Fir', x: 620, y: 165, carbonNeed: 3.5, mineralNeed: 3.2 },
+            { id: 'S5', type: 'sapling', name: 'Scots Pine', x: 825, y: 172, carbonNeed: 3.5, mineralNeed: 3.2 },
+            { id: 'P1', type: 'mineral', name: 'Peat Well', x: 155, y: 475, mineralOut: 14 },
+            { id: 'P2', type: 'mineral', name: 'Glacial Spring', x: 845, y: 475, mineralOut: 14 },
+            { id: 'X1', type: 'blight', name: 'Frost Blight', x: 300, y: 415 },
+            { id: 'X2', type: 'blight', name: 'Mire Spore', x: 700, y: 415 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S3', level: 1 },
+            { id: 'E2', a: 'M1', b: 'S4', level: 1 }
+          ]
+        },
+        {
+          id: 'elderwood-heart',
+          numeral: 'VII',
+          name: 'Elderwood Heart',
+          subtitle: 'Master the primeval forest: tame three blight zones and sustain six saplings across extreme weather.',
+          targetMaturity: 5,
+          startBiomass: 42,
+          baseIncome: 8,
+          schedule: ['spring', 'summer', 'beetle', 'autumn', 'frost', 'summer', 'spring'],
+          boulders: [
+            { x: 245, y: 315, r: 42 },
+            { x: 500, y: 255, r: 44 },
+            { x: 755, y: 315, r: 42 }
+          ],
+          nodes: [
+            { id: 'M1', type: 'mother', name: 'Ancient Redwood', x: 135, y: 165, carbonOut: 18 },
+            { id: 'M2', type: 'mother', name: 'Primeval Oak', x: 865, y: 165, carbonOut: 18 },
+            { id: 'S1', type: 'sapling', name: 'Grove Ash', x: 255, y: 170, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'S2', type: 'sapling', name: 'Linden', x: 365, y: 168, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'S3', type: 'sapling', name: 'Walnut', x: 465, y: 172, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'S4', type: 'sapling', name: 'Hickory', x: 565, y: 172, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'S5', type: 'sapling', name: 'Sweetgum', x: 665, y: 168, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'S6', type: 'sapling', name: 'Ironwood', x: 760, y: 170, carbonNeed: 4.0, mineralNeed: 3.4 },
+            { id: 'R1', type: 'relay', name: 'West Knot', x: 345, y: 300 },
+            { id: 'R2', type: 'relay', name: 'East Knot', x: 660, y: 300 },
+            { id: 'P1', type: 'mineral', name: 'Amber Well', x: 195, y: 505, mineralOut: 11 },
+            { id: 'P2', type: 'mineral', name: 'Heart Spring', x: 500, y: 520, mineralOut: 14 },
+            { id: 'P3', type: 'mineral', name: 'Jade Seep', x: 805, y: 505, mineralOut: 11 },
+            { id: 'X1', type: 'blight', name: 'West Rot', x: 345, y: 425 },
+            { id: 'X2', type: 'blight', name: 'Core Blight', x: 500, y: 375 },
+            { id: 'X3', type: 'blight', name: 'East Rot', x: 660, y: 425 }
+          ],
+          edges: [
+            { id: 'E1', a: 'M1', b: 'S1', level: 1 },
+            { id: 'E2', a: 'M2', b: 'S6', level: 1 },
+            { id: 'E3', a: 'R1', b: 'X1', level: 1 },
+            { id: 'E4', a: 'R2', b: 'X3', level: 1 }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // WEB AUDIO ENGINE (STRICTLY CREATED/RESUMED ON DIRECT USER GESTURE)
+      // =========================================================================
+      const audio = {
+        ctx: null,
+        muted: false,
+        ensure() {
+          if (this.muted) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          if (!this.ctx) {
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        playWoodPluck(freq = 330, duration = 0.24, gainPeak = 0.14) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, t);
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 2.01, t);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(freq * 2.2, t);
+          filter.Q.setValueAtTime(2.6, t);
+
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(gainPeak, t + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + duration);
+
+          const g2 = ctx.createGain();
+          g2.gain.setValueAtTime(0.35, t);
+          g2.gain.exponentialRampToValueAtTime(0.01, t + duration * 0.6);
+
+          osc1.connect(filter);
+          osc2.connect(g2);
+          g2.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(t);
+          osc2.start(t);
+          osc1.stop(t + duration + 0.02);
+          osc2.stop(t + duration + 0.02);
+        },
+        playConnect(edgeCount = 1) {
+          const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+          const f = scale[edgeCount % scale.length];
+          this.playWoodPluck(f, 0.25, 0.15);
+          setTimeout(() => this.playWoodPluck(f * 1.5, 0.22, 0.09), 55);
+        },
+        playReinforce(level = 2) {
+          const base = level >= 3 ? 392.0 : 329.63;
+          this.playWoodPluck(base, 0.3, 0.14);
+          setTimeout(() => this.playWoodPluck(base * 1.25, 0.32, 0.11), 65);
+        },
+        playRelay() {
+          this.playWoodPluck(220, 0.18, 0.14);
+          setTimeout(() => this.playWoodPluck(440, 0.22, 0.1), 45);
+        },
+        playSever() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(165, t);
+          osc.frequency.exponentialRampToValueAtTime(78, t + 0.14);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.18, t + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.18);
+        },
+        playThrive() {
+          const notes = [329.63, 392.0, 493.88, 659.25];
+          notes.forEach((n, idx) => {
+            setTimeout(() => this.playWoodPluck(n, 0.42, 0.11), idx * 75);
+          });
+        },
+        playBlightThud() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const t = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(125, t);
+          osc.frequency.exponentialRampToValueAtTime(58, t + 0.28);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.2, t + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.32);
+        },
+        playVictory() {
+          const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
+          notes.forEach((n, idx) => {
+            setTimeout(() => this.playWoodPluck(n, 0.55, 0.12), idx * 95);
+          });
+        }
+      };
+
+      // =========================================================================
+      // STATE & PERSISTENCE
+      // =========================================================================
+      let bestRecords = {};
+      try {
+        const rawBest = localStorage.getItem(STORAGE_BEST_KEY);
+        if (rawBest) bestRecords = JSON.parse(rawBest) || {};
+      } catch {}
+
+      try {
+        const rawPrefs = localStorage.getItem(STORAGE_PREFS_KEY);
+        if (rawPrefs) {
+          const prefs = JSON.parse(rawPrefs);
+          if (typeof prefs?.muted === 'boolean') audio.muted = prefs.muted;
+        }
+      } catch {}
+
+      function saveBestRecord(ecoId, survivalPct, turns) {
+        const prev = bestRecords[ecoId];
+        const better = !prev ||
+          survivalPct > prev.survivalPct ||
+          (survivalPct === prev.survivalPct && turns < prev.turns);
+        if (better) {
+          bestRecords[ecoId] = { survivalPct, turns };
+          try {
+            localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify(bestRecords));
+          } catch {}
+        }
+        return bestRecords[ecoId];
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify({ muted: audio.muted }));
+        } catch {}
+      }
+
+      let state = null;
+      let flowPreview = null;
+      let undoStack = [];
+      let ui = {
+        tool: 'connect',
+        selectedNodeId: null,
+        selectedEdgeId: null,
+        hoverPos: null,
+        hoverNodeId: null,
+        hoverEdgeId: null,
+        dragSourceId: null,
+        isDragging: false
+      };
+
+      function cloneState(s) {
+        return JSON.parse(JSON.stringify(s));
+      }
+
+      function pushUndo() {
+        undoStack.push(cloneState(state));
+        if (undoStack.length > 60) undoStack.shift();
+      }
+
+      function loadEcosystem(index) {
+        const eco = ECOSYSTEMS[index] || ECOSYSTEMS[0];
+        state = {
+          ecoIndex: index,
+          ecoId: eco.id,
+          seasonTurn: 1,
+          biomass: eco.startBiomass,
+          nextNodeNum: 10,
+          nextEdgeNum: 10,
+          ended: null, // null | { victory: bool, reason: string, survivalPct: number }
+          boulders: eco.boulders.map(b => ({ ...b })),
+          nodes: eco.nodes.map(n => ({
+            ...n,
+            vitality: n.type === 'sapling' || n.type === 'mother' ? 100 : undefined,
+            maturity: n.type === 'sapling' ? 0 : undefined,
+            mature: false,
+            dead: false,
+            infected: n.type === 'blight',
+            blightProgress: 0,
+            contained: false
+          })),
+          edges: eco.edges.map(e => ({ ...e }))
+        };
+        undoStack = [];
+        ui.selectedNodeId = null;
+        ui.selectedEdgeId = null;
+        ui.dragSourceId = null;
+        ui.isDragging = false;
+        ui.tool = 'connect';
+        recomputeAndRender();
+      }
+
+      // =========================================================================
+      // GEOMETRY & GRAPH FLOW ENGINE
+      // =========================================================================
+      function dist(a, b) {
+        return Math.hypot(a.x - b.x, a.y - b.y);
+      }
+
+      function pointToSegmentDist(p, a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len2 = dx * dx + dy * dy;
+        if (len2 === 0) return dist(p, a);
+        const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2));
+        return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+      }
+
+      function computeBoulderPenalty(a, b, boulders) {
+        let penalty = 1.0;
+        let hitBoulder = false;
+        for (const boulder of boulders) {
+          const d = pointToSegmentDist(boulder, a, b);
+          if (d < boulder.r + 6) {
+            hitBoulder = true;
+            const penetration = 1 - Math.max(0, d - 6) / boulder.r;
+            penalty += 0.65 + penetration * 0.95;
+          }
+        }
+        return { factor: Math.min(2.6, penalty), hitBoulder };
+      }
+
+      function computeHyphaCost(a, b, boulders) {
+        const d = dist(a, b);
+        const { factor, hitBoulder } = computeBoulderPenalty(a, b, boulders);
+        const base = Math.max(3, Math.round((d / 44) * factor));
+        return { cost: base, dist: d, hitBoulder, factor };
+      }
+
+      function getCurrentSeason(s) {
+        const eco = ECOSYSTEMS[s.ecoIndex];
+        const key = eco.schedule[(s.seasonTurn - 1) % eco.schedule.length];
+        return SEASONS[key];
+      }
+
+      function getNextSeason(s) {
+        const eco = ECOSYSTEMS[s.ecoIndex];
+        const key = eco.schedule[s.seasonTurn % eco.schedule.length];
+        return SEASONS[key];
+      }
+
+      function canPlantRelayAt(pos, curState) {
+        if (!pos) return { valid: false, reason: 'Outside soil' };
+        if (pos.x < 55 || pos.x > WORLD_W - 55 || pos.y < HORIZON_Y + 34 || pos.y > WORLD_H - 38) {
+          return { valid: false, reason: 'Stay within fertile humus strata' };
+        }
+        for (const b of curState.boulders) {
+          if (dist(pos, b) < b.r + 18) {
+            return { valid: false, reason: 'Solid granite boulder' };
+          }
+        }
+        for (const n of curState.nodes) {
+          if (dist(pos, n) < 42) {
+            return { valid: false, reason: 'Too close to existing node' };
+          }
+        }
+        return { valid: true, reason: 'Plant Mycorrhizal Relay (6⚡)' };
+      }
+
+      function computeEdgeCurve(a, b) {
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        // Organic deterministic bow downward/perpendicular
+        const nx = -dy / len;
+        const ny = dx / len;
+        const bow = Math.min(22, len * 0.08) * (a.x <= b.x ? 1 : -1);
+        const cx = mx + nx * bow;
+        const cy = my + ny * bow + Math.min(10, len * 0.03);
+        return { cx, cy, d: `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}` };
+      }
+
+      function computeNetworkFlow(curState) {
+        const eco = ECOSYSTEMS[curState.ecoIndex];
+        const season = getCurrentSeason(curState);
+        const nodeMap = new Map(curState.nodes.map(n => [n.id, n]));
+
+        // Build adjacency + edge metrics
+        const edgeMetrics = new Map();
+        const adj = new Map();
+        for (const n of curState.nodes) adj.set(n.id, []);
+
+        let totalUpkeep = 0;
+        for (const e of curState.edges) {
+          const a = nodeMap.get(e.a);
+          const b = nodeMap.get(e.b);
+          if (!a || !b) continue;
+          const d = dist(a, b);
+          const { factor, hitBoulder } = computeBoulderPenalty(a, b, curState.boulders);
+          const cond = EDGE_CONDUCTIVITY[e.level];
+          const cap = EDGE_CAPACITY[e.level];
+          const resistance = (d / 165) * factor * season.resistMult / cond;
+          const upkeep = EDGE_UPKEEP[e.level] * (d / 155);
+          totalUpkeep += upkeep;
+          const meta = {
+            edge: e,
+            dist: d,
+            hitBoulder,
+            boulderFactor: factor,
+            capacity: cap,
+            resistance,
+            upkeep,
+            carbonFlow: 0,
+            mineralFlow: 0,
+            blightRisk: false,
+            bottlenecked: false,
+            flowDirCarbon: 1,
+            flowDirMineral: 1
+          };
+          edgeMetrics.set(e.id, meta);
+          adj.get(a.id).push({ to: b.id, edgeId: e.id });
+          adj.get(b.id).push({ to: a.id, edgeId: e.id });
+        }
+
+        // Dijkstra shortest-resistance path respecting remaining channel capacity
+        function findPath(startId, targetId, channel, remCapMap) {
+          const distMap = new Map();
+          const prevNode = new Map();
+          const prevEdge = new Map();
+          const visited = new Set();
+          distMap.set(startId, 0);
+
+          while (true) {
+            let bestId = null;
+            let bestDist = Infinity;
+            for (const [nid, val] of distMap.entries()) {
+              if (!visited.has(nid) && val < bestDist) {
+                bestDist = val;
+                bestId = nid;
+              }
+            }
+            if (!bestId || bestId === targetId) break;
+            visited.add(bestId);
+            const nodeObj = nodeMap.get(bestId);
+            if (nodeObj && nodeObj.dead) continue;
+
+            for (const step of adj.get(bestId) || []) {
+              const targetNode = nodeMap.get(step.to);
+              if (!targetNode || targetNode.dead) continue;
+              if (targetNode.type === 'blight' && step.to !== targetId) continue;
+              const em = edgeMetrics.get(step.edgeId);
+              const rem = remCapMap.get(step.edgeId);
+              if (rem <= 0.05) continue;
+              const alt = bestDist + em.resistance;
+              if (alt < (distMap.get(step.to) ?? Infinity)) {
+                distMap.set(step.to, alt);
+                prevNode.set(step.to, bestId);
+                prevEdge.set(step.to, step.edgeId);
+              }
+            }
+          }
+
+          if (!prevNode.has(targetId)) return null;
+          const pathEdges = [];
+          const pathDirs = [];
+          let curr = targetId;
+          let minCap = Infinity;
+          while (curr !== startId) {
+            const eid = prevEdge.get(curr);
+            const pn = prevNode.get(curr);
+            const em = edgeMetrics.get(eid);
+            minCap = Math.min(minCap, remCapMap.get(eid));
+            const dir = em.edge.a === pn ? 1 : -1;
+            pathEdges.unshift(eid);
+            pathDirs.unshift(dir);
+            curr = pn;
+          }
+          return {
+            resistance: distMap.get(targetId),
+            edges: pathEdges,
+            dirs: pathDirs,
+            bottleneckCap: minCap
+          };
+        }
+
+        // Track node incoming nutrients & blight threats
+        const nodeFlow = new Map();
+        for (const n of curState.nodes) {
+          nodeFlow.set(n.id, {
+            carbonIn: 0,
+            mineralIn: 0,
+            carbonNeed: n.type === 'sapling' ? +(n.carbonNeed + season.needBonus * 0.5).toFixed(2) : 0,
+            mineralNeed: n.type === 'sapling' ? +(n.mineralNeed + season.needBonus).toFixed(2) : 0,
+            status: 'idle',
+            blightThreat: 0,
+            blightSourceIds: []
+          });
+        }
+
+        // Blight containment & connected drain
+        const blightNodes = curState.nodes.filter(n => n.type === 'blight');
+        const carbonDrainByMother = new Map();
+        const motherDirectThreat = new Map();
+        const proximityWarnings = [];
+
+        for (const bl of blightNodes) {
+          let activeLinks = 0;
+          for (const step of adj.get(bl.id) || []) {
+            const em = edgeMetrics.get(step.edgeId);
+            const neighbor = nodeMap.get(step.to);
+            if (!neighbor || neighbor.dead || neighbor.type === 'blight') continue;
+            if (em.edge.level < 3) {
+              activeLinks++;
+              em.blightRisk = true;
+              const nf = nodeFlow.get(neighbor.id);
+              const strength = (em.edge.level === 1 ? 2 : 1) + season.blightBoost;
+              nf.blightThreat = Math.max(nf.blightThreat, strength);
+              nf.blightSourceIds.push(bl.id);
+              if (neighbor.type === 'mother') {
+                motherDirectThreat.set(neighbor.id, (motherDirectThreat.get(neighbor.id) || 0) + strength);
+              }
+            } else {
+              // Lv.3 armored highway blocks blight creep!
+              em.blightRisk = false;
+            }
+          }
+
+          // Check short proximity airborne spore leap to uninsulated nodes
+          for (const other of curState.nodes) {
+            if (other.id === bl.id || other.type === 'blight' || other.dead) continue;
+            const d = dist(bl, other);
+            if (d <= SPORE_PROXIMITY_REACH) {
+              const hasArmoredShield = (adj.get(other.id) || []).some(st => edgeMetrics.get(st.edgeId).edge.level >= 2);
+              if (!hasArmoredShield) {
+                activeLinks++;
+                const nf = nodeFlow.get(other.id);
+                nf.blightThreat = Math.max(nf.blightThreat, 1 + season.blightBoost);
+                proximityWarnings.push({ from: bl, to: other });
+                if (other.type === 'mother') {
+                  motherDirectThreat.set(other.id, (motherDirectThreat.get(other.id) || 0) + 1);
+                }
+              }
+            }
+          }
+
+          bl.contained = activeLinks === 0;
+        }
+
+        // Blight parasitic drain along active edges from Mother Trees
+        const remCapCarbon = new Map();
+        const remCapMineral = new Map();
+        for (const [eid, em] of edgeMetrics.entries()) {
+          remCapCarbon.set(eid, em.capacity);
+          remCapMineral.set(eid, em.capacity);
+        }
+
+        const motherNodes = curState.nodes.filter(n => n.type === 'mother' && !n.dead);
+        const activeSaplings = curState.nodes.filter(n => n.type === 'sapling' && !n.dead && !n.mature);
+        const matureTrees = curState.nodes.filter(n => n.type === 'sapling' && !n.dead && n.mature);
+
+        // Blight siphon check from Mother Trees
+        for (const m of motherNodes) {
+          let drain = 0;
+          for (const bl of blightNodes) {
+            const p = findPath(m.id, bl.id, 'carbon', remCapCarbon);
+            if (p) {
+              const dAmt = Math.min(2.8 + season.blightBoost * 0.8, p.bottleneckCap);
+              drain += dAmt;
+              for (let i = 0; i < p.edges.length; i++) {
+                const eid = p.edges[i];
+                const em = edgeMetrics.get(eid);
+                em.carbonFlow += dAmt;
+                em.flowDirCarbon = p.dirs[i];
+                remCapCarbon.set(eid, Math.max(0, remCapCarbon.get(eid) - dAmt));
+              }
+              if (p.edges.length <= 2) {
+                motherDirectThreat.set(m.id, (motherDirectThreat.get(m.id) || 0) + 1);
+              }
+            }
+          }
+          carbonDrainByMother.set(m.id, drain);
+        }
+
+        // Distribute Carbon from Mother Trees (+ small boost from matured saplings)
+        const carbonSources = [
+          ...motherNodes.map(m => ({
+            id: m.id,
+            supply: Math.max(0, m.carbonOut * season.carbonMult - (totalUpkeep / Math.max(1, motherNodes.length)) - (carbonDrainByMother.get(m.id) || 0))
+          })),
+          ...matureTrees.map(mt => ({
+            id: mt.id,
+            supply: 1.5 * season.carbonMult
+          }))
+        ];
+
+        for (const src of carbonSources) {
+          let remainingSupply = src.supply;
+          // Two iterative passes allow multi-path rerouting if a primary highway hits bottleneck!
+          for (let pass = 0; pass < 2 && remainingSupply > 0.05; pass++) {
+            const candidates = [];
+            for (const sap of activeSaplings) {
+              const nf = nodeFlow.get(sap.id);
+              const deficit = nf.carbonNeed - nf.carbonIn;
+              if (deficit <= 0.05) continue;
+              const p = findPath(src.id, sap.id, 'carbon', remCapCarbon);
+              if (p) {
+                candidates.push({ sap, nf, deficit, path: p, weight: 1 / (p.resistance + 0.65) });
+              }
+            }
+            if (!candidates.length) break;
+
+            const totalWeight = candidates.reduce((acc, c) => acc + c.weight, 0);
+            let distributedThisPass = 0;
+            candidates.sort((a, b) => a.path.resistance - b.path.resistance);
+
+            for (const c of candidates) {
+              const share = Math.min(c.deficit, remainingSupply * (c.weight / totalWeight) * 1.12);
+              // Re-evaluate live residual cap along path
+              let liveBottleneck = Infinity;
+              for (const eid of c.path.edges) {
+                liveBottleneck = Math.min(liveBottleneck, remCapCarbon.get(eid));
+              }
+              const delivered = Math.min(share, liveBottleneck, remainingSupply);
+              if (delivered > 0.03) {
+                c.nf.carbonIn += delivered;
+                remainingSupply -= delivered;
+                distributedThisPass += delivered;
+                for (let i = 0; i < c.path.edges.length; i++) {
+                  const eid = c.path.edges[i];
+                  const em = edgeMetrics.get(eid);
+                  em.carbonFlow += delivered;
+                  em.flowDirCarbon = c.path.dirs[i];
+                  const newRem = Math.max(0, remCapCarbon.get(eid) - delivered);
+                  remCapCarbon.set(eid, newRem);
+                  if (newRem < 0.2 && delivered < share - 0.1) {
+                    em.bottlenecked = true;
+                  }
+                }
+              } else if (liveBottleneck < 0.2) {
+                for (const eid of c.path.edges) {
+                  if (remCapCarbon.get(eid) < 0.2) edgeMetrics.get(eid).bottlenecked = true;
+                }
+              }
+            }
+            if (distributedThisPass < 0.05) break;
+          }
+        }
+
+        // Distribute Minerals from Mineral Pockets
+        const mineralSources = curState.nodes.filter(n => n.type === 'mineral').map(p => ({
+          id: p.id,
+          supply: p.mineralOut * season.mineralMult
+        }));
+
+        for (const src of mineralSources) {
+          let remainingSupply = src.supply;
+          for (let pass = 0; pass < 2 && remainingSupply > 0.05; pass++) {
+            const candidates = [];
+            for (const sap of activeSaplings) {
+              const nf = nodeFlow.get(sap.id);
+              const deficit = nf.mineralNeed - nf.mineralIn;
+              if (deficit <= 0.05) continue;
+              const p = findPath(src.id, sap.id, 'mineral', remCapMineral);
+              if (p) {
+                candidates.push({ sap, nf, deficit, path: p, weight: 1 / (p.resistance + 0.65) });
+              }
+            }
+            if (!candidates.length) break;
+
+            const totalWeight = candidates.reduce((acc, c) => acc + c.weight, 0);
+            let distributedThisPass = 0;
+            candidates.sort((a, b) => a.path.resistance - b.path.resistance);
+
+            for (const c of candidates) {
+              const share = Math.min(c.deficit, remainingSupply * (c.weight / totalWeight) * 1.12);
+              let liveBottleneck = Infinity;
+              for (const eid of c.path.edges) {
+                liveBottleneck = Math.min(liveBottleneck, remCapMineral.get(eid));
+              }
+              const delivered = Math.min(share, liveBottleneck, remainingSupply);
+              if (delivered > 0.03) {
+                c.nf.mineralIn += delivered;
+                remainingSupply -= delivered;
+                distributedThisPass += delivered;
+                for (let i = 0; i < c.path.edges.length; i++) {
+                  const eid = c.path.edges[i];
+                  const em = edgeMetrics.get(eid);
+                  em.mineralFlow += delivered;
+                  em.flowDirMineral = c.path.dirs[i];
+                  const newRem = Math.max(0, remCapMineral.get(eid) - delivered);
+                  remCapMineral.set(eid, newRem);
+                  if (newRem < 0.2 && delivered < share - 0.1) {
+                    em.bottlenecked = true;
+                  }
+                }
+              } else if (liveBottleneck < 0.2) {
+                for (const eid of c.path.edges) {
+                  if (remCapMineral.get(eid) < 0.2) edgeMetrics.get(eid).bottlenecked = true;
+                }
+              }
+            }
+            if (distributedThisPass < 0.05) break;
+          }
+        }
+
+        // Classify each Sapling's projected status & compute seasonal income
+        let thrivingCount = 0;
+        let stressedCount = 0;
+        let starvingCount = 0;
+        let mineralLinkedCount = 0;
+
+        for (const sap of curState.nodes.filter(n => n.type === 'sapling')) {
+          const nf = nodeFlow.get(sap.id);
+          if (sap.dead) {
+            nf.status = 'dead';
+            continue;
+          }
+          if (sap.mature) {
+            nf.status = 'mature';
+            continue;
+          }
+          const cRatio = nf.carbonIn / Math.max(0.1, nf.carbonNeed);
+          const mRatio = nf.mineralIn / Math.max(0.1, nf.mineralNeed);
+          if (mRatio >= 0.45) mineralLinkedCount++;
+
+          if (cRatio >= 0.94 && mRatio >= 0.94) {
+            nf.status = 'thriving';
+            thrivingCount++;
+          } else if (cRatio >= 0.5 && mRatio >= 0.5) {
+            nf.status = 'stressed';
+            stressedCount++;
+          } else {
+            nf.status = 'starving';
+            starvingCount++;
+          }
+        }
+
+        const projectedIncome = eco.baseIncome + thrivingCount * 2 + matureTrees.length * 2 + Math.min(2, mineralLinkedCount) + season.biomassBonus;
+
+        return {
+          season,
+          nextSeason: getNextSeason(curState),
+          edgeMetrics,
+          nodeFlow,
+          totalUpkeep,
+          projectedIncome,
+          thrivingCount,
+          stressedCount,
+          starvingCount,
+          motherDirectThreat,
+          proximityWarnings
+        };
+      }
+
+      // =========================================================================
+      // PLAYER ACTIONS & SEASON RESOLUTION
+      // =========================================================================
+      function findEdgeBetween(aId, bId) {
+        return state.edges.find(e => (e.a === aId && e.b === bId) || (e.a === bId && e.b === aId));
+      }
+
+      function tryConnectNodes(aId, bId) {
+        if (state.ended) return false;
+        if (!aId || !bId || aId === bId) return false;
+        const a = state.nodes.find(n => n.id === aId);
+        const b = state.nodes.find(n => n.id === bId);
+        if (!a || !b || a.dead || b.dead) return false;
+        if (a.type === 'blight' && b.type === 'blight') return false;
+        if (findEdgeBetween(aId, bId)) {
+          showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, 'Already linked', '#b8ad96');
+          return false;
+        }
+        const { cost, dist: d } = computeHyphaCost(a, b, state.boulders);
+        if (d > MAX_HYPHA_REACH) {
+          showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, 'Too far — plant a Relay!', '#e08a3c');
+          return false;
+        }
+        if (state.biomass < cost) {
+          showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, `Need ${cost}⚡ Biomass`, '#f076b6');
+          return false;
+        }
+
+        pushUndo();
+        state.biomass -= cost;
+        const newEdge = { id: 'E' + state.nextEdgeNum++, a: aId, b: bId, level: 1 };
+        state.edges.push(newEdge);
+        ui.selectedNodeId = null;
+        ui.selectedEdgeId = newEdge.id;
+        audio.playConnect(state.edges.length);
+        showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 10, `-${cost}⚡ Hypha woven`, '#ffd983');
+        recomputeAndRender();
+        return true;
+      }
+
+      function tryReinforceEdge(edgeId) {
+        if (state.ended) return false;
+        const edge = state.edges.find(e => e.id === edgeId);
+        if (!edge) return false;
+        if (edge.level >= 3) {
+          const a = state.nodes.find(n => n.id === edge.a);
+          const b = state.nodes.find(n => n.id === edge.b);
+          if (a && b) showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, 'Max Lv.3 Highway', '#ffd983');
+          return false;
+        }
+        const cost = edge.level === 1 ? 5 : 8;
+        const a = state.nodes.find(n => n.id === edge.a);
+        const b = state.nodes.find(n => n.id === edge.b);
+        if (state.biomass < cost) {
+          if (a && b) showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, `Need ${cost}⚡ Biomass`, '#f076b6');
+          return false;
+        }
+        pushUndo();
+        state.biomass -= cost;
+        edge.level += 1;
+        ui.selectedEdgeId = edge.id;
+        audio.playReinforce(edge.level);
+        if (a && b) showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 10, `Reinforced Lv.${edge.level}`, '#ffd983');
+        recomputeAndRender();
+        return true;
+      }
+
+      function trySeverEdge(edgeId) {
+        if (state.ended) return false;
+        const idx = state.edges.findIndex(e => e.id === edgeId);
+        if (idx === -1) return false;
+        const edge = state.edges[idx];
+        const a = state.nodes.find(n => n.id === edge.a);
+        const b = state.nodes.find(n => n.id === edge.b);
+        const touchingBlight = a?.type === 'blight' || b?.type === 'blight';
+        const cost = touchingBlight ? 1 : 2;
+        if (state.biomass < cost) {
+          if (a && b) showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2, `Need ${cost}⚡ Biomass`, '#f076b6');
+          return false;
+        }
+        pushUndo();
+        state.biomass -= cost;
+        state.edges.splice(idx, 1);
+        if (ui.selectedEdgeId === edgeId) ui.selectedEdgeId = null;
+        audio.playSever();
+        if (a && b) {
+          showFloatingFx((a.x + b.x) / 2, (a.y + b.y) / 2 - 10, touchingBlight ? 'Quarantined!' : 'Severed', '#f076b6');
+        }
+        recomputeAndRender();
+        return true;
+      }
+
+      function tryPlantRelay(pos) {
+        if (state.ended) return false;
+        const check = canPlantRelayAt(pos, state);
+        if (!check.valid) {
+          showFloatingFx(pos.x, pos.y - 10, check.reason, '#e08a3c');
+          return false;
+        }
+        if (state.biomass < RELAY_PLANT_COST) {
+          showFloatingFx(pos.x, pos.y - 10, `Need ${RELAY_PLANT_COST}⚡ Biomass`, '#f076b6');
+          return false;
+        }
+        pushUndo();
+        state.biomass -= RELAY_PLANT_COST;
+        const newRelay = {
+          id: 'R' + state.nextNodeNum++,
+          type: 'relay',
+          name: 'Mycorrhizal Relay',
+          x: Math.round(pos.x),
+          y: Math.round(pos.y)
+        };
+        state.nodes.push(newRelay);
+        ui.selectedNodeId = newRelay.id;
+        ui.selectedEdgeId = null;
+        ui.tool = 'connect';
+        audio.playRelay();
+        showFloatingFx(newRelay.x, newRelay.y - 14, `-${RELAY_PLANT_COST}⚡ Relay sprouted`, '#ffd983');
+        recomputeAndRender();
+        return true;
+      }
+
+      function advanceSeason() {
+        if (state.ended) return;
+        pushUndo();
+
+        const eco = ECOSYSTEMS[state.ecoIndex];
+        const flow = computeNetworkFlow(state);
+        let anyThrove = false;
+        let anyBlightHit = false;
+
+        // 1. Update Saplings
+        for (const sap of state.nodes.filter(n => n.type === 'sapling' && !n.dead && !n.mature)) {
+          const nf = flow.nodeFlow.get(sap.id);
+          if (nf.status === 'thriving') {
+            sap.maturity += 1;
+            sap.vitality = Math.min(100, sap.vitality + 22);
+            anyThrove = true;
+            if (sap.maturity >= eco.targetMaturity) {
+              sap.mature = true;
+              showFloatingFx(sap.x, sap.y - 30, `${sap.name} Matured!`, '#9be0a5');
+            } else {
+              showFloatingFx(sap.x, sap.y - 24, `+1 Season (${sap.maturity}/${eco.targetMaturity})`, '#9be0a5');
+            }
+          } else if (nf.status === 'stressed') {
+            sap.vitality = Math.max(0, sap.vitality - 10);
+            showFloatingFx(sap.x, sap.y - 24, 'Stressed (-10%)', '#f0b94d');
+          } else {
+            sap.vitality = Math.max(0, sap.vitality - 20);
+            showFloatingFx(sap.x, sap.y - 24, 'Starving (-20%)', '#f076b6');
+          }
+          if (sap.vitality <= 0) {
+            sap.dead = true;
+          }
+        }
+
+        // 2. Blight Creep & Mother Tree Vitality
+        for (const node of state.nodes) {
+          if (node.dead || node.type === 'blight') continue;
+          const nf = flow.nodeFlow.get(node.id);
+          if (nf.blightThreat > 0) {
+            anyBlightHit = true;
+            if (node.type === 'mother') {
+              const dmg = 26 + nf.blightThreat * 8;
+              node.vitality = Math.max(0, node.vitality - dmg);
+              showFloatingFx(node.x, node.y - 32, `Blight Drain -${dmg}%`, '#f076b6');
+            } else if (node.type === 'relay') {
+              node.blightProgress = (node.blightProgress || 0) + nf.blightThreat;
+              if (node.blightProgress >= 2) {
+                node.type = 'blight';
+                node.name = 'Overrun Relay';
+                node.infected = true;
+                showFloatingFx(node.x, node.y - 20, 'Relay Infected!', '#f076b6');
+              } else {
+                showFloatingFx(node.x, node.y - 20, 'Spores creeping!', '#f076b6');
+              }
+            } else if (node.type === 'sapling' && !node.mature) {
+              node.vitality = Math.max(0, node.vitality - 18 * nf.blightThreat);
+              if (node.vitality <= 0) node.dead = true;
+            }
+          } else {
+            // Heal Mother Tree slightly when protected
+            if (node.type === 'mother' && node.vitality < 100) {
+              node.vitality = Math.min(100, node.vitality + 10);
+            }
+            if (node.blightProgress > 0) node.blightProgress = Math.max(0, node.blightProgress - 1);
+          }
+        }
+
+        // 3. Grant Biomass Income & Advance Turn
+        state.biomass += flow.projectedIncome;
+        state.seasonTurn += 1;
+
+        // 4. Evaluate Win / Lose
+        const mothers = state.nodes.filter(n => n.type === 'mother');
+        const motherCollapsed = mothers.some(m => m.vitality <= 0);
+        const allSaplings = state.nodes.filter(n => n.type === 'sapling');
+        const aliveSaplings = allSaplings.filter(s => !s.dead);
+        const unmaturedAlive = aliveSaplings.filter(s => !s.mature);
+        const survivalPct = Math.round((aliveSaplings.length / allSaplings.length) * 100);
+
+        if (motherCollapsed) {
+          state.ended = {
+            victory: false,
+            title: 'Mother Canopy Overwhelmed',
+            reason: 'Invasive violet blight drained the Mother Tree to collapse. Undo the last turn to sever or armor the infected strand.',
+            survivalPct: 0
+          };
+          audio.playBlightThud();
+        } else if (aliveSaplings.length === 0) {
+          state.ended = {
+            victory: false,
+            title: 'Understory Lost',
+            reason: 'All shaded saplings starved before establishing fungal maturity. Try reinforcing bottleneck highways or linking minerals sooner.',
+            survivalPct: 0
+          };
+          audio.playBlightThud();
+        } else if (unmaturedAlive.length === 0) {
+          const seasonsTaken = state.seasonTurn - 1;
+          saveBestRecord(state.ecoId, survivalPct, seasonsTaken);
+          state.ended = {
+            victory: true,
+            title: survivalPct === 100 ? '100% Forest Survival' : `${survivalPct}% Forest Survival`,
+            reason: survivalPct === 100
+              ? `Every sapling thrived across ${eco.targetMaturity} seasons into a resilient golden canopy!`
+              : `The surviving understory matured into young trees. Replay to achieve 100% survival!`,
+            survivalPct,
+            seasonsTaken
+          };
+          audio.playVictory();
+        } else {
+          if (anyBlightHit) audio.playBlightThud();
+          else if (anyThrove) audio.playThrive();
+          else audio.playWoodPluck(280, 0.2, 0.1);
+        }
+
+        recomputeAndRender();
+        if (state.ended) {
+          openResultModal();
+        }
+      }
+
+      function undoLastAction() {
+        if (!undoStack.length) return;
+        state = undoStack.pop();
+        ui.selectedNodeId = null;
+        ui.selectedEdgeId = null;
+        ui.dragSourceId = null;
+        ui.isDragging = false;
+        closeAllModals();
+        audio.playWoodPluck(240, 0.15, 0.09);
+        recomputeAndRender();
+      }
+
+      // =========================================================================
+      // SVG ILLUSTRATION & PARTICLE SYSTEM
+      // =========================================================================
+      const svgEl = document.getElementById('forest-svg');
+      const layerBackdrop = document.getElementById('layer-backdrop');
+      const layerBoulders = document.getElementById('layer-boulders');
+      const layerWarnings = document.getElementById('layer-warnings');
+      const layerEdges = document.getElementById('layer-edges');
+      const layerParticles = document.getElementById('layer-particles');
+      const layerNodes = document.getElementById('layer-nodes');
+      const layerFx = document.getElementById('layer-floating-fx');
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let activeParticles = [];
+      let particleEls = [];
+
+      function svgElem(tag, attrs = {}, parent = null) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        if (parent) parent.appendChild(el);
+        return el;
+      }
+
+      function showFloatingFx(x, y, text, color = '#ffd983') {
+        const g = svgElem('g', { transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`, class: 'float-fx' }, layerFx);
+        const t = svgElem('text', {
+          x: 0,
+          y: 0,
+          'text-anchor': 'middle',
+          fill: color,
+          'font-family': 'var(--font-mono)',
+          'font-size': '12',
+          'font-weight': '700',
+          stroke: '#14120e',
+          'stroke-width': '3',
+          'paint-order': 'stroke'
+        }, g);
+        t.textContent = text;
+        setTimeout(() => g.remove(), 1400);
+      }
+
+      function renderBackdrop(flow) {
+        layerBackdrop.innerHTML = '';
+        const seasonId = flow.season.id;
+
+        // Forest sky & canopy atmosphere
+        svgElem('rect', { x: 0, y: 0, width: WORLD_W, height: HORIZON_Y + 6, fill: 'url(#sky-grad)' }, layerBackdrop);
+
+        // Dappled sun shafts
+        const shaftAlpha = seasonId === 'summer' ? '0.09' : seasonId === 'frost' ? '0.04' : '0.06';
+        svgElem('polygon', { points: '140,0 240,0 320,120 180,120', fill: '#f0b94d', opacity: shaftAlpha }, layerBackdrop);
+        svgElem('polygon', { points: '620,0 740,0 820,120 670,120', fill: '#f0b94d', opacity: shaftAlpha }, layerBackdrop);
+
+        // Subterranean humus soil & grain
+        svgElem('rect', { x: 0, y: HORIZON_Y, width: WORLD_W, height: WORLD_H - HORIZON_Y, fill: 'url(#soil-grad)' }, layerBackdrop);
+        svgElem('rect', { x: 0, y: HORIZON_Y, width: WORLD_W, height: WORLD_H - HORIZON_Y, fill: 'url(#soil-grain)' }, layerBackdrop);
+
+        // Subtle strata horizon lines
+        svgElem('path', {
+          d: `M 0 265 Q 250 250 500 270 T 1000 260`,
+          fill: 'none',
+          stroke: '#2e2519',
+          'stroke-width': '1.2',
+          'stroke-dasharray': '8 6',
+          opacity: '0.65'
+        }, layerBackdrop);
+        svgElem('path', {
+          d: `M 0 435 Q 290 450 560 425 T 1000 442`,
+          fill: 'none',
+          stroke: '#261f16',
+          'stroke-width': '1.2',
+          'stroke-dasharray': '10 8',
+          opacity: '0.7'
+        }, layerBackdrop);
+
+        // Topsoil mossy ridge
+        const ridgeColor = seasonId === 'frost' ? '#3a4643' : seasonId === 'autumn' ? '#4a3d24' : '#314225';
+        svgElem('path', {
+          d: `M 0 ${HORIZON_Y} Q 140 ${HORIZON_Y - 7} 290 ${HORIZON_Y + 2} T 620 ${HORIZON_Y - 4} T 1000 ${HORIZON_Y + 1} L 1000 ${HORIZON_Y + 18} L 0 ${HORIZON_Y + 18} Z`,
+          fill: ridgeColor
+        }, layerBackdrop);
+        svgElem('path', {
+          d: `M 0 ${HORIZON_Y} Q 140 ${HORIZON_Y - 7} 290 ${HORIZON_Y + 2} T 620 ${HORIZON_Y - 4} T 1000 ${HORIZON_Y + 1}`,
+          fill: 'none',
+          stroke: '#6c8549',
+          'stroke-width': '2',
+          opacity: seasonId === 'frost' ? '0.4' : '0.72'
+        }, layerBackdrop);
+
+        // Decorative woodcut fern tufts along floor
+        const fernSpots = [65, 315, 535, 735, 935];
+        for (const fx of fernSpots) {
+          svgElem('path', {
+            d: `M ${fx} ${HORIZON_Y} Q ${fx - 9} ${HORIZON_Y - 14} ${fx - 14} ${HORIZON_Y - 16} M ${fx} ${HORIZON_Y} Q ${fx + 2} ${HORIZON_Y - 16} ${fx + 3} ${HORIZON_Y - 21} M ${fx} ${HORIZON_Y} Q ${fx + 10} ${HORIZON_Y - 12} ${fx + 15} ${HORIZON_Y - 14}`,
+            fill: 'none',
+            stroke: seasonId === 'autumn' ? '#9e7c44' : '#587842',
+            'stroke-width': '1.5',
+            'stroke-linecap': 'round',
+            opacity: '0.7'
+          }, layerBackdrop);
+        }
+      }
+
+      function renderBoulders() {
+        layerBoulders.innerHTML = '';
+        for (const b of state.boulders) {
+          const g = svgElem('g', {}, layerBoulders);
+          // Irregular 9-point granite silhouette
+          const pts = [];
+          const count = 9;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            const jitter = 0.86 + (((i * 37 + Math.round(b.x)) % 19) / 19) * 0.24;
+            pts.push(`${(b.x + Math.cos(ang) * b.r * jitter).toFixed(1)},${(b.y + Math.sin(ang) * b.r * 0.84 * jitter).toFixed(1)}`);
+          }
+          svgElem('polygon', {
+            points: pts.join(' '),
+            fill: 'url(#granite-grad)',
+            stroke: '#24211c',
+            'stroke-width': '2'
+          }, g);
+          svgElem('polygon', {
+            points: pts.join(' '),
+            fill: 'url(#woodcut-hatch)',
+            opacity: '0.75'
+          }, g);
+          // Engraved highlight facet
+          svgElem('path', {
+            d: `M ${(b.x - b.r * 0.45).toFixed(1)} ${(b.y - b.r * 0.3).toFixed(1)} Q ${b.x} ${(b.y - b.r * 0.55).toFixed(1)} ${(b.x + b.r * 0.42).toFixed(1)} ${(b.y - b.r * 0.22).toFixed(1)}`,
+            fill: 'none',
+            stroke: '#8b8376',
+            'stroke-width': '1.5',
+            opacity: '0.55'
+          }, g);
+        }
+      }
+
+      function renderWarningsAndPreviews(flow) {
+        layerWarnings.innerHTML = '';
+
+        // Proximity spore threat arcs
+        for (const pw of flow.proximityWarnings) {
+          svgElem('line', {
+            x1: pw.from.x,
+            y1: pw.from.y,
+            x2: pw.to.x,
+            y2: pw.to.y,
+            stroke: '#eb6dab',
+            'stroke-width': '2',
+            'stroke-dasharray': '5 5',
+            opacity: '0.8'
+          }, layerWarnings);
+        }
+
+        // Selected node reach compass ring
+        const selNodeId = ui.dragSourceId || ui.selectedNodeId;
+        if (selNodeId && ui.tool === 'connect') {
+          const src = state.nodes.find(n => n.id === selNodeId);
+          if (src) {
+            svgElem('circle', {
+              cx: src.x,
+              cy: src.y,
+              r: MAX_HYPHA_REACH,
+              fill: 'rgba(240, 185, 77, 0.03)',
+              stroke: '#f0b94d',
+              'stroke-width': '1.2',
+              'stroke-dasharray': '6 6',
+              opacity: '0.5'
+            }, layerWarnings);
+
+            // Highlight valid connect targets
+            for (const cand of state.nodes) {
+              if (cand.id === src.id || cand.dead) continue;
+              if (cand.type === 'blight' && src.type === 'blight') continue;
+              if (findEdgeBetween(src.id, cand.id)) continue;
+              const d = dist(src, cand);
+              if (d <= MAX_HYPHA_REACH) {
+                svgElem('circle', {
+                  cx: cand.x,
+                  cy: cand.y,
+                  r: 25,
+                  fill: 'none',
+                  stroke: '#ffd983',
+                  'stroke-width': '1.6',
+                  'stroke-dasharray': '4 3',
+                  opacity: '0.65'
+                }, layerWarnings);
+              }
+            }
+          }
+        }
+
+        // Interactive connect preview line (drag or hover while source selected)
+        const activeSrcId = ui.dragSourceId || (ui.tool === 'connect' ? ui.selectedNodeId : null);
+        if (activeSrcId && ui.hoverPos && ui.tool === 'connect') {
+          const src = state.nodes.find(n => n.id === activeSrcId);
+          if (src) {
+            const targetNode = ui.hoverNodeId ? state.nodes.find(n => n.id === ui.hoverNodeId) : null;
+            const endPt = targetNode && targetNode.id !== src.id ? targetNode : ui.hoverPos;
+            const { cost, dist: d, hitBoulder } = computeHyphaCost(src, endPt, state.boulders);
+            const ok = d <= MAX_HYPHA_REACH && (!targetNode || (!findEdgeBetween(src.id, targetNode.id) && targetNode.id !== src.id));
+            const color = !ok || d > MAX_HYPHA_REACH ? '#f076b6' : hitBoulder ? '#e08a3c' : '#ffd983';
+
+            svgElem('line', {
+              x1: src.x,
+              y1: src.y,
+              x2: endPt.x,
+              y2: endPt.y,
+              stroke: color,
+              'stroke-width': '2.4',
+              'stroke-dasharray': '6 4',
+              opacity: '0.88'
+            }, layerWarnings);
+
+            const mx = (src.x + endPt.x) / 2;
+            const my = (src.y + endPt.y) / 2 - 12;
+            const lbl = d > MAX_HYPHA_REACH
+              ? 'Out of reach'
+              : `${cost}⚡${hitBoulder ? ' (Granite!)' : ''}`;
+            const pillW = lbl.length * 6.8 + 14;
+            svgElem('rect', {
+              x: mx - pillW / 2,
+              y: my - 11,
+              width: pillW,
+              height: 18,
+              rx: 5,
+              fill: '#14120e',
+              stroke: color,
+              'stroke-width': '1'
+            }, layerWarnings);
+            const t = svgElem('text', {
+              x: mx,
+              y: my + 2,
+              'text-anchor': 'middle',
+              fill: color,
+              'font-family': 'var(--font-mono)',
+              'font-size': '10.5',
+              'font-weight': '600'
+            }, layerWarnings);
+            t.textContent = lbl;
+          }
+        }
+
+        // Blight spore proximity danger zone rings
+        for (const bl of state.nodes) {
+          if (bl.type === 'blight') {
+            svgElem('circle', {
+              cx: bl.x,
+              cy: bl.y,
+              r: SPORE_PROXIMITY_REACH,
+              fill: ui.tool === 'relay' ? 'rgba(199, 75, 140, 0.08)' : 'none',
+              stroke: '#c74b8c',
+              'stroke-width': ui.tool === 'relay' ? '1.3' : '0.9',
+              'stroke-dasharray': '4 5',
+              opacity: ui.tool === 'relay' ? '0.68' : '0.24'
+            }, layerWarnings);
+          }
+        }
+
+        // Branch Relay ghost preview
+        if (ui.tool === 'relay' && ui.hoverPos) {
+          const check = canPlantRelayAt(ui.hoverPos, state);
+          const nearBlight = state.nodes.some(n => n.type === 'blight' && dist(ui.hoverPos, n) <= SPORE_PROXIMITY_REACH);
+          const col = !check.valid || state.biomass < RELAY_PLANT_COST || nearBlight ? '#f076b6' : '#ffd983';
+          if (check.valid) {
+            for (const n of state.nodes) {
+              if (!n.dead && n.type !== 'blight' && dist(ui.hoverPos, n) <= MAX_HYPHA_REACH) {
+                svgElem('line', {
+                  x1: ui.hoverPos.x,
+                  y1: ui.hoverPos.y,
+                  x2: n.x,
+                  y2: n.y,
+                  stroke: '#f0b94d',
+                  'stroke-width': '1',
+                  'stroke-dasharray': '4 4',
+                  opacity: '0.35'
+                }, layerWarnings);
+              }
+            }
+          }
+          svgElem('circle', {
+            cx: ui.hoverPos.x,
+            cy: ui.hoverPos.y,
+            r: 14,
+            fill: check.valid && !nearBlight ? 'rgba(240,185,77,0.2)' : 'rgba(199,75,140,0.2)',
+            stroke: col,
+            'stroke-width': '1.8',
+            'stroke-dasharray': '4 3'
+          }, layerWarnings);
+          if (nearBlight && check.valid) {
+            const lbl = svgElem('text', {
+              x: ui.hoverPos.x,
+              y: ui.hoverPos.y - 20,
+              'text-anchor': 'middle',
+              fill: '#f076b6',
+              'font-family': 'var(--font-mono)',
+              'font-size': '10.5',
+              'font-weight': '700'
+            }, layerWarnings);
+            lbl.textContent = '⚠ Inside spore zone';
+          }
+        }
+      }
+
+      function renderEdges(flow) {
+        layerEdges.innerHTML = '';
+        for (const e of state.edges) {
+          const a = state.nodes.find(n => n.id === e.a);
+          const b = state.nodes.find(n => n.id === e.b);
+          if (!a || !b) continue;
+          const em = flow.edgeMetrics.get(e.id);
+          const { cx, cy, d } = computeEdgeCurve(a, b);
+          const isSelected = ui.selectedEdgeId === e.id;
+          const isHovered = ui.hoverEdgeId === e.id;
+
+          const baseWidth = e.level === 1 ? 3.2 : e.level === 2 ? 5.6 : 8.2;
+          const hasFlow = em.carbonFlow > 0.1 || em.mineralFlow > 0.1;
+
+          let coreColor = '#7d653c';
+          if (em.blightRisk) coreColor = '#c74b8c';
+          else if (em.carbonFlow > 0.1 && em.mineralFlow > 0.1) coreColor = '#d2c276';
+          else if (em.mineralFlow > 0.1) coreColor = '#49b6c6';
+          else if (em.carbonFlow > 0.1) coreColor = '#f0b94d';
+
+          const g = svgElem('g', { 'data-edge-id': e.id }, layerEdges);
+
+          // Selection/Hover Halo
+          if (isSelected || isHovered || em.bottlenecked) {
+            svgElem('path', {
+              d,
+              fill: 'none',
+              stroke: isSelected ? '#ffd983' : em.bottlenecked ? '#e08a3c' : '#b8ad96',
+              'stroke-width': baseWidth + 6,
+              'stroke-linecap': 'round',
+              opacity: isSelected ? '0.45' : '0.28'
+            }, g);
+          }
+
+          // Dark bark sheath
+          svgElem('path', {
+            d,
+            fill: 'none',
+            stroke: '#120f0b',
+            'stroke-width': baseWidth + 2.4,
+            'stroke-linecap': 'round'
+          }, g);
+
+          // Inner glowing hypha strand
+          svgElem('path', {
+            d,
+            fill: 'none',
+            stroke: coreColor,
+            'stroke-width': baseWidth,
+            'stroke-linecap': 'round',
+            opacity: hasFlow || em.blightRisk ? '0.95' : '0.68',
+            filter: em.blightRisk ? 'url(#glow-blight)' : hasFlow ? 'url(#glow-gold)' : 'none'
+          }, g);
+
+          // Lv.2 / Lv.3 armor braid highlight
+          if (e.level >= 2) {
+            svgElem('path', {
+              d,
+              fill: 'none',
+              stroke: e.level === 3 ? '#fff0c4' : '#f7d388',
+              'stroke-width': e.level === 3 ? 2 : 1.2,
+              'stroke-dasharray': e.level === 3 ? 'none' : '8 5',
+              'stroke-linecap': 'round',
+              opacity: e.level === 3 ? '0.78' : '0.65'
+            }, g);
+          }
+
+          // Midpoint badge for Level / Bottleneck / Blight warning
+          const midX = 0.25 * a.x + 0.5 * cx + 0.25 * b.x;
+          const midY = 0.25 * a.y + 0.5 * cy + 0.25 * b.y;
+          if (e.level >= 2 || em.bottlenecked || em.blightRisk || isSelected || isHovered) {
+            const badgeText = em.blightRisk
+              ? '⚠'
+              : em.bottlenecked
+                ? 'CAP'
+                : `Lv.${e.level}`;
+            const badgeCol = em.blightRisk ? '#f076b6' : em.bottlenecked ? '#e08a3c' : '#ffd983';
+            svgElem('rect', {
+              x: midX - 14,
+              y: midY - 9,
+              width: 28,
+              height: 17,
+              rx: 5,
+              fill: '#14120e',
+              stroke: badgeCol,
+              'stroke-width': '1'
+            }, g);
+            const txt = svgElem('text', {
+              x: midX,
+              y: midY + 3,
+              'text-anchor': 'middle',
+              fill: badgeCol,
+              'font-family': 'var(--font-mono)',
+              'font-size': '9.5',
+              'font-weight': '700'
+            }, g);
+            txt.textContent = badgeText;
+          }
+
+          // Generous invisible hit path for click/touch
+          svgElem('path', {
+            d,
+            fill: 'none',
+            stroke: 'transparent',
+            'stroke-width': '22',
+            class: 'svg-edge-hit',
+            'data-edge-id': e.id
+          }, g);
+        }
+      }
+
+      function rebuildParticles(flow) {
+        activeParticles = [];
+        for (const e of state.edges) {
+          const a = state.nodes.find(n => n.id === e.a);
+          const b = state.nodes.find(n => n.id === e.b);
+          if (!a || !b) continue;
+          const em = flow.edgeMetrics.get(e.id);
+          const curve = computeEdgeCurve(a, b);
+
+          if (em.carbonFlow > 0.15) {
+            const count = Math.min(4, Math.max(1, Math.ceil(em.carbonFlow / 2.6)));
+            for (let i = 0; i < count; i++) {
+              activeParticles.push({
+                a, b, cx: curve.cx, cy: curve.cy,
+                t: i / count,
+                speed: (0.18 + Math.min(0.25, em.carbonFlow * 0.02)) * em.flowDirCarbon,
+                color: '#ffe08a',
+                r: 2.7
+              });
+            }
+          }
+          if (em.mineralFlow > 0.15) {
+            const count = Math.min(4, Math.max(1, Math.ceil(em.mineralFlow / 2.6)));
+            for (let i = 0; i < count; i++) {
+              activeParticles.push({
+                a, b, cx: curve.cx, cy: curve.cy,
+                t: (i + 0.45) / count,
+                speed: (0.16 + Math.min(0.24, em.mineralFlow * 0.02)) * em.flowDirMineral,
+                color: '#79e7f5',
+                r: 2.6
+              });
+            }
+          }
+          if (em.blightRisk) {
+            const dir = a.type === 'blight' ? 1 : -1;
+            for (let i = 0; i < 2; i++) {
+              activeParticles.push({
+                a, b, cx: curve.cx, cy: curve.cy,
+                t: i * 0.5,
+                speed: 0.22 * dir,
+                color: '#f076b6',
+                r: 2.8
+              });
+            }
+          }
+        }
+
+        // Sync pooled SVG circles
+        while (particleEls.length < activeParticles.length) {
+          const c = svgElem('circle', { r: 2.6, opacity: '0.92', 'pointer-events': 'none' }, layerParticles);
+          particleEls.push(c);
+        }
+        for (let i = 0; i < particleEls.length; i++) {
+          if (i < activeParticles.length) {
+            particleEls[i].setAttribute('fill', activeParticles[i].color);
+            particleEls[i].setAttribute('r', activeParticles[i].r);
+            particleEls[i].style.display = '';
+          } else {
+            particleEls[i].style.display = 'none';
+          }
+        }
+      }
+
+      function renderNodes(flow) {
+        layerNodes.innerHTML = '';
+        const seasonId = flow.season.id;
+
+        for (const n of state.nodes) {
+          const nf = flow.nodeFlow.get(n.id);
+          const isSelected = ui.selectedNodeId === n.id || ui.dragSourceId === n.id;
+          const g = svgElem('g', { class: 'svg-node', 'data-node-id': n.id }, layerNodes);
+
+          if (isSelected) {
+            svgElem('circle', {
+              cx: n.x, cy: n.y, r: 28,
+              fill: 'none', stroke: '#ffd983', 'stroke-width': '2', class: 'pulse-ring'
+            }, g);
+          }
+
+          if (nf.blightThreat > 0 && n.type !== 'blight') {
+            svgElem('circle', {
+              cx: n.x, cy: n.y, r: 26,
+              fill: 'rgba(199,75,140,0.14)', stroke: '#f076b6', 'stroke-width': '1.8',
+              'stroke-dasharray': '4 3', class: 'pulse-ring'
+            }, g);
+          }
+
+          if (n.type === 'mother') {
+            // Trunk connecting underground root crown up to forest floor canopy
+            svgElem('path', {
+              d: `M ${n.x - 10} ${n.y} Q ${n.x - 7} ${(n.y + HORIZON_Y) / 2} ${n.x - 9} ${HORIZON_Y - 38} L ${n.x + 9} ${HORIZON_Y - 38} Q ${n.x + 7} ${(n.y + HORIZON_Y) / 2} ${n.x + 10} ${n.y} Z`,
+              fill: '#5c462c',
+              stroke: '#261c12',
+              'stroke-width': '1.6'
+            }, g);
+            // Canopy Crown (woodcut layered foliage)
+            const crownTone = seasonId === 'autumn' ? '#c88c38' : seasonId === 'frost' ? '#4a7060' : '#4a854b';
+            const crownHi = seasonId === 'autumn' ? '#f0b94d' : seasonId === 'frost' ? '#6d9b87' : '#73ba6d';
+            svgElem('ellipse', { cx: n.x, cy: HORIZON_Y - 56, rx: 46, ry: 29, fill: crownTone, stroke: '#1f2b18', 'stroke-width': '1.8' }, g);
+            svgElem('ellipse', { cx: n.x - 16, cy: HORIZON_Y - 62, rx: 25, ry: 18, fill: crownHi, opacity: '0.8' }, g);
+            svgElem('ellipse', { cx: n.x + 18, cy: HORIZON_Y - 58, rx: 22, ry: 16, fill: crownHi, opacity: '0.68' }, g);
+
+            // Underground root flare & golden heart
+            svgElem('circle', { cx: n.x, cy: n.y, r: 21, fill: '#261c11', stroke: '#f0b94d', 'stroke-width': '2.4', filter: 'url(#glow-gold)' }, g);
+            svgElem('circle', { cx: n.x, cy: n.y, r: 12, fill: 'url(#gold-grad)' }, g);
+            const label = svgElem('text', {
+              x: n.x, y: n.y + 4, 'text-anchor': 'middle', fill: '#1f160a',
+              'font-family': 'var(--font-mono)', 'font-size': '10', 'font-weight': '800'
+            }, g);
+            label.textContent = `+${Math.round(n.carbonOut * flow.season.carbonMult)}C`;
+
+            // Mother title above crown
+            const title = svgElem('text', {
+              x: n.x, y: HORIZON_Y - 90, 'text-anchor': 'middle', fill: '#efe6d2',
+              'font-family': 'var(--font-serif)', 'font-size': '11.5', 'font-weight': '700'
+            }, g);
+            title.textContent = n.name;
+          } else if (n.type === 'mineral') {
+            // Crystalline mineral pocket
+            svgElem('circle', { cx: n.x, cy: n.y, r: 20, fill: '#152528', stroke: '#49b6c6', 'stroke-width': '2.2' }, g);
+            svgElem('polygon', {
+              points: `${n.x},${n.y - 14} ${n.x + 12},${n.y - 3} ${n.x + 8},${n.y + 12} ${n.x - 8},${n.y + 12} ${n.x - 12},${n.y - 3}`,
+              fill: 'url(#teal-grad)',
+              stroke: '#163d44',
+              'stroke-width': '1.4'
+            }, g);
+            const txt = svgElem('text', {
+              x: n.x, y: n.y + 4, 'text-anchor': 'middle', fill: '#0b2226',
+              'font-family': 'var(--font-mono)', 'font-size': '9.5', 'font-weight': '800'
+            }, g);
+            txt.textContent = `+${Math.round(n.mineralOut * flow.season.mineralMult)}M`;
+            const cap = svgElem('text', {
+              x: n.x, y: n.y + 32, 'text-anchor': 'middle', fill: '#83e1ef',
+              'font-family': 'var(--font-sans)', 'font-size': '10.5', 'font-weight': '600'
+            }, g);
+            cap.textContent = n.name;
+          } else if (n.type === 'sapling') {
+            const eco = ECOSYSTEMS[state.ecoIndex];
+            const stemGrow = n.mature ? 1.35 : 0.72 + (n.maturity / eco.targetMaturity) * 0.45;
+            const stemTopY = HORIZON_Y - 22 * stemGrow;
+
+            // Stem above soil
+            svgElem('path', {
+              d: `M ${n.x} ${n.y} Q ${n.x - 2} ${(n.y + HORIZON_Y) / 2} ${n.x} ${stemTopY}`,
+              fill: 'none',
+              stroke: n.dead ? '#5b5248' : n.mature ? '#7e623d' : '#658b52',
+              'stroke-width': n.mature ? '4.5' : '3',
+              'stroke-linecap': 'round'
+            }, g);
+
+            // Foliage above soil
+            if (!n.dead) {
+              const leafCol = n.mature
+                ? '#7be08a'
+                : nf.status === 'thriving'
+                  ? '#6bc278'
+                  : nf.status === 'stressed'
+                    ? '#d7a948'
+                    : '#b95a7e';
+              const leafR = n.mature ? 19 : 10 + n.maturity * 1.6;
+              svgElem('ellipse', {
+                cx: n.x - leafR * 0.45, cy: stemTopY + 2, rx: leafR * 0.65, ry: leafR * 0.45,
+                transform: `rotate(-22 ${n.x - leafR * 0.45} ${stemTopY + 2})`,
+                fill: leafCol, stroke: '#1b2717', 'stroke-width': '1.2'
+              }, g);
+              svgElem('ellipse', {
+                cx: n.x + leafR * 0.45, cy: stemTopY, rx: leafR * 0.65, ry: leafR * 0.45,
+                transform: `rotate(22 ${n.x + leafR * 0.45} ${stemTopY})`,
+                fill: leafCol, stroke: '#1b2717', 'stroke-width': '1.2'
+              }, g);
+              if (n.mature) {
+                svgElem('circle', { cx: n.x, cy: stemTopY - 8, r: 12, fill: '#9be0a5', stroke: '#1b2717', 'stroke-width': '1.2' }, g);
+              }
+            } else {
+              svgElem('path', {
+                d: `M ${n.x - 7} ${stemTopY - 4} L ${n.x + 7} ${stemTopY + 8} M ${n.x + 7} ${stemTopY - 4} L ${n.x - 7} ${stemTopY + 8}`,
+                stroke: '#a85a77', 'stroke-width': '2'
+              }, g);
+            }
+
+            // Root collar gauge ring
+            const statusCol = n.dead
+              ? '#665b53'
+              : n.mature
+                ? '#9be0a5'
+                : nf.status === 'thriving'
+                  ? '#6bc278'
+                  : nf.status === 'stressed'
+                    ? '#f0b94d'
+                    : '#f076b6';
+            svgElem('circle', { cx: n.x, cy: n.y, r: 17, fill: '#1c1812', stroke: statusCol, 'stroke-width': '2.4' }, g);
+
+            // Dual Carbon/Mineral mini arcs inside collar
+            const cPct = Math.min(1, nf.carbonIn / Math.max(0.1, nf.carbonNeed));
+            const mPct = Math.min(1, nf.mineralIn / Math.max(0.1, nf.mineralNeed));
+            if (!n.dead && !n.mature) {
+              svgElem('rect', { x: n.x - 9, y: n.y - 5, width: 18, height: 3.5, rx: 1.5, fill: '#0f0d0a' }, g);
+              svgElem('rect', { x: n.x - 9, y: n.y - 5, width: (18 * cPct).toFixed(1), height: 3.5, rx: 1.5, fill: '#f0b94d' }, g);
+              svgElem('rect', { x: n.x - 9, y: n.y + 1.5, width: 18, height: 3.5, rx: 1.5, fill: '#0f0d0a' }, g);
+              svgElem('rect', { x: n.x - 9, y: n.y + 1.5, width: (18 * mPct).toFixed(1), height: 3.5, rx: 1.5, fill: '#49b6c6' }, g);
+            } else {
+              const mark = svgElem('text', {
+                x: n.x, y: n.y + 4, 'text-anchor': 'middle', fill: statusCol,
+                'font-family': 'var(--font-mono)', 'font-size': '11', 'font-weight': '800'
+              }, g);
+              mark.textContent = n.mature ? '✓' : '✕';
+            }
+
+            // Maturity pips beneath collar
+            if (!n.dead) {
+              const tot = eco.targetMaturity;
+              const startX = n.x - ((tot - 1) * 7) / 2;
+              for (let i = 0; i < tot; i++) {
+                svgElem('circle', {
+                  cx: startX + i * 7,
+                  cy: n.y + 24,
+                  r: 2.3,
+                  fill: i < n.maturity || n.mature ? '#9be0a5' : '#2e271d',
+                  stroke: '#14120e',
+                  'stroke-width': '0.8'
+                }, g);
+              }
+            }
+          } else if (n.type === 'relay') {
+            svgElem('circle', {
+              cx: n.x, cy: n.y, r: 13,
+              fill: '#2a2215', stroke: '#f0b94d', 'stroke-width': '2'
+            }, g);
+            svgElem('circle', { cx: n.x, cy: n.y, r: 5.5, fill: '#ffd983' }, g);
+            if (n.blightProgress > 0) {
+              svgElem('circle', { cx: n.x, cy: n.y, r: 16, fill: 'none', stroke: '#f076b6', 'stroke-width': '2', 'stroke-dasharray': '3 3' }, g);
+            }
+          } else if (n.type === 'blight') {
+            // Spiky violet blight cluster
+            const strokeCol = n.contained ? '#6bc278' : '#f076b6';
+            svgElem('circle', {
+              cx: n.x, cy: n.y, r: 18,
+              fill: '#2b1221', stroke: strokeCol, 'stroke-width': '2.2',
+              filter: n.contained ? 'none' : 'url(#glow-blight)'
+            }, g);
+            for (let k = 0; k < 6; k++) {
+              const ang = (k / 6) * Math.PI * 2;
+              svgElem('line', {
+                x1: n.x, y1: n.y,
+                x2: (n.x + Math.cos(ang) * 14).toFixed(1),
+                y2: (n.y + Math.sin(ang) * 14).toFixed(1),
+                stroke: '#c74b8c', 'stroke-width': '2.2', 'stroke-linecap': 'round'
+              }, g);
+            }
+            svgElem('circle', { cx: n.x, cy: n.y, r: 7, fill: 'url(#blight-grad)' }, g);
+            const tag = svgElem('text', {
+              x: n.x, y: n.y + 30, 'text-anchor': 'middle',
+              fill: n.contained ? '#9be0a5' : '#f076b6',
+              'font-family': 'var(--font-mono)', 'font-size': '10', 'font-weight': '700'
+            }, g);
+            tag.textContent = n.contained ? 'Quarantined' : 'Blight';
+          }
+
+          // Invisible generous touch hit area
+          svgElem('circle', { cx: n.x, cy: n.y, r: 24, fill: 'transparent' }, g);
+        }
+      }
+
+      // =========================================================================
+      // ANIMATION LOOP FOR NUTRIENT FLOW PARTICLES
+      // =========================================================================
+      let lastAnimTime = performance.now();
+      function tickAnimation(now) {
+        const dt = Math.min(0.05, (now - lastAnimTime) / 1000);
+        lastAnimTime = now;
+
+        if (!prefersReducedMotion && activeParticles.length > 0) {
+          for (let i = 0; i < activeParticles.length; i++) {
+            const p = activeParticles[i];
+            p.t += p.speed * dt;
+            if (p.t > 1) p.t -= 1;
+            if (p.t < 0) p.t += 1;
+            const u = 1 - p.t;
+            const px = u * u * p.a.x + 2 * u * p.t * p.cx + p.t * p.t * p.b.x;
+            const py = u * u * p.a.y + 2 * u * p.t * p.cy + p.t * p.t * p.b.y;
+            particleEls[i].setAttribute('cx', px.toFixed(1));
+            particleEls[i].setAttribute('cy', py.toFixed(1));
+          }
+        } else if (prefersReducedMotion && activeParticles.length > 0) {
+          for (let i = 0; i < activeParticles.length; i++) {
+            const p = activeParticles[i];
+            const u = 1 - p.t;
+            const px = u * u * p.a.x + 2 * u * p.t * p.cx + p.t * p.t * p.b.x;
+            const py = u * u * p.a.y + 2 * u * p.t * p.cy + p.t * p.t * p.b.y;
+            particleEls[i].setAttribute('cx', px.toFixed(1));
+            particleEls[i].setAttribute('cy', py.toFixed(1));
+          }
+        }
+        requestAnimationFrame(tickAnimation);
+      }
+      requestAnimationFrame(tickAnimation);
+
+      // =========================================================================
+      // UI PANEL & HUD RENDERING
+      // =========================================================================
+      function renderHUD(flow) {
+        const eco = ECOSYSTEMS[state.ecoIndex];
+        document.getElementById('top-ecosystem-pill').textContent = `${eco.numeral}. ${eco.name}`;
+        document.getElementById('eco-progress-badge').textContent = `${state.ecoIndex + 1}/${ECOSYSTEMS.length}`;
+
+        document.getElementById('weather-icon').textContent = flow.season.icon;
+        document.getElementById('weather-season-label').textContent = `Season ${state.seasonTurn} · ${flow.season.name}`;
+        document.getElementById('weather-effect-label').textContent = flow.season.effect;
+
+        document.getElementById('stat-biomass').textContent = `${state.biomass}⚡`;
+        document.getElementById('stat-biomass-income').textContent = `+${flow.projectedIncome}/turn`;
+
+        const allSaplings = state.nodes.filter(n => n.type === 'sapling');
+        const aliveSaplings = allSaplings.filter(s => !s.dead);
+        const maturedCount = aliveSaplings.filter(s => s.mature).length;
+        const survPct = Math.round((aliveSaplings.length / allSaplings.length) * 100);
+        document.getElementById('stat-mature').textContent = `${maturedCount}/${allSaplings.length}`;
+        document.getElementById('stat-survival-pct').textContent = `${survPct}% alive`;
+
+        const mothers = state.nodes.filter(n => n.type === 'mother');
+        const minMotherHp = Math.min(...mothers.map(m => m.vitality));
+        const motherHpEl = document.getElementById('stat-mother-hp');
+        motherHpEl.textContent = `${minMotherHp}%`;
+        motherHpEl.className = minMotherHp <= 45 ? 'c-blight' : minMotherHp < 80 ? 'c-warn' : 'c-sage';
+
+        const activeBlight = state.nodes.filter(n => n.type === 'blight' && !n.contained).length;
+        const blightStatusEl = document.getElementById('stat-blight-status');
+        blightStatusEl.textContent = activeBlight > 0 ? `${activeBlight} active` : 'Contained';
+        blightStatusEl.className = activeBlight > 0 ? 'stat-delta c-blight' : 'stat-delta c-sage';
+
+        document.getElementById('stat-upkeep').textContent = `${flow.totalUpkeep.toFixed(1)} C`;
+        document.getElementById('stat-edges-count').textContent = `${state.edges.length} strands`;
+
+        const rec = bestRecords[state.ecoId];
+        document.getElementById('best-record-label').textContent = rec
+          ? `Best: ${rec.survivalPct}% · ${rec.turns}s`
+          : 'No record yet';
+
+        document.getElementById('advance-preview-text').textContent =
+          `Preview: ${flow.thrivingCount} thriving, ${flow.stressedCount} stressed, ${flow.starvingCount} starving`;
+        document.getElementById('next-weather-text').textContent =
+          `Next: ${flow.nextSeason.icon} ${flow.nextSeason.name}`;
+        document.getElementById('target-maturity-label').textContent = `Target: ${eco.targetMaturity} seasons`;
+
+        // Tool dock active state & hints
+        document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+          const t = btn.dataset.tool;
+          btn.classList.toggle('active', ui.tool === t);
+          btn.classList.toggle('sever-active', ui.tool === 'sever' && t === 'sever');
+        });
+        document.getElementById('tool-undo').disabled = undoStack.length === 0;
+        document.getElementById('btn-advance').disabled = Boolean(state.ended);
+
+        const hints = {
+          connect: ui.selectedNodeId
+            ? 'Click or tap another highlighted node inside the golden ring to grow a hypha.'
+            : 'Click or drag between two nodes to weave a golden hypha.',
+          reinforce: 'Click any strand to reinforce it (Lv.2: 12.5 cap, Lv.3: 20 cap + Blight Armor).',
+          relay: 'Click empty dark humus soil to sprout a Relay knot (6⚡) and curve around granite.',
+          sever: 'Click any strand to prune & sever it (1⚡ near blight, 2⚡ otherwise).'
+        };
+        document.getElementById('dock-hint').textContent = hints[ui.tool] || '';
+
+        // Sound button state
+        const soundBtn = document.getElementById('btn-sound');
+        soundBtn.textContent = audio.muted ? '🔇' : '🔊';
+        soundBtn.setAttribute('aria-pressed', String(!audio.muted));
+
+        // Render Sapling Vitality List
+        const listEl = document.getElementById('sapling-list');
+        listEl.innerHTML = '';
+        for (const sap of allSaplings) {
+          const nf = flow.nodeFlow.get(sap.id);
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'sapling-row' +
+            (ui.selectedNodeId === sap.id ? ' selected' : '') +
+            (sap.mature ? ' mature' : '') +
+            (sap.dead ? ' dead' : '');
+
+          const badgeMap = {
+            thriving: ['Thriving ↑', 'status-thriving'],
+            stressed: ['Stressed ·', 'status-stressed'],
+            starving: ['Starving ↓', 'status-starving'],
+            mature: ['Mature Tree ✓', 'status-mature'],
+            dead: ['Withered', 'status-starving']
+          };
+          const [badgeTxt, badgeCls] = badgeMap[nf.status] || ['Idle', 'status-stressed'];
+
+          const cPct = Math.min(100, (nf.carbonIn / Math.max(0.1, nf.carbonNeed)) * 100);
+          const mPct = Math.min(100, (nf.mineralIn / Math.max(0.1, nf.mineralNeed)) * 100);
+
+          let pipsHtml = '';
+          for (let i = 0; i < eco.targetMaturity; i++) {
+            pipsHtml += `<span class="pip${i < sap.maturity || sap.mature ? ' filled' : ''}"></span>`;
+          }
+
+          row.innerHTML = `
+            <div class="sapling-top">
+              <span class="sapling-name">${sap.name}</span>
+              <span class="status-badge ${badgeCls}">${badgeTxt}</span>
+            </div>
+            <div class="bars-row">
+              <div class="mini-meter">
+                <div class="mini-meter-label"><span>Sugar</span><span>${nf.carbonIn.toFixed(1)}/${nf.carbonNeed.toFixed(1)}</span></div>
+                <div class="meter-track"><div class="meter-fill carbon" style="width:${cPct.toFixed(0)}%"></div></div>
+              </div>
+              <div class="mini-meter">
+                <div class="mini-meter-label"><span>Mineral</span><span>${nf.mineralIn.toFixed(1)}/${nf.mineralNeed.toFixed(1)}</span></div>
+                <div class="meter-track"><div class="meter-fill mineral" style="width:${mPct.toFixed(0)}%"></div></div>
+              </div>
+            </div>
+            <div class="maturity-row">
+              <span>Vitality ${sap.vitality}%</span>
+              <span class="pips" title="Maturity ${sap.maturity}/${eco.targetMaturity}">${pipsHtml}</span>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            audio.ensure();
+            ui.selectedNodeId = sap.id;
+            ui.selectedEdgeId = null;
+            recomputeAndRender();
+          });
+          listEl.appendChild(row);
+        }
+
+        // Render Contextual Bar & Inspector
+        renderSelectionUI(flow);
+      }
+
+      function renderSelectionUI(flow) {
+        const ctxBar = document.getElementById('stage-context-bar');
+        const inspCard = document.getElementById('inspector-card');
+        const inspTitle = document.getElementById('insp-title');
+        const inspBody = document.getElementById('insp-body');
+
+        if (ui.selectedEdgeId) {
+          const edge = state.edges.find(e => e.id === ui.selectedEdgeId);
+          if (edge) {
+            const em = flow.edgeMetrics.get(edge.id);
+            const a = state.nodes.find(n => n.id === edge.a);
+            const b = state.nodes.find(n => n.id === edge.b);
+            const upgCost = edge.level === 1 ? 5 : 8;
+            const touchingBlight = a?.type === 'blight' || b?.type === 'blight';
+            const sevCost = touchingBlight ? 1 : 2;
+
+            ctxBar.hidden = false;
+            document.getElementById('ctx-label').textContent =
+              `${a?.name || ''} — ${b?.name || ''} · Lv.${edge.level} (Cap ${em.capacity})`;
+            const btnReinf = document.getElementById('ctx-reinforce');
+            btnReinf.textContent = edge.level >= 3 ? 'Max Lv.3' : `Reinforce Lv.${edge.level + 1} (${upgCost}⚡)`;
+            btnReinf.disabled = edge.level >= 3 || state.biomass < upgCost || Boolean(state.ended);
+
+            const btnSev = document.getElementById('ctx-sever');
+            btnSev.textContent = `Sever (${sevCost}⚡)`;
+            btnSev.disabled = state.biomass < sevCost || Boolean(state.ended);
+
+            inspCard.hidden = false;
+            inspTitle.textContent = `Hypha Strand · Lv.${edge.level}`;
+            inspBody.innerHTML = `
+              <div class="insp-kv"><span>Carbon / Mineral Flow</span><span>${em.carbonFlow.toFixed(1)} C · ${em.mineralFlow.toFixed(1)} M</span></div>
+              <div class="insp-kv"><span>Channel Capacity</span><span>${em.capacity.toFixed(1)} each</span></div>
+              <div class="insp-kv"><span>Soil Resistance</span><span>${em.resistance.toFixed(2)}${em.hitBoulder ? ' (Granite!)' : ''}</span></div>
+              <div class="insp-kv"><span>Blight Armor</span><span>${edge.level === 3 ? 'Immune' : edge.level === 2 ? 'Half Speed' : 'Exposed'}</span></div>
+            `;
+            return;
+          }
+        }
+
+        ctxBar.hidden = true;
+
+        if (ui.selectedNodeId) {
+          const n = state.nodes.find(node => node.id === ui.selectedNodeId);
+          if (n) {
+            const nf = flow.nodeFlow.get(n.id);
+            inspCard.hidden = false;
+            inspTitle.textContent = n.name;
+            let extra = '';
+            if (n.type === 'mother') {
+              extra = `<div class="insp-kv"><span>Carbon Supply</span><span class="c-gold">+${(n.carbonOut * flow.season.carbonMult).toFixed(1)} C</span></div>
+                       <div class="insp-kv"><span>Vitality</span><span class="c-sage">${n.vitality}%</span></div>`;
+            } else if (n.type === 'mineral') {
+              extra = `<div class="insp-kv"><span>Mineral Supply</span><span class="c-teal">+${(n.mineralOut * flow.season.mineralMult).toFixed(1)} M</span></div>`;
+            } else if (n.type === 'blight') {
+              extra = `<div class="insp-kv"><span>State</span><span class="${n.contained ? 'c-sage' : 'c-blight'}">${n.contained ? 'Quarantined' : 'Spreading / Draining'}</span></div>`;
+            } else if (n.type === 'relay') {
+              extra = `<div class="insp-kv"><span>Role</span><span>Mycorrhizal Junction</span></div>`;
+            } else if (n.type === 'sapling') {
+              extra = `<div class="insp-kv"><span>Flow In</span><span>${nf.carbonIn.toFixed(1)}C · ${nf.mineralIn.toFixed(1)}M</span></div>
+                       <div class="insp-kv"><span>Vitality</span><span>${n.vitality}%</span></div>`;
+            }
+            inspBody.innerHTML = extra + `<div style="font-size:11px;color:var(--parchment-dim);">Click another node in range to link, or Esc to clear.</div>`;
+            return;
+          }
+        }
+
+        inspCard.hidden = true;
+      }
+
+      function recomputeAndRender() {
+        flowPreview = computeNetworkFlow(state);
+        renderBackdrop(flowPreview);
+        renderBoulders();
+        renderWarningsAndPreviews(flowPreview);
+        renderEdges(flowPreview);
+        rebuildParticles(flowPreview);
+        renderNodes(flowPreview);
+        renderHUD(flowPreview);
+      }
+
+      // =========================================================================
+      // POINTER & KEYBOARD INTERACTION ON SVG STAGE
+      // =========================================================================
+      function clientToWorld(clientX, clientY) {
+        const ctm = svgEl.getScreenCTM();
+        if (ctm) {
+          const pt = svgEl.createSVGPoint();
+          pt.x = clientX;
+          pt.y = clientY;
+          const res = pt.matrixTransform(ctm.inverse());
+          return { x: res.x, y: res.y };
+        }
+        const rect = svgEl.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * WORLD_W,
+          y: ((clientY - rect.top) / rect.height) * WORLD_H
+        };
+      }
+
+      function findNodeAt(worldPos, radius = 26) {
+        let best = null;
+        let bestDist = radius;
+        for (const n of state.nodes) {
+          const d = dist(worldPos, n);
+          if (d < bestDist) {
+            bestDist = d;
+            best = n;
+          }
+        }
+        return best;
+      }
+
+      svgEl.addEventListener('pointerdown', (e) => {
+        audio.ensure();
+        if (state.ended) return;
+        const pos = clientToWorld(e.clientX, e.clientY);
+        ui.hoverPos = pos;
+
+        const nodeHitEl = e.target.closest('[data-node-id]');
+        const edgeHitEl = e.target.closest('[data-edge-id]');
+
+        if (ui.tool === 'relay') {
+          if (!nodeHitEl) {
+            tryPlantRelay(pos);
+          }
+          return;
+        }
+
+        if (nodeHitEl) {
+          const nid = nodeHitEl.getAttribute('data-node-id');
+          if (ui.tool === 'connect') {
+            if (ui.selectedNodeId && ui.selectedNodeId !== nid) {
+              // Second click connects cleanly!
+              tryConnectNodes(ui.selectedNodeId, nid);
+              return;
+            }
+            ui.dragSourceId = nid;
+            ui.selectedNodeId = nid;
+            ui.selectedEdgeId = null;
+            ui.isDragging = false;
+            recomputeAndRender();
+          } else {
+            ui.selectedNodeId = nid;
+            ui.selectedEdgeId = null;
+            recomputeAndRender();
+          }
+          return;
+        }
+
+        if (edgeHitEl) {
+          const eid = edgeHitEl.getAttribute('data-edge-id');
+          if (ui.tool === 'reinforce') {
+            tryReinforceEdge(eid);
+          } else if (ui.tool === 'sever') {
+            trySeverEdge(eid);
+          } else {
+            ui.selectedEdgeId = eid;
+            ui.selectedNodeId = null;
+            recomputeAndRender();
+          }
+          return;
+        }
+
+        // Empty humus click clears selection
+        ui.selectedNodeId = null;
+        ui.selectedEdgeId = null;
+        ui.dragSourceId = null;
+        recomputeAndRender();
+      });
+
+      svgEl.addEventListener('pointermove', (e) => {
+        const pos = clientToWorld(e.clientX, e.clientY);
+        ui.hoverPos = pos;
+        const nodeTarget = findNodeAt(pos, 26);
+        ui.hoverNodeId = nodeTarget ? nodeTarget.id : null;
+
+        const edgeHitEl = e.target.closest('[data-edge-id]');
+        ui.hoverEdgeId = edgeHitEl ? edgeHitEl.getAttribute('data-edge-id') : null;
+
+        if (ui.dragSourceId) {
+          const src = state.nodes.find(n => n.id === ui.dragSourceId);
+          if (src && dist(src, pos) > 20) ui.isDragging = true;
+        }
+
+        if (ui.dragSourceId || ui.selectedNodeId || ui.tool === 'relay') {
+          renderWarningsAndPreviews(flowPreview);
+        }
+      });
+
+      svgEl.addEventListener('pointerup', (e) => {
+        if (ui.dragSourceId && ui.isDragging) {
+          const pos = clientToWorld(e.clientX, e.clientY);
+          const target = findNodeAt(pos, 30);
+          if (target && target.id !== ui.dragSourceId) {
+            tryConnectNodes(ui.dragSourceId, target.id);
+          }
+        }
+        ui.dragSourceId = null;
+        ui.isDragging = false;
+      });
+
+      svgEl.addEventListener('pointerleave', () => {
+        ui.hoverPos = null;
+        ui.hoverNodeId = null;
+        ui.hoverEdgeId = null;
+        ui.dragSourceId = null;
+        ui.isDragging = false;
+        if (flowPreview) renderWarningsAndPreviews(flowPreview);
+      });
+
+      // =========================================================================
+      // BUTTONS, MODALS & KEYBOARD SHORTCUTS
+      // =========================================================================
+      function closeAllModals() {
+        document.getElementById('modal-ecosystems').hidden = true;
+        document.getElementById('modal-guide').hidden = true;
+        document.getElementById('modal-result').hidden = true;
+      }
+
+      function openEcosystemsModal() {
+        const grid = document.getElementById('eco-grid');
+        grid.innerHTML = '';
+        ECOSYSTEMS.forEach((eco, idx) => {
+          const rec = bestRecords[eco.id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'eco-item' + (idx === state.ecoIndex ? ' current' : '');
+          btn.innerHTML = `
+            <div>
+              <div class="eco-name">${eco.numeral}. ${eco.name}</div>
+              <div class="eco-desc">${eco.subtitle}</div>
+            </div>
+            <div class="eco-record">${rec ? `★ ${rec.survivalPct}%<br>${rec.turns} seasons` : 'Uncharted'}</div>
+          `;
+          btn.addEventListener('click', () => {
+            audio.ensure();
+            closeAllModals();
+            loadEcosystem(idx);
+          });
+          grid.appendChild(btn);
+        });
+        document.getElementById('modal-ecosystems').hidden = false;
+      }
+
+      function openResultModal() {
+        if (!state.ended) return;
+        const eco = ECOSYSTEMS[state.ecoIndex];
+        const rec = bestRecords[state.ecoId];
+        document.getElementById('result-modal-title').textContent = state.ended.title;
+        document.getElementById('result-message').textContent = state.ended.reason;
+        document.getElementById('res-survival').textContent = `${state.ended.survivalPct}%`;
+        document.getElementById('res-turns').textContent = `${state.seasonTurn - 1}`;
+        document.getElementById('res-best').textContent = rec ? `${rec.survivalPct}% · ${rec.turns}s` : '—';
+        document.getElementById('res-next').hidden = !state.ended.victory || state.ecoIndex >= ECOSYSTEMS.length - 1;
+        document.getElementById('res-undo').hidden = undoStack.length === 0;
+        document.getElementById('modal-result').hidden = false;
+      }
+
+      document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          audio.ensure();
+          ui.tool = btn.dataset.tool;
+          ui.dragSourceId = null;
+          recomputeAndRender();
+        });
+      });
+
+      document.getElementById('tool-undo').addEventListener('click', () => {
+        audio.ensure();
+        undoLastAction();
+      });
+
+      document.getElementById('btn-advance').addEventListener('click', () => {
+        audio.ensure();
+        advanceSeason();
+      });
+
+      document.getElementById('ctx-reinforce').addEventListener('click', () => {
+        audio.ensure();
+        if (ui.selectedEdgeId) tryReinforceEdge(ui.selectedEdgeId);
+      });
+
+      document.getElementById('ctx-sever').addEventListener('click', () => {
+        audio.ensure();
+        if (ui.selectedEdgeId) trySeverEdge(ui.selectedEdgeId);
+      });
+
+      document.getElementById('ctx-clear').addEventListener('click', () => {
+        ui.selectedEdgeId = null;
+        recomputeAndRender();
+      });
+
+      document.getElementById('insp-close').addEventListener('click', () => {
+        ui.selectedEdgeId = null;
+        ui.selectedNodeId = null;
+        recomputeAndRender();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        savePrefs();
+        if (!audio.muted) audio.playWoodPluck(330, 0.18, 0.1);
+        recomputeAndRender();
+      });
+
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        audio.ensure();
+        loadEcosystem(state.ecoIndex);
+      });
+
+      document.getElementById('btn-ecosystems').addEventListener('click', () => {
+        audio.ensure();
+        openEcosystemsModal();
+      });
+
+      document.getElementById('btn-guide').addEventListener('click', () => {
+        audio.ensure();
+        document.getElementById('modal-guide').hidden = false;
+      });
+
+      document.getElementById('close-ecosystems').addEventListener('click', closeAllModals);
+      document.getElementById('close-guide').addEventListener('click', closeAllModals);
+      document.getElementById('guide-done').addEventListener('click', closeAllModals);
+      document.getElementById('close-result').addEventListener('click', closeAllModals);
+
+      document.getElementById('res-undo').addEventListener('click', undoLastAction);
+      document.getElementById('res-restart').addEventListener('click', () => {
+        audio.ensure();
+        closeAllModals();
+        loadEcosystem(state.ecoIndex);
+      });
+      document.getElementById('res-next').addEventListener('click', () => {
+        audio.ensure();
+        closeAllModals();
+        if (state.ecoIndex + 1 < ECOSYSTEMS.length) {
+          loadEcosystem(state.ecoIndex + 1);
+        }
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeAllModals();
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        audio.ensure();
+        if (e.key === 'Escape') {
+          closeAllModals();
+          ui.selectedNodeId = null;
+          ui.selectedEdgeId = null;
+          ui.dragSourceId = null;
+          recomputeAndRender();
+        } else if (e.key === '1') {
+          ui.tool = 'connect';
+          recomputeAndRender();
+        } else if (e.key === '2') {
+          ui.tool = 'reinforce';
+          recomputeAndRender();
+        } else if (e.key === '3') {
+          ui.tool = 'relay';
+          recomputeAndRender();
+        } else if (e.key === '4') {
+          ui.tool = 'sever';
+          recomputeAndRender();
+        } else if (e.key === 'z' || e.key === 'Z') {
+          undoLastAction();
+        } else if (e.key === ' ' && document.getElementById('modal-ecosystems').hidden && document.getElementById('modal-guide').hidden && document.getElementById('modal-result').hidden) {
+          e.preventDefault();
+          advanceSeason();
+        }
+      });
+
+      // Boot straight into alive pre-seeded Ecosystem I
+      loadEcosystem(0);
+    })();
+  </script>
+</body>
+</html>

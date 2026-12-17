@@ -1,0 +1,4247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sear &amp; Rest — Culinary Physics &amp; Thermal PDE Simulator</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23191817' stroke='%23e2b44f' stroke-width='1.5'/%3E%3Crect x='5' y='10' width='22' height='12' rx='3' fill='%23d64b5a' stroke='%23e05a2b' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-iron: #191817;
+      --bg-skillet: #232120;
+      --bg-raised: #2b2826;
+      --bg-inset: #131211;
+      --ink-bone: #f3ece1;
+      --ink-parchment: #d6cbb9;
+      --ink-ash: #a39889;
+      --ink-dim: #766d61;
+      --ember: #e05a2b;
+      --ember-soft: rgba(224, 90, 43, 0.16);
+      --rose: #d64b5a;
+      --rose-soft: rgba(214, 75, 90, 0.18);
+      --brass: #e2b44f;
+      --brass-soft: rgba(226, 180, 79, 0.15);
+      --sage: #6fa985;
+      --border: rgba(243, 236, 225, 0.11);
+      --border-strong: rgba(243, 236, 225, 0.22);
+      --border-brass: rgba(226, 180, 79, 0.34);
+      --font-sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(243, 236, 225, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-iron);
+      color: var(--ink-bone);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 80% 42% at 50% -8%, rgba(224, 90, 43, 0.09), transparent 70%),
+        radial-gradient(ellipse 55% 30% at 85% 15%, rgba(226, 180, 79, 0.045), transparent 65%);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Compact Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      min-height: 44px;
+      padding: 6px 16px;
+      background: rgba(25, 24, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .nav-link {
+      color: var(--ink-ash);
+      transition: color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .nav-link:hover {
+      color: var(--ink-bone);
+    }
+
+    .nav-sep {
+      color: var(--ink-dim);
+      user-select: none;
+    }
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      color: var(--ink-bone);
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ember);
+      box-shadow: 0 0 8px rgba(224, 90, 43, 0.7);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-skillet);
+      color: var(--ink-parchment);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--brass);
+      color: var(--ink-bone);
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background: var(--ember-soft);
+      border-color: var(--ember);
+      color: var(--ink-bone);
+    }
+
+    .pill-btn.brass-active[aria-pressed="true"] {
+      background: var(--brass-soft);
+      border-color: var(--brass);
+      color: var(--brass);
+    }
+
+    .segmented {
+      display: inline-flex;
+      height: 28px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-ash);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 0 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--brass);
+      color: #191817;
+    }
+
+    /* Main Shell */
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Hero Banner / Scenario Bar */
+    .scenario-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      background: var(--bg-skillet);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .scenario-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .cut-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink-bone);
+    }
+
+    .cut-badge svg {
+      width: 20px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .spec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-parchment);
+    }
+
+    .spec-chip strong {
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .quick-scenarios {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-ash);
+      margin-right: 2px;
+    }
+
+    .mini-chip {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-raised);
+      color: var(--ink-parchment);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .mini-chip:hover {
+      border-color: var(--brass);
+      color: var(--ink-bone);
+    }
+
+    .mini-chip.active {
+      border-color: var(--brass);
+      background: var(--brass-soft);
+      color: var(--brass);
+    }
+
+    /* Simulation Stage */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stage-grid.single-mode {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sim-card {
+      background: var(--bg-skillet);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .sim-card.primary-card {
+      border-color: rgba(226, 180, 79, 0.28);
+    }
+
+    .sim-head {
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(43, 40, 38, 0.65), rgba(35, 33, 32, 0.35));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sim-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .role-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--brass-soft);
+      color: var(--brass);
+      border: 1px solid var(--border-brass);
+    }
+
+    .role-tag.compare-tag {
+      background: var(--ember-soft);
+      color: #f0865d;
+      border-color: rgba(224, 90, 43, 0.35);
+    }
+
+    .method-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--ink-bone);
+    }
+
+    .phase-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      color: var(--ink-parchment);
+      white-space: nowrap;
+    }
+
+    .phase-pill.is-sear {
+      border-color: rgba(224, 90, 43, 0.55);
+      color: #ff9c75;
+      background: rgba(224, 90, 43, 0.14);
+    }
+
+    .phase-pill.is-peak {
+      border-color: rgba(214, 75, 90, 0.55);
+      color: #ff909b;
+      background: rgba(214, 75, 90, 0.14);
+    }
+
+    .led-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .led-readout {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      line-height: 1.15;
+    }
+
+    .led-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-ash);
+    }
+
+    .led-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--brass);
+    }
+
+    .led-val.rose {
+      color: #f06d7a;
+    }
+
+    .led-val.ember {
+      color: #f07e52;
+    }
+
+    /* Canvas Wrapper */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      height: 286px;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage-grid.single-mode .canvas-stage {
+      height: 332px;
+    }
+
+    .canvas-stage canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+
+    .probe-hud {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(19, 18, 17, 0.86);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-parchment);
+      pointer-events: none;
+      max-width: calc(100% - 20px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .probe-hud strong {
+      color: var(--brass);
+    }
+
+    /* Metrics Grid inside Sim Card */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--border);
+    }
+
+    .metric-cell {
+      background: var(--bg-skillet);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .metric-name {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-ash);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink-bone);
+      white-space: nowrap;
+    }
+
+    .metric-value.rose {
+      color: #f37683;
+    }
+
+    .metric-value.amber {
+      color: var(--brass);
+    }
+
+    .metric-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(243, 236, 225, 0.08);
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--rose), var(--brass));
+      transition: width 0.2s ease;
+    }
+
+    .metric-bar-fill.crust {
+      background: linear-gradient(90deg, #b86328, var(--ember));
+    }
+
+    /* Delta Compare Bar */
+    .delta-bar {
+      padding: 8px 12px;
+      background: linear-gradient(90deg, rgba(214, 75, 90, 0.12), rgba(226, 180, 79, 0.08), rgba(224, 90, 43, 0.1));
+      border: 1px solid var(--border-brass);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+    }
+
+    .delta-bar[hidden] {
+      display: none;
+    }
+
+    .delta-headline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-bone);
+      flex-wrap: wrap;
+    }
+
+    .delta-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(25, 24, 23, 0.72);
+      border: 1px solid var(--border-strong);
+      color: var(--brass);
+    }
+
+    .delta-pill.good {
+      color: #f37683;
+      border-color: rgba(214, 75, 90, 0.4);
+    }
+
+    /* Transport & Scrubber Bar */
+    .transport-bar {
+      padding: 10px 12px;
+      background: var(--bg-skillet);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .transport-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transport-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 6px;
+      border: 1px solid var(--ember);
+      background: var(--ember);
+      color: #191817;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: filter 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-ghost {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-raised);
+      color: var(--ink-parchment);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--brass);
+      color: var(--ink-bone);
+    }
+
+    .btn-ghost[aria-pressed="true"] {
+      border-color: var(--brass);
+      background: var(--brass-soft);
+      color: var(--brass);
+    }
+
+    .scrubber-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrubber-row input[type="range"] {
+      flex: 1;
+      margin: 0;
+    }
+
+    .scrubber-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--brass);
+      min-width: 112px;
+      text-align: right;
+    }
+
+    .stage-ticks {
+      position: relative;
+      height: 18px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-ash);
+    }
+
+    .stage-tick {
+      position: absolute;
+      transform: translateX(-50%);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      color: var(--ink-ash);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .stage-tick:hover {
+      color: var(--brass);
+    }
+
+    .stage-tick::before {
+      content: "";
+      width: 2px;
+      height: 5px;
+      background: var(--brass);
+      margin-bottom: 1px;
+      border-radius: 1px;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #36322f;
+      border: 1px solid rgba(243, 236, 225, 0.1);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 2px solid #191817;
+      box-shadow: 0 0 0 1px rgba(226, 180, 79, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 2px solid #191817;
+      box-shadow: 0 0 0 1px rgba(226, 180, 79, 0.5);
+      cursor: pointer;
+    }
+
+    /* Lower Workbench */
+    .workbench-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-skillet);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: rgba(43, 40, 38, 0.45);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ink-parchment);
+    }
+
+    .panel-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Cut Picker Grid */
+    .cuts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .cut-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-raised);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      min-width: 0;
+    }
+
+    .cut-btn:hover {
+      border-color: var(--border-brass);
+    }
+
+    .cut-btn[aria-pressed="true"] {
+      border-color: var(--brass);
+      background: var(--brass-soft);
+    }
+
+    .cut-btn svg {
+      width: 24px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .cut-btn-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .cut-btn-name {
+      font-size: 12px;
+      font-weight: 620;
+      color: var(--ink-bone);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cut-btn-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-ash);
+    }
+
+    /* Controls Form Rows */
+    .controls-two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-parchment);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--brass);
+      font-weight: 600;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .choice-btn {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg-inset);
+      color: var(--ink-ash);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .choice-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink-bone);
+    }
+
+    .choice-btn[aria-pressed="true"] {
+      border-color: var(--ember);
+      background: var(--ember-soft);
+      color: var(--ink-bone);
+      font-weight: 600;
+    }
+
+    .choice-btn.brass[aria-pressed="true"] {
+      border-color: var(--brass);
+      background: var(--brass-soft);
+      color: var(--brass);
+    }
+
+    select.select-input {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--ink-bone);
+      font-size: 12.5px;
+      width: 100%;
+    }
+
+    .toggle-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--ink-parchment);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-inline input {
+      accent-color: var(--brass);
+      width: 15px;
+      height: 15px;
+      margin: 0;
+    }
+
+    /* Right Console Tabs */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-ash);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink-bone);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--brass-soft);
+      border-color: var(--border-brass);
+      color: var(--brass);
+    }
+
+    .tab-pane[hidden] {
+      display: none;
+    }
+
+    /* Kitchen Timer */
+    .timer-display {
+      padding: 12px;
+      border-radius: 8px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .timer-display.alert-flash {
+      border-color: var(--ember);
+      box-shadow: 0 0 0 2px rgba(224, 90, 43, 0.3);
+    }
+
+    .timer-clock {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--brass);
+      line-height: 1;
+      letter-spacing: 0.03em;
+    }
+
+    .timer-step-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink-bone);
+    }
+
+    .timer-step-sub {
+      font-size: 11.5px;
+      color: var(--ink-ash);
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 228px;
+      overflow-y: auto;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-raised);
+      font-size: 12px;
+    }
+
+    .step-item.active {
+      border-color: var(--ember);
+      background: rgba(224, 90, 43, 0.13);
+    }
+
+    .step-item.done {
+      opacity: 0.55;
+    }
+
+    .step-name {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .step-idx {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-idx {
+      background: var(--ember);
+      border-color: var(--ember);
+      color: #191817;
+      font-weight: 700;
+    }
+
+    .step-dur {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--brass);
+      flex-shrink: 0;
+    }
+
+    /* Presets & Cook Card */
+    .preset-save-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .text-input {
+      flex: 1;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--ink-bone);
+      font-size: 12.5px;
+      min-width: 0;
+    }
+
+    .preset-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+    }
+
+    .preset-load {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .preset-load strong {
+      display: block;
+      font-size: 12px;
+      color: var(--ink-bone);
+    }
+
+    .preset-load span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-ash);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cook-card-pre {
+      margin: 0;
+      padding: 10px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--ink-parchment);
+      white-space: pre-wrap;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .status-toast {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--sage);
+      min-height: 17px;
+    }
+
+    /* Physics Spec Tab */
+    .physics-kv {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .kv-box {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+    }
+
+    .kv-k {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-ash);
+    }
+
+    .kv-v {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--brass);
+      margin-top: 2px;
+    }
+
+    .physics-note {
+      margin: 0;
+      font-size: 12px;
+      color: var(--ink-parchment);
+      line-height: 1.5;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 10px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-ash);
+      background: rgba(19, 18, 17, 0.55);
+    }
+
+    .site-footer a {
+      color: var(--ink-parchment);
+      text-decoration: underline;
+      text-decoration-color: rgba(243, 236, 225, 0.3);
+      text-underline-offset: 2px;
+    }
+
+    .site-footer a:hover {
+      color: var(--brass);
+    }
+
+    /* Print Cook Card */
+    .print-sheet {
+      display: none;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #111111;
+      }
+      .topbar, .workspace, .site-footer {
+        display: none !important;
+      }
+      .print-sheet {
+        display: block;
+        padding: 24px;
+        font-family: var(--font-mono);
+        white-space: pre-wrap;
+        font-size: 12pt;
+        line-height: 1.5;
+      }
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1020px) {
+      .stage-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .workbench-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 6px 10px;
+      }
+      .workspace {
+        padding: 10px 10px 16px;
+        gap: 10px;
+      }
+      .cuts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls-two-col {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .canvas-stage, .stage-grid.single-mode .canvas-stage {
+        height: 256px;
+      }
+      .scrubber-time {
+        min-width: auto;
+      }
+      .led-row {
+        gap: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="nav-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <a class="nav-link" href="../">Showcase</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <span class="brand-title"><span class="brand-dot" aria-hidden="true"></span>Sear &amp; Rest</span>
+    </div>
+    <div class="topbar-right">
+      <button type="button" class="pill-btn brass-active" id="btnCompare" aria-pressed="true" title="Toggle Side-by-Side Method Comparison">
+        Side-by-Side Compare
+      </button>
+      <div class="segmented" role="group" aria-label="Temperature Unit">
+        <button type="button" id="btnUnitC" aria-pressed="true">°C</button>
+        <button type="button" id="btnUnitF" aria-pressed="false">°F</button>
+      </div>
+      <button type="button" class="pill-btn" id="btnSound" aria-pressed="false" aria-label="Toggle kitchen timer sound alerts">
+        Sound: Off
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Scenario & Quick Preset Bar -->
+    <section class="scenario-bar" aria-label="Current cut summary and quick scenarios">
+      <div class="scenario-summary">
+        <div class="cut-badge" id="heroCutBadge"></div>
+        <span class="spec-chip" id="specThickness">38 mm (1.50")</span>
+        <span class="spec-chip" id="specTarget">Target <strong>55.0°C</strong></span>
+        <span class="spec-chip" id="specInit">Start 4.0°C</span>
+      </div>
+      <div class="quick-scenarios" role="group" aria-label="Quick culinary scenarios">
+        <span class="quick-label">Quick Bench:</span>
+        <button type="button" class="mini-chip active" data-scenario="ribeye-duel">38mm Ribeye Duel</button>
+        <button type="button" class="mini-chip" data-scenario="salmon-silky">28mm Wild Salmon</button>
+        <button type="button" class="mini-chip" data-scenario="roast-prime">75mm Standing Roast</button>
+        <button type="button" class="mini-chip" data-scenario="duck-crispy">26mm Duck Magret</button>
+      </div>
+    </section>
+
+    <!-- Thermal Cross-Section Simulation Stage -->
+    <section class="stage-grid" id="stageGrid" aria-label="Thermal Cross-Section Simulators">
+      <!-- Primary Card -->
+      <article class="sim-card primary-card" id="cardA">
+        <div class="sim-head">
+          <div class="sim-title-wrap">
+            <span class="role-tag">Primary</span>
+            <span class="method-title" id="titleA">Reverse Sear</span>
+            <span class="phase-pill" id="phaseA">Resting · Peak</span>
+          </div>
+          <div class="led-row">
+            <div class="led-readout">
+              <span class="led-label">Core</span>
+              <span class="led-val rose" id="coreLedA">55.0°C</span>
+            </div>
+            <div class="led-readout">
+              <span class="led-label">Surface</span>
+              <span class="led-val ember" id="surfLedA">94.2°C</span>
+            </div>
+            <div class="led-readout">
+              <span class="led-label">Crust</span>
+              <span class="led-val" id="crustLedA">91%</span>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="canvasA" aria-label="Primary cut thermal cross-section and depth temperature curve"></canvas>
+          <div class="probe-hud" id="probeA">Hover or drag across cross-section to probe depth</div>
+        </div>
+        <div class="metrics-grid" id="metricsA">
+          <div class="metric-cell">
+            <span class="metric-name">Edge-to-Edge Rose</span>
+            <span class="metric-value rose" id="mRoseA">92%</span>
+            <div class="metric-bar"><div class="metric-bar-fill" id="barRoseA" style="width:92%"></div></div>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Gray Overcooked</span>
+            <span class="metric-value" id="mGrayA">1.4 mm</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Crust Maillard</span>
+            <span class="metric-value amber" id="mCrustA">91%</span>
+            <div class="metric-bar"><div class="metric-bar-fill crust" id="barCrustA" style="width:91%"></div></div>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Moisture Loss</span>
+            <span class="metric-value" id="mLossA">12.4%</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Pull → Peak</span>
+            <span class="metric-value amber" id="mPeakA">53.4° → 55.0°</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Cook + Rest</span>
+            <span class="metric-value" id="mTimeA">36m 20s</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Comparison Card -->
+      <article class="sim-card" id="cardB">
+        <div class="sim-head">
+          <div class="sim-title-wrap">
+            <span class="role-tag compare-tag">Compare</span>
+            <span class="method-title" id="titleB">Classic Pan-Sear</span>
+            <span class="phase-pill" id="phaseB">Resting · Peak</span>
+          </div>
+          <div class="led-row">
+            <div class="led-readout">
+              <span class="led-label">Core</span>
+              <span class="led-val rose" id="coreLedB">55.0°C</span>
+            </div>
+            <div class="led-readout">
+              <span class="led-label">Surface</span>
+              <span class="led-val ember" id="surfLedB">101.4°C</span>
+            </div>
+            <div class="led-readout">
+              <span class="led-label">Crust</span>
+              <span class="led-val" id="crustLedB">86%</span>
+            </div>
+          </div>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="canvasB" aria-label="Comparison cut thermal cross-section and depth temperature curve"></canvas>
+          <div class="probe-hud" id="probeB">Hover or drag across cross-section to probe depth</div>
+        </div>
+        <div class="metrics-grid" id="metricsB">
+          <div class="metric-cell">
+            <span class="metric-name">Edge-to-Edge Rose</span>
+            <span class="metric-value rose" id="mRoseB">64%</span>
+            <div class="metric-bar"><div class="metric-bar-fill" id="barRoseB" style="width:64%"></div></div>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Gray Overcooked</span>
+            <span class="metric-value" id="mGrayB">11.8 mm</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Crust Maillard</span>
+            <span class="metric-value amber" id="mCrustB">86%</span>
+            <div class="metric-bar"><div class="metric-bar-fill crust" id="barCrustB" style="width:86%"></div></div>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Moisture Loss</span>
+            <span class="metric-value" id="mLossB">19.6%</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Pull → Peak</span>
+            <span class="metric-value amber" id="mPeakB">49.0° → 55.0°</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-name">Cook + Rest</span>
+            <span class="metric-value" id="mTimeB">14m 10s</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Comparison Delta Strip -->
+    <section class="delta-bar" id="deltaBar" aria-live="polite">
+      <div class="delta-headline" id="deltaText"></div>
+      <div class="quick-scenarios" id="deltaPills"></div>
+    </section>
+
+    <!-- Playback & Thermal Time Scrubber -->
+    <section class="transport-bar" aria-label="Simulation timeline scrubber">
+      <div class="transport-top">
+        <div class="transport-controls">
+          <button type="button" class="btn-primary" id="btnPlayPause" aria-pressed="false">▶ Play Heat Wave</button>
+          <button type="button" class="btn-ghost" id="btnPeakJump" title="Jump to Post-Rest Peak Perfection">Peak Perfection</button>
+          <button type="button" class="btn-ghost" id="btnPullJump" title="Jump to Pull / Off-Heat Moment">At Pull</button>
+          <button type="button" class="btn-ghost" id="btnStartJump" title="Rewind to Start">Rewind</button>
+        </div>
+        <div class="transport-controls">
+          <div class="segmented" role="group" aria-label="Simulation playback speed">
+            <button type="button" class="speed-btn" data-speed="1" aria-pressed="false">1x</button>
+            <button type="button" class="speed-btn" data-speed="10" aria-pressed="false">10x</button>
+            <button type="button" class="speed-btn" data-speed="60" aria-pressed="true">60x</button>
+          </div>
+          <button type="button" class="btn-ghost" id="btnTimeSync" aria-pressed="false" title="Toggle between aligned stage progress and real elapsed clock time">
+            Scale: Aligned
+          </button>
+        </div>
+      </div>
+      <div class="scrubber-wrap">
+        <div class="scrubber-row">
+          <input type="range" id="timeScrubber" min="0" max="1000" value="960" aria-label="Thermal simulation timeline scrubber">
+          <span class="scrubber-time mono" id="scrubberClock">Peak · 36m 20s</span>
+        </div>
+        <div class="stage-ticks" id="stageTicks" aria-label="Jump to cooking phase markers"></div>
+      </div>
+    </section>
+
+    <!-- Lower Workbench: Controls + Kitchen Console -->
+    <section class="workbench-grid">
+      <!-- Left: Cut, Method & Physics Parameters -->
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Cut &amp; Heat Bench</span>
+          <label class="toggle-inline">
+            <input type="checkbox" id="chkAutoPull" checked>
+            Auto-tune Pull for exact Carry-Over
+          </label>
+        </div>
+        <div class="panel-body">
+          <!-- 6 Cuts -->
+          <div class="control-group">
+            <div class="control-label-row">
+              <span>Protein Cut (Cut-Specific Diffusivity α &amp; Protein Matrix)</span>
+              <span class="control-val" id="cutAlphaDisplay">α = 1.26e-7 m²/s</span>
+            </div>
+            <div class="cuts-grid" id="cutsGrid" role="group" aria-label="Select protein cut"></div>
+          </div>
+
+          <!-- Thickness & Target -->
+          <div class="controls-two-col">
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="sliderThickness">Thickness (80 thermal slices)</label>
+                <span class="control-val" id="valThickness">38 mm (1.50")</span>
+              </div>
+              <input type="range" id="sliderThickness" min="10" max="85" step="1" value="38">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="sliderTarget">Target Peak Core Temp</label>
+                <span class="control-val" id="valTarget">55.0°C (Med-Rare)</span>
+              </div>
+              <input type="range" id="sliderTarget" min="44" max="76" step="0.5" value="55">
+              <div class="chip-row" id="donenessPresets"></div>
+            </div>
+          </div>
+
+          <!-- Primary & Compare Methods -->
+          <div class="controls-two-col">
+            <div class="control-group">
+              <label class="control-label-row" for="selectMethodA"><span>Primary Method (Kitchen Timer &amp; Card)</span></label>
+              <select class="select-input" id="selectMethodA">
+                <option value="reverse" selected>Reverse Sear (Gentle Oven → Iron Finish)</option>
+                <option value="pan">Classic High-Heat Pan Sear (Cast-Iron)</option>
+                <option value="sousvide">Sous-Vide Bath + Screaming Iron/Torch</option>
+              </select>
+            </div>
+            <div class="control-group" id="compareMethodGroup">
+              <label class="control-label-row" for="selectMethodB"><span>Compare Against</span></label>
+              <select class="select-input" id="selectMethodB">
+                <option value="pan" selected>Classic High-Heat Pan Sear (Cast-Iron)</option>
+                <option value="reverse">Reverse Sear (Gentle Oven → Iron Finish)</option>
+                <option value="sousvide">Sous-Vide Bath + Screaming Iron/Torch</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Technique Sliders -->
+          <div class="controls-two-col">
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="sliderPanTemp">Cast-Iron Skillet Surface</label>
+                <span class="control-val" id="valPanTemp">250°C</span>
+              </div>
+              <input type="range" id="sliderPanTemp" min="180" max="285" step="5" value="250">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <label for="sliderOvenTemp">Oven Convection Temp (Reverse Sear)</label>
+                <span class="control-val" id="valOvenTemp">115°C</span>
+              </div>
+              <input type="range" id="sliderOvenTemp" min="95" max="150" step="5" value="115">
+            </div>
+          </div>
+
+          <div class="controls-two-col">
+            <div class="control-group">
+              <div class="control-label-row"><span>Pan Flip Cadence</span></div>
+              <div class="chip-row" id="flipGroup" role="group" aria-label="Flip cadence">
+                <button type="button" class="choice-btn" data-flip="15" aria-pressed="false">15s Fast</button>
+                <button type="button" class="choice-btn" data-flip="45" aria-pressed="true">45s Even</button>
+                <button type="button" class="choice-btn" data-flip="90" aria-pressed="false">90s Crust</button>
+                <button type="button" class="choice-btn" data-flip="single" aria-pressed="false">Single Flip</button>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row"><span>Initial Meat Temp</span></div>
+              <div class="chip-row" id="initTempGroup" role="group" aria-label="Initial meat temperature">
+                <button type="button" class="choice-btn brass" data-init="4" aria-pressed="true">4°C Fridge</button>
+                <button type="button" class="choice-btn brass" data-init="18" aria-pressed="false">18°C Tempered</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="control-group" id="manualPullGroup" hidden>
+            <div class="control-label-row">
+              <label for="sliderManualPull">Manual Pull Core Temp (Carry-Over Experiment)</label>
+              <span class="control-val" id="valManualPull">49.0°C</span>
+            </div>
+            <input type="range" id="sliderManualPull" min="35" max="74" step="0.5" value="49">
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live Kitchen Timer, Presets/Export & PDE Spec -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="tab-bar" role="tablist" aria-label="Kitchen console tabs">
+            <button type="button" class="tab-btn" role="tab" id="tabBtnTimer" aria-selected="true" aria-controls="tabPaneTimer">Kitchen Timer</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnPresets" aria-selected="false" aria-controls="tabPanePresets">Presets &amp; Cook Card</button>
+            <button type="button" class="tab-btn" role="tab" id="tabBtnPhysics" aria-selected="false" aria-controls="tabPanePhysics">Fourier PDE</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <!-- Tab 1: Live Cook & Flip Kitchen Timer -->
+          <div class="tab-pane" id="tabPaneTimer" role="tabpanel" aria-labelledby="tabBtnTimer">
+            <div class="timer-display" id="timerDisplayBox">
+              <div>
+                <div class="timer-step-title" id="timerActiveLabel">Ready · Reverse Sear</div>
+                <div class="timer-step-sub" id="timerActiveCue">Synced to Primary Method phases &amp; flip alarms</div>
+              </div>
+              <div class="timer-clock" id="timerCountdown">00:00</div>
+            </div>
+            <div class="transport-controls">
+              <button type="button" class="btn-primary" id="btnTimerStart">Start Timer</button>
+              <button type="button" class="btn-ghost" id="btnTimerSkip">Next Step</button>
+              <button type="button" class="btn-ghost" id="btnTimerReset">Reset</button>
+              <button type="button" class="btn-ghost" id="btnTimerDemo" aria-pressed="false" title="Run timer 10x faster to preview chimes and flip cues">10x Test</button>
+              <button type="button" class="btn-ghost" id="btnTestChime" title="Ring brass kitchen chime">Test Chime</button>
+            </div>
+            <ol class="step-list" id="timerStepList" aria-label="Method cooking and flip step queue"></ol>
+          </div>
+
+          <!-- Tab 2: Presets, Cook Card & Share -->
+          <div class="tab-pane" id="tabPanePresets" role="tabpanel" aria-labelledby="tabBtnPresets" hidden>
+            <div class="control-group">
+              <div class="control-label-row"><span>Save Custom Cut Preset</span></div>
+              <div class="preset-save-row">
+                <input type="text" class="text-input" id="inputPresetName" placeholder="e.g. Friday Ribeye 40mm" maxlength="42" aria-label="Custom preset name">
+                <button type="button" class="btn-primary" id="btnSavePreset">Save</button>
+              </div>
+              <div class="preset-list" id="presetList" aria-label="Saved cut presets"></div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label-row">
+                <span>Printable / Shareable Cook Card</span>
+                <div class="chip-row">
+                  <button type="button" class="mini-chip" id="btnCopyHash">Copy Share Link</button>
+                  <button type="button" class="mini-chip" id="btnCopyCard">Copy Card</button>
+                  <button type="button" class="mini-chip" id="btnDownloadCard">.TXT</button>
+                  <button type="button" class="mini-chip" id="btnPrintCard">Print</button>
+                </div>
+              </div>
+              <pre class="cook-card-pre" id="cookCardPre"></pre>
+              <div class="status-toast" id="presetToast" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Fourier PDE Physics Inspector -->
+          <div class="tab-pane" id="tabPanePhysics" role="tabpanel" aria-labelledby="tabBtnPhysics" hidden>
+            <div class="physics-kv" id="physicsKvGrid"></div>
+            <p class="physics-note">
+              <strong>1D Implicit Fourier Solver:</strong> Discretizes protein depth into 80 slices (Δx = L / 80) solved via unconditionally stable Backward-Euler tridiagonal elimination (∂T/∂t = α·∂²T/∂x²). Surface Robin boundaries swap live between cast-iron skillet conduction across a 0.15 mm Maillard pellicle (h ≈ 340–420 W/m²K), dry oven convection with wet-bulb surface drying (h ≈ 16.5 W/m²K), water-bath sous-vide (h ≈ 1220 W/m²K), and resting air (h ≈ 14 W/m²K).
+            </p>
+            <p class="physics-note">
+              <strong>Boiling Clamp &amp; Maillard Kinetics:</strong> Free surface moisture pins crust temperature near 100°C (212°F) until latent evaporation depletes the surface water barrier. Dry oven prep dehydrates this layer early, letting Reverse Sear surge past 140°C into caramelization within seconds — producing razor-thin crust and wall-to-wall rose, whereas irreversible peak slice temperature T<sub>peak</sub>(x) governs protein denaturation and moisture purge.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+  </footer>
+
+  <pre class="print-sheet" id="printSheet" aria-hidden="true"></pre>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CUT LIBRARY & CULINARY PHYSICS CALIBRATION
+      // =========================================================================
+      const SLICE_COUNT = 80;
+      const STORAGE_PREFIX = 'orchestrator-neon:sear-lab:';
+
+      const CUTS = {
+        ribeye: {
+          id: 'ribeye',
+          name: 'Ribeye Steak',
+          shortName: 'Ribeye',
+          species: 'red',
+          defaultMm: 38,
+          minMm: 15,
+          maxMm: 75,
+          defaultTarget: 55.0,
+          targetMin: 48,
+          targetMax: 68,
+          rho: 1045,
+          cp: 3420,
+          k: 0.56, // effective alpha ~ 1.57e-7 m^2/s
+          overcookThresh: 63.0,
+          rawThresh: 48.0,
+          marbling: 0.85,
+          skinBottom: false,
+          presets: [
+            { label: 'Rare', c: 50.0 },
+            { label: 'Med-Rare', c: 55.0 },
+            { label: 'Medium', c: 60.0 },
+            { label: 'Med-Well', c: 65.5 }
+          ]
+        },
+        salmon: {
+          id: 'salmon',
+          name: 'Wild Salmon Fillet',
+          shortName: 'Wild Salmon',
+          species: 'fish',
+          defaultMm: 28,
+          minMm: 12,
+          maxMm: 50,
+          defaultTarget: 50.0,
+          targetMin: 44,
+          targetMax: 62,
+          rho: 1050,
+          cp: 3580,
+          k: 0.59, // effective alpha ~ 1.57e-7 m^2/s
+          overcookThresh: 58.0,
+          rawThresh: 43.5,
+          marbling: 0.35,
+          skinBottom: true,
+          presets: [
+            { label: 'Mi-Cuit', c: 46.0 },
+            { label: 'Silky', c: 50.0 },
+            { label: 'Flaky', c: 55.0 },
+            { label: 'Firm', c: 60.0 }
+          ]
+        },
+        pork: {
+          id: 'pork',
+          name: 'Thick Pork Chop',
+          shortName: 'Pork Chop',
+          species: 'pork',
+          defaultMm: 36,
+          minMm: 15,
+          maxMm: 65,
+          defaultTarget: 62.0,
+          targetMin: 56,
+          targetMax: 73,
+          rho: 1065,
+          cp: 3480,
+          k: 0.57, // effective alpha ~ 1.54e-7 m^2/s
+          overcookThresh: 69.0,
+          rawThresh: 55.0,
+          marbling: 0.42,
+          skinBottom: false,
+          presets: [
+            { label: 'Rosy', c: 59.5 },
+            { label: 'Juicy', c: 62.0 },
+            { label: 'Medium', c: 65.5 },
+            { label: 'Classic', c: 71.0 }
+          ]
+        },
+        chicken: {
+          id: 'chicken',
+          name: 'Chicken Breast',
+          shortName: 'Chicken',
+          species: 'poultry',
+          defaultMm: 30,
+          minMm: 12,
+          maxMm: 55,
+          defaultTarget: 68.0,
+          targetMin: 63,
+          targetMax: 76,
+          rho: 1075,
+          cp: 3540,
+          k: 0.60, // effective alpha ~ 1.58e-7 m^2/s
+          overcookThresh: 74.0,
+          rawThresh: 60.0,
+          marbling: 0.14,
+          skinBottom: false,
+          presets: [
+            { label: 'Tender', c: 65.0 },
+            { label: 'Juicy', c: 68.0 },
+            { label: 'Firm', c: 71.5 },
+            { label: 'Trad.', c: 74.0 }
+          ]
+        },
+        duck: {
+          id: 'duck',
+          name: 'Duck Breast',
+          shortName: 'Duck Magret',
+          species: 'red',
+          defaultMm: 26,
+          minMm: 14,
+          maxMm: 48,
+          defaultTarget: 54.0,
+          targetMin: 49,
+          targetMax: 65,
+          rho: 1035,
+          cp: 3350,
+          k: 0.52, // effective alpha ~ 1.50e-7 m^2/s (fat cap slows early conduction)
+          overcookThresh: 62.0,
+          rawThresh: 48.0,
+          marbling: 0.60,
+          skinBottom: true,
+          presets: [
+            { label: 'Rare', c: 50.5 },
+            { label: 'Magret', c: 54.0 },
+            { label: 'Medium', c: 59.0 }
+          ]
+        },
+        roast: {
+          id: 'roast',
+          name: 'Prime Standing Roast',
+          shortName: 'Prime Roast',
+          species: 'red',
+          defaultMm: 75,
+          minMm: 45,
+          maxMm: 85,
+          defaultTarget: 54.0,
+          targetMin: 48,
+          targetMax: 66,
+          rho: 1050,
+          cp: 3400,
+          k: 0.55, // effective alpha ~ 1.54e-7 m^2/s
+          overcookThresh: 63.0,
+          rawThresh: 48.0,
+          marbling: 0.80,
+          skinBottom: false,
+          presets: [
+            { label: 'Rare', c: 50.0 },
+            { label: 'Med-Rare', c: 54.0 },
+            { label: 'Medium', c: 59.5 },
+            { label: 'Med-Well', c: 64.5 }
+          ]
+        }
+      };
+
+      const METHOD_NAMES = {
+        reverse: 'Reverse Sear',
+        pan: 'Classic Pan-Sear',
+        sousvide: 'Sous-Vide + Iron'
+      };
+
+      function getCutAlpha(cut) {
+        return cut.k / (cut.rho * cut.cp);
+      }
+
+      // =========================================================================
+      // 2. UNIT FORMATTING & UTILITY HELPERS
+      // =========================================================================
+      const state = {
+        cutId: 'ribeye',
+        thicknessMm: 38,
+        targetC: 55.0,
+        methodA: 'reverse',
+        methodB: 'pan',
+        compareMode: true,
+        panTempC: 250,
+        ovenTempC: 115,
+        flipCadence: '45', // '15', '45', '90', 'single'
+        initTempC: 4,
+        autoPull: true,
+        manualPullC: 49.0,
+        unit: 'C',
+        soundOn: false,
+        playing: false,
+        speed: 60,
+        syncMode: 'aligned', // 'aligned' | 'real'
+        progress: 1.0, // 0..1 when aligned, or seconds when real
+        realTimeSec: 0,
+        probeNormA: null,
+        probeNormB: null,
+        activeScenario: 'ribeye-duel',
+        activeTab: 'timer'
+      };
+
+      function cToF(c) {
+        return (c * 9) / 5 + 32;
+      }
+
+      function fmtTemp(c, decimals = 1) {
+        const val = state.unit === 'F' ? cToF(c) : c;
+        return `${val.toFixed(decimals)}°${state.unit}`;
+      }
+
+      function fmtTempShort(c) {
+        const val = state.unit === 'F' ? cToF(c) : c;
+        return `${val.toFixed(state.unit === 'F' ? 0 : 1)}°`;
+      }
+
+      function fmtDeltaTemp(dc, decimals = 1) {
+        const val = state.unit === 'F' ? (dc * 9) / 5 : dc;
+        const sign = val >= 0 ? '+' : '';
+        return `${sign}${val.toFixed(decimals)}°${state.unit}`;
+      }
+
+      function fmtDuration(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) {
+          return `${h}h ${String(m).padStart(2, '0')}m`;
+        }
+        return `${m}m ${String(rem).padStart(2, '0')}s`;
+      }
+
+      function fmtClock(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+      }
+
+      function clamp(v, lo, hi) {
+        return Math.min(hi, Math.max(lo, v));
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function safeStorageGet(key, fallback) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + key);
+          return raw === null ? fallback : JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeStorageSet(key, val) {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(val));
+        } catch {
+          // Ignore quota/private mode errors
+        }
+      }
+
+      // =========================================================================
+      // 3. 1D IMPLICIT BACKWARD-EULER FOURIER PDE SOLVER
+      // =========================================================================
+      // Solves tridiagonal system A*x = d using Thomas algorithm in O(N).
+      function solveTridiagonal(lower, diag, upper, rhs, out, n) {
+        const cPrime = new Float64Array(n);
+        const dPrime = new Float64Array(n);
+
+        cPrime[0] = upper[0] / diag[0];
+        dPrime[0] = rhs[0] / diag[0];
+
+        for (let i = 1; i < n; i++) {
+          const denom = diag[i] - lower[i] * cPrime[i - 1];
+          cPrime[i] = i < n - 1 ? upper[i] / denom : 0;
+          dPrime[i] = (rhs[i] - lower[i] * dPrime[i - 1]) / denom;
+        }
+
+        out[n - 1] = dPrime[n - 1];
+        for (let i = n - 2; i >= 0; i--) {
+          out[i] = dPrime[i] - cPrime[i] * out[i + 1];
+        }
+      }
+
+      function stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dt, envTop, hTop, envBot, hBot, dryHumidity) {
+        const n = SLICE_COUNT;
+        const lower = new Float64Array(n);
+        const diag = new Float64Array(n);
+        const upper = new Float64Array(n);
+        const rhs = new Float64Array(n);
+        const nextT = new Float64Array(n);
+
+        const capVol = cut.rho * cut.cp * dx; // J / (m^2 * K) per slice
+
+        // Update thin 0.15mm surface pellicle / crust skin on Top (0) & Bottom (1)
+        function updateSkin(idx, meatT, envT, hEnv) {
+          const isHotContact = hEnv > 150 && envT > 130; // Skillet contact
+          if (isHotContact) {
+            // Skillet contact boils off thin 0.15mm surface moisture first (~10-16s if wet, ~2-4s if oven-dried)
+            const dryK = skinMoist[idx] > 0.05 ? 135 : 58;
+            const steadyT = (hEnv * envT + dryK * meatT) / (hEnv + dryK);
+            if (steadyT > 100.0 && skinMoist[idx] > 0) {
+              const qBoil = Math.max(0, hEnv * (envT - 100.0) - dryK * (100.0 - meatT));
+              const boilCap = 135000; // J/m^2 for ~0.15mm surface film
+              const dm = (qBoil * dt) / boilCap;
+              if (dm < skinMoist[idx]) {
+                skinMoist[idx] -= dm;
+                skinT[idx] = 100.0;
+              } else {
+                const remFrac = 1 - skinMoist[idx] / Math.max(1e-9, dm);
+                skinMoist[idx] = 0;
+                skinT[idx] = lerp(100.0, steadyT, clamp(remFrac, 0.2, 1));
+              }
+            } else {
+              skinT[idx] = lerp(skinT[idx], steadyT, 1 - Math.exp(-1.8 * dt));
+            }
+            // Maillard kinetics (>135°C on dehydrated skin)
+            if (skinT[idx] > 135.0 && skinMoist[idx] < 0.25) {
+              const tf = Math.min(3.5, Math.pow((skinT[idx] - 135.0) / 40.0, 1.2));
+              const rate = 0.022 * tf * (1 - skinMoist[idx] / 0.25);
+              const sliceIdx = idx === 0 ? 0 : n - 1;
+              brown[sliceIdx] = Math.min(1.0, brown[sliceIdx] + (1.0 - brown[sliceIdx]) * (1 - Math.exp(-rate * dt)));
+              if (idx === 0) brown[1] = brown[0] * 0.45;
+              else brown[n - 2] = brown[n - 1] * 0.45;
+            }
+            return { effEnv: skinT[idx], effH: dryK };
+          } else {
+            // Oven, Sous-Vide, Air above pan, or Resting
+            if (dryHumidity < 0.4 && envT > 60 && skinMoist[idx] > 0.16) {
+              // Dry oven gently dehydrates outer pellicle while keeping surface near wet-bulb temp
+              skinMoist[idx] = Math.max(0.16, skinMoist[idx] - 0.00055 * dt * (envT / 110));
+            }
+            skinT[idx] = meatT;
+            return { effEnv: envT, effH: hEnv };
+          }
+        }
+
+        const topBC = updateSkin(0, T[0], envTop, hTop);
+        const botBC = updateSkin(1, T[n - 1], envBot, hBot);
+
+        // Interior thermal conduction (harmonic link, slight fat-cap dampening on skinBottom)
+        const lamLink = new Float64Array(n - 1);
+        for (let i = 0; i < n - 1; i++) {
+          let kL = cut.k;
+          if (cut.skinBottom && i >= n - 6) kL *= 0.8;
+          lamLink[i] = (kL * dt) / (capVol * dx);
+        }
+
+        for (let i = 0; i < n; i++) {
+          const lamL = i > 0 ? lamLink[i - 1] : 0;
+          const lamR = i < n - 1 ? lamLink[i] : 0;
+
+          if (i === 0) {
+            const gammaTop = (topBC.effH * dt) / capVol;
+            diag[0] = 1 + lamR + gammaTop;
+            upper[0] = -lamR;
+            let qEvap = 0;
+            if (dryHumidity < 0.35 && T[0] > 36 && moist[0] > 0.2) {
+              qEvap = 22.0 * (1 - dryHumidity) * skinMoist[0] * (T[0] - 36);
+            }
+            rhs[0] = T[0] + gammaTop * topBC.effEnv - (qEvap * dt) / capVol;
+          } else if (i === n - 1) {
+            const gammaBot = (botBC.effH * dt) / capVol;
+            lower[n - 1] = -lamL;
+            diag[n - 1] = 1 + lamL + gammaBot;
+            let qEvap = 0;
+            if (dryHumidity < 0.35 && T[n - 1] > 36 && moist[n - 1] > 0.2) {
+              qEvap = 22.0 * (1 - dryHumidity) * skinMoist[1] * (T[n - 1] - 36);
+            }
+            rhs[n - 1] = T[n - 1] + gammaBot * botBC.effEnv - (qEvap * dt) / capVol;
+          } else {
+            lower[i] = -lamL;
+            diag[i] = 1 + lamL + lamR;
+            upper[i] = -lamR;
+            rhs[i] = T[i];
+          }
+        }
+
+        solveTridiagonal(lower, diag, upper, rhs, nextT, n);
+
+        // Internal boiling clamp (~100°C cellular water barrier)
+        const waterCap = 0.72 * cut.rho * dx * 2.26e6;
+        for (let i = 0; i < n; i++) {
+          let tVal = nextT[i];
+          if (tVal > 100.0 && moist[i] > 0.0) {
+            const excessJ = (tVal - 100.0) * capVol;
+            const maxBoilJ = moist[i] * waterCap;
+            if (excessJ <= maxBoilJ) {
+              moist[i] -= excessJ / waterCap;
+              tVal = 100.0;
+            } else {
+              moist[i] = 0.0;
+              tVal = 100.0 + (excessJ - maxBoilJ) / capVol;
+            }
+          }
+          T[i] = tVal;
+          if (tVal > Tpeak[i]) {
+            Tpeak[i] = tVal;
+          }
+        }
+      }
+
+      function computeMoistureLoss(Tpeak, moist, skinMoist, cut) {
+        const n = SLICE_COUNT;
+        let totalLoss = 0;
+        const tStart = cut.species === 'fish' ? 43 : cut.species === 'poultry' ? 56 : 50;
+        for (let i = 0; i < n; i++) {
+          const evap = (1 - moist[i]) * 0.11;
+          const tp = Tpeak[i];
+          let purge = 0;
+          if (tp > tStart) {
+            const x = clamp((tp - tStart) / 24, 0, 1.4);
+            purge = 0.30 * (x * x) / (0.35 + x * x);
+          }
+          totalLoss += Math.min(0.40, evap + purge);
+        }
+        const skinEvap = ((1 - skinMoist[0]) + (1 - skinMoist[1])) * 1.1;
+        return (totalLoss / n) * 100 + skinEvap;
+      }
+
+      function computeMetrics(Tpeak, moist, skinMoist, brown, cut, targetC) {
+        const n = SLICE_COUNT;
+        const dxMm = state.thicknessMm / n;
+        let roseSlices = 0;
+        let graySlices = 0;
+        const roseLo = Math.max(cut.rawThresh, targetC - 5.5);
+        const roseHi = Math.min(cut.overcookThresh, targetC + 6.0);
+
+        for (let i = 0; i < n; i++) {
+          const tp = Tpeak[i];
+          if (tp >= roseLo && tp <= roseHi) {
+            roseSlices++;
+          }
+          if (tp > cut.overcookThresh) {
+            graySlices++;
+          }
+        }
+
+        const crustPct = Math.round(((brown[0] + brown[n - 1]) * 0.5) * 100);
+
+        return {
+          rosePct: Math.round((roseSlices / n) * 100),
+          grayMm: Number((graySlices * dxMm).toFixed(1)),
+          crustPct: clamp(crustPct, 0, 100),
+          lossPct: Number(computeMoistureLoss(Tpeak, moist, skinMoist, cut).toFixed(1))
+        };
+      }
+
+      function getRestDuration(thicknessMm, method) {
+        if (method === 'sousvide') {
+          return Math.round(clamp(120 + thicknessMm * 1.5, 120, 240));
+        }
+        if (method === 'reverse') {
+          return Math.round(clamp(180 + thicknessMm * 2.5, 180, 420));
+        }
+        return Math.round(clamp(240 + thicknessMm * 6.2, 270, 900));
+      }
+
+      function getReverseSearDuration(thicknessMm) {
+        if (thicknessMm <= 18) return 44;
+        if (thicknessMm <= 46) return 68;
+        return 84;
+      }
+
+      function getSousVideSearDuration(thicknessMm) {
+        if (thicknessMm <= 18) return 32;
+        if (thicknessMm <= 46) return 50;
+        return 64;
+      }
+
+      function skilletH(skinM) {
+        return skinM > 0.25 ? 420 : 340;
+      }
+
+      // Run a full cooking + rest simulation for given method & control scalar
+      function simulateMethod(method, cut, cfg, paramOverride, recordSnapshots) {
+        const n = SLICE_COUNT;
+        const L = cfg.thicknessMm / 1000;
+        const dx = L / n;
+        const T = new Float64Array(n).fill(cfg.initTempC);
+        const Tpeak = new Float64Array(n).fill(cfg.initTempC);
+        const moist = new Float64Array(n).fill(1.0);
+        const brown = new Float64Array(n).fill(0.0);
+        const skinMoist = [1.0, 1.0];
+        const skinT = [cfg.initTempC, cfg.initTempC];
+
+        const coreIdx = Math.floor(n / 2);
+        const restSec = getRestDuration(cfg.thicknessMm, method);
+        const hAirOverPan = 28;
+        const hOven = 16.5;
+        const hWater = 1220;
+        const hRest = 14;
+
+        let tElapsed = 0;
+        let pullTime = 0;
+        let pullCoreTemp = cfg.initTempC;
+        let peakCoreTemp = cfg.initTempC;
+        let peakTime = 0;
+
+        const rawFrames = [];
+        const events = [];
+        const stepQueue = [];
+
+        function pushFrame(phase, heatSide, envTop, envBot, force) {
+          if (!recordSnapshots && !force) return;
+          rawFrames.push({
+            t: tElapsed,
+            phase,
+            heatSide, // 'none' | 'bot' | 'top' | 'both' | 'water'
+            envTop,
+            envBot,
+            coreTemp: T[coreIdx],
+            topTemp: skinT[0],
+            botTemp: skinT[1],
+            T: Float32Array.from(T),
+            Tpeak: Float32Array.from(Tpeak),
+            moist: Float32Array.from(moist),
+            brown: Float32Array.from(brown)
+          });
+        }
+
+        pushFrame('Start', 'none', cfg.initTempC, cfg.initTempC, true);
+
+        if (method === 'pan') {
+          const cookDuration = paramOverride;
+          const dt = 0.5;
+          const flipSec = cfg.flipCadence === 'single'
+            ? Math.max(20, cookDuration * 0.5)
+            : Number(cfg.flipCadence);
+
+          let side = 'bot';
+          let sideTimer = 0;
+          let currentSideStart = 0;
+          let flipCount = 0;
+          let maxIter = Math.ceil(cookDuration / dt);
+
+          events.push({ t: 0, label: 'Sear Start' });
+
+          for (let step = 0; step < maxIter; step++) {
+            const stepDt = Math.min(dt, cookDuration - step * dt);
+            if (stepDt <= 0) break;
+
+            const panT = cfg.panTempC;
+            const airT = 76;
+            if (side === 'bot') {
+              stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, stepDt, airT, hAirOverPan, panT, skilletH(skinMoist[1]), 0.35);
+            } else {
+              stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, stepDt, panT, skilletH(skinMoist[0]), airT, hAirOverPan, 0.35);
+            }
+
+            tElapsed += stepDt;
+            sideTimer += stepDt;
+
+            if (recordSnapshots && (step % 3 === 0 || step === maxIter - 1)) {
+              const phaseLabel = `Sear · ${side === 'bot' ? 'Side A' : 'Side B'}`;
+              pushFrame(phaseLabel, side, side === 'top' ? panT : airT, side === 'bot' ? panT : airT);
+            }
+
+            if (sideTimer >= flipSec && tElapsed < cookDuration - 4) {
+              const sideDur = tElapsed - currentSideStart;
+              stepQueue.push({
+                title: flipCount === 0
+                  ? (cut.skinBottom ? 'Sear Skin-Side Down (Side A)' : 'Sear Side A in Cast-Iron')
+                  : `Sear ${side === 'bot' ? 'Side A' : 'Side B'}`,
+                cue: `Skillet at ${fmtTemp(cfg.panTempC, 0)}`,
+                duration: Math.round(sideDur),
+                kind: flipCount === 0 ? 'sear' : 'flip'
+              });
+              side = side === 'bot' ? 'top' : 'bot';
+              sideTimer = 0;
+              currentSideStart = tElapsed;
+              flipCount++;
+              if (recordSnapshots) {
+                events.push({ t: tElapsed, label: flipCount === 1 ? 'Flip' : `Flip ${flipCount}` });
+              }
+            }
+          }
+
+          const finalSideDur = tElapsed - currentSideStart;
+          if (finalSideDur > 1) {
+            stepQueue.push({
+              title: `Finish ${side === 'bot' ? 'Side A' : 'Side B'} Until Pull Temp`,
+              cue: `Pull at ${fmtTemp(T[coreIdx])}`,
+              duration: Math.round(finalSideDur),
+              kind: 'flip'
+            });
+          }
+        } else if (method === 'reverse') {
+          const ovenTargetCore = paramOverride;
+          const dtOven = 2.0;
+          const ovenStart = tElapsed;
+          const maxOvenSec = 14400;
+          events.push({ t: 0, label: 'Oven Stage' });
+
+          while (T[coreIdx] < ovenTargetCore && tElapsed < maxOvenSec) {
+            stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtOven, cfg.ovenTempC, hOven, cfg.ovenTempC, hOven * 0.9, 0.16);
+            tElapsed += dtOven;
+            if (recordSnapshots && Math.round(tElapsed) % 16 === 0) {
+              pushFrame(`Oven ${fmtTempShort(cfg.ovenTempC)}`, 'both', cfg.ovenTempC, cfg.ovenTempC);
+            }
+          }
+
+          const ovenDur = Math.max(30, tElapsed - ovenStart);
+          stepQueue.push({
+            title: `Gentle Convection Oven (${fmtTemp(cfg.ovenTempC, 0)})`,
+            cue: `Bake until core hits ${fmtTemp(T[coreIdx])}`,
+            duration: Math.round(ovenDur),
+            kind: 'oven'
+          });
+
+          const transferSec = 150;
+          const transferStart = tElapsed;
+          for (let s = 0; s < transferSec; s += 2) {
+            stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, 2, 24, hRest, 24, hRest, 0.45);
+            tElapsed += 2;
+            if (recordSnapshots && s % 10 === 0) {
+              pushFrame('Preheat Skillet', 'none', 24, 24);
+            }
+          }
+          stepQueue.push({
+            title: 'Rest on Rack & Heat Cast-Iron Skillet',
+            cue: `Bring skillet to ${fmtTemp(cfg.panTempC, 0)}`,
+            duration: Math.round(tElapsed - transferStart),
+            kind: 'prep'
+          });
+
+          const searTotal = getReverseSearDuration(cfg.thicknessMm);
+          const halfSear = searTotal / 2;
+          const dtSear = 0.5;
+          events.push({ t: tElapsed, label: 'Skillet Sear' });
+
+          let side = 'bot';
+          for (let phaseIdx = 0; phaseIdx < 2; phaseIdx++) {
+            const pStart = tElapsed;
+            const steps = Math.round(halfSear / dtSear);
+            for (let k = 0; k < steps; k++) {
+              const panT = Math.min(285, cfg.panTempC + 10);
+              if (side === 'bot') {
+                stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtSear, 42, hAirOverPan, panT, skilletH(skinMoist[1]), 0.3);
+              } else {
+                stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtSear, panT, skilletH(skinMoist[0]), 42, hAirOverPan, 0.3);
+              }
+              tElapsed += dtSear;
+              if (recordSnapshots && k % 3 === 0) {
+                pushFrame(`Iron Sear · ${side === 'bot' ? 'Side A' : 'Side B'}`, side, side === 'top' ? panT : 42, side === 'bot' ? panT : 42);
+              }
+            }
+            stepQueue.push({
+              title: phaseIdx === 0 ? 'Searing Cast-Iron Finish (Side A)' : 'Flip! Sear Side B Crust',
+              cue: `Screaming iron at ${fmtTemp(Math.min(285, cfg.panTempC + 10), 0)}`,
+              duration: Math.round(tElapsed - pStart),
+              kind: phaseIdx === 0 ? 'sear' : 'flip'
+            });
+            if (phaseIdx === 0 && recordSnapshots) {
+              events.push({ t: tElapsed, label: 'Flip' });
+            }
+            side = 'top';
+          }
+        } else if (method === 'sousvide') {
+          const bathTemp = paramOverride;
+          const dtBath = 3.0;
+          const maxBathSec = Math.max(2400, cfg.thicknessMm * cfg.thicknessMm * 3.8);
+          const bathStart = tElapsed;
+          events.push({ t: 0, label: 'Water Bath' });
+
+          while (T[coreIdx] < bathTemp - 0.35 && tElapsed < maxBathSec) {
+            stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtBath, bathTemp, hWater, bathTemp, hWater, 1.0);
+            tElapsed += dtBath;
+            if (recordSnapshots && Math.round(tElapsed) % 45 === 0) {
+              pushFrame(`Sous-Vide ${fmtTempShort(bathTemp)}`, 'water', bathTemp, bathTemp);
+            }
+          }
+
+          stepQueue.push({
+            title: `Precision Water Bath (${fmtTemp(bathTemp)})`,
+            cue: 'Core equilibrates edge-to-edge',
+            duration: Math.round(tElapsed - bathStart),
+            kind: 'bath'
+          });
+
+          const drySec = 120;
+          for (let s = 0; s < drySec; s += 2) {
+            stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, 2, 18, hRest * 1.6, 18, hRest * 1.6, 0.25);
+            skinMoist[0] = Math.max(0.14, skinMoist[0] - 0.025);
+            skinMoist[1] = Math.max(0.14, skinMoist[1] - 0.025);
+            tElapsed += 2;
+            if (recordSnapshots && s % 10 === 0) {
+              pushFrame('Pat Dry & Cool', 'none', 18, 18);
+            }
+          }
+          stepQueue.push({
+            title: 'Unbag, Pat Thoroughly Dry & Heat Iron',
+            cue: 'Dry, slightly cooled surface prevents gray band',
+            duration: drySec,
+            kind: 'prep'
+          });
+
+          const searTotal = getSousVideSearDuration(cfg.thicknessMm);
+          const halfSear = searTotal / 2;
+          const dtSear = 0.5;
+          events.push({ t: tElapsed, label: 'Torch / Iron' });
+
+          let side = 'bot';
+          for (let phaseIdx = 0; phaseIdx < 2; phaseIdx++) {
+            const pStart = tElapsed;
+            const steps = Math.round(halfSear / dtSear);
+            const torchPanT = Math.min(285, cfg.panTempC + 15);
+            for (let k = 0; k < steps; k++) {
+              if (side === 'bot') {
+                stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtSear, 42, hAirOverPan, torchPanT, skilletH(skinMoist[1]), 0.3);
+              } else {
+                stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtSear, torchPanT, skilletH(skinMoist[0]), 42, hAirOverPan, 0.3);
+              }
+              tElapsed += dtSear;
+              if (recordSnapshots && k % 3 === 0) {
+                pushFrame(`Flash Sear · ${side === 'bot' ? 'Side A' : 'Side B'}`, side, side === 'top' ? torchPanT : 42, side === 'bot' ? torchPanT : 42);
+              }
+            }
+            stepQueue.push({
+              title: phaseIdx === 0 ? 'Flash Iron/Torch Sear (Side A)' : 'Flip! Flash Sear Side B',
+              cue: `Ultra-hot ${fmtTemp(torchPanT, 0)} finish`,
+              duration: Math.round(tElapsed - pStart),
+              kind: phaseIdx === 0 ? 'sear' : 'flip'
+            });
+            if (phaseIdx === 0 && recordSnapshots) {
+              events.push({ t: tElapsed, label: 'Flip' });
+            }
+            side = 'top';
+          }
+        }
+
+        // Pull moment & resting phase
+        pullTime = tElapsed;
+        pullCoreTemp = T[coreIdx];
+        peakCoreTemp = pullCoreTemp;
+        peakTime = pullTime;
+
+        if (recordSnapshots) {
+          events.push({ t: pullTime, label: 'Pull' });
+          pushFrame('Pull Off Heat', 'none', 24, 24, true);
+        }
+
+        const dtRest = 1.0;
+        for (let r = 0; r < restSec; r += dtRest) {
+          stepThermalPDE(T, Tpeak, moist, brown, skinMoist, skinT, cut, dx, dtRest, 24, hRest, 24, hRest, 0.5);
+          tElapsed += dtRest;
+          if (T[coreIdx] > peakCoreTemp) {
+            peakCoreTemp = T[coreIdx];
+            peakTime = tElapsed;
+          }
+          if (recordSnapshots && (r % 5 === 0 || r >= restSec - dtRest)) {
+            const label = r < restSec * 0.65 ? 'Resting · Carry-Over' : 'Resting · Peak';
+            pushFrame(label, 'none', 24, 24);
+          }
+        }
+
+        stepQueue.push({
+          title: 'Rest on Wire Rack (Carry-Over Heat)',
+          cue: `Core climbs ${fmtTemp(pullCoreTemp)} → ${fmtTemp(peakCoreTemp)}`,
+          duration: restSec,
+          kind: 'rest'
+        });
+
+        if (recordSnapshots) {
+          events.push({ t: peakTime, label: 'Peak' });
+        }
+
+        const totalTime = tElapsed;
+        const cookTime = pullTime;
+        const finalMetrics = computeMetrics(Tpeak, moist, skinMoist, brown, cut, cfg.targetC);
+
+        return {
+          method,
+          methodName: METHOD_NAMES[method],
+          totalTime,
+          cookTime,
+          restTime: restSec,
+          pullTime,
+          pullCoreTemp,
+          peakCoreTemp,
+          peakTime,
+          carryOverDelta: peakCoreTemp - pullCoreTemp,
+          metrics: finalMetrics,
+          frames: rawFrames,
+          events,
+          steps: stepQueue
+        };
+      }
+
+      // Binary search optimal control parameter so Carry-Over Peak matches targetC
+      function solveOptimalMethod(method, cut, cfg) {
+        if (!cfg.autoPull && method === 'pan') {
+          // Run until core hits manualPullC (capped at 45m)
+          let lo = 40;
+          let hi = 2400;
+          for (let iter = 0; iter < 11; iter++) {
+            const mid = (lo + hi) * 0.5;
+            const res = simulateMethod('pan', cut, cfg, mid, false);
+            if (res.pullCoreTemp < cfg.manualPullC) lo = mid;
+            else hi = mid;
+          }
+          return simulateMethod('pan', cut, cfg, (lo + hi) * 0.5, true);
+        }
+
+        if (!cfg.autoPull && method === 'reverse') {
+          return simulateMethod('reverse', cut, cfg, cfg.manualPullC, true);
+        }
+
+        if (method === 'pan') {
+          let lo = 35;
+          let hi = Math.max(1800, cfg.thicknessMm * 48);
+          for (let iter = 0; iter < 11; iter++) {
+            const mid = (lo + hi) * 0.5;
+            const res = simulateMethod('pan', cut, cfg, mid, false);
+            if (res.peakCoreTemp < cfg.targetC) lo = mid;
+            else hi = mid;
+          }
+          return simulateMethod('pan', cut, cfg, (lo + hi) * 0.5, true);
+        }
+
+        if (method === 'reverse') {
+          let lo = Math.max(cfg.initTempC + 8, 22);
+          let hi = cfg.targetC + 1;
+          for (let iter = 0; iter < 10; iter++) {
+            const mid = (lo + hi) * 0.5;
+            const res = simulateMethod('reverse', cut, cfg, mid, false);
+            if (res.peakCoreTemp < cfg.targetC) lo = mid;
+            else hi = mid;
+          }
+          return simulateMethod('reverse', cut, cfg, (lo + hi) * 0.5, true);
+        }
+
+        // Sous-Vide: adjust bath temp slightly below target if thin cut picks up sear carry-over
+        let lo = Math.max(cfg.initTempC + 10, cfg.targetC - 8);
+        let hi = cfg.targetC + 0.5;
+        for (let iter = 0; iter < 8; iter++) {
+          const mid = (lo + hi) * 0.5;
+          const res = simulateMethod('sousvide', cut, cfg, mid, false);
+          if (res.peakCoreTemp < cfg.targetC) lo = mid;
+          else hi = mid;
+        }
+        return simulateMethod('sousvide', cut, cfg, (lo + hi) * 0.5, true);
+      }
+
+      // =========================================================================
+      // 4. COLOR MAPPING & CANVAS 2D CROSS-SECTION RENDERER
+      // =========================================================================
+      function mixRgb(c1, c2, t) {
+        const k = clamp(t, 0, 1);
+        return [
+          Math.round(lerp(c1[0], c2[0], k)),
+          Math.round(lerp(c1[1], c2[1], k)),
+          Math.round(lerp(c1[2], c2[2], k))
+        ];
+      }
+
+      function getProteinColor(tPeak, brownAmt, species) {
+        let stops;
+        if (species === 'fish') {
+          stops = [
+            { t: 38, rgb: [224, 98, 74] },   // Raw coral
+            { t: 46, rgb: [236, 129, 104] }, // Silky mi-cuit
+            { t: 52, rgb: [241, 159, 132] }, // Tender salmon
+            { t: 58, rgb: [227, 173, 150] }, // Pale opaque
+            { t: 66, rgb: [190, 166, 152] }  // Overcooked dry
+          ];
+        } else if (species === 'pork') {
+          stops = [
+            { t: 48, rgb: [194, 108, 118] }, // Raw blush
+            { t: 58, rgb: [224, 154, 158] }, // Juicy rose
+            { t: 63, rgb: [229, 184, 176] }, // Tender light blush
+            { t: 69, rgb: [204, 184, 172] }, // Pale ivory
+            { t: 76, rgb: [152, 142, 132] }  // Dry gray-tan
+          ];
+        } else if (species === 'poultry') {
+          stops = [
+            { t: 50, rgb: [215, 138, 140] }, // Raw pink
+            { t: 62, rgb: [238, 218, 204] }, // Tender pearlescent
+            { t: 69, rgb: [232, 222, 208] }, // Juicy white
+            { t: 75, rgb: [192, 182, 170] }, // Dry white
+            { t: 82, rgb: [148, 140, 130] }  // Chalky gray
+          ];
+        } else {
+          // Red meat (ribeye, duck, standing roast)
+          stops = [
+            { t: 42, rgb: [138, 32, 46] },   // Raw ruby
+            { t: 50, rgb: [188, 52, 68] },   // Rare crimson
+            { t: 55, rgb: [214, 75, 90] },   // Medium-rare rose
+            { t: 60, rgb: [202, 108, 104] }, // Medium coral
+            { t: 64, rgb: [158, 120, 110] }, // Med-well taupe
+            { t: 70, rgb: [118, 111, 105] }  // Gray overcooked band
+          ];
+        }
+
+        let base = stops[0].rgb;
+        if (tPeak >= stops[stops.length - 1].t) {
+          base = stops[stops.length - 1].rgb;
+        } else {
+          for (let i = 0; i < stops.length - 1; i++) {
+            if (tPeak >= stops[i].t && tPeak <= stops[i + 1].t) {
+              const frac = (tPeak - stops[i].t) / (stops[i + 1].t - stops[i].t);
+              base = mixRgb(stops[i].rgb, stops[i + 1].rgb, frac);
+              break;
+            }
+          }
+        }
+
+        // Maillard amber -> mahogany crust blend
+        if (brownAmt > 0.04) {
+          const amber = [184, 99, 40];
+          const mahogany = [74, 34, 18];
+          const crustCol = brownAmt < 0.5
+            ? mixRgb(amber, mahogany, brownAmt * 1.35)
+            : mixRgb(amber, mahogany, clamp(0.65 + (brownAmt - 0.5) * 0.7, 0, 1));
+          base = mixRgb(base, crustCol, clamp(brownAmt * 1.12, 0, 0.96));
+        }
+
+        return `rgb(${base[0]}, ${base[1]}, ${base[2]})`;
+      }
+
+      function getDonenessLabel(tPeak, brownAmt, cut) {
+        if (brownAmt > 0.48) return 'Maillard Mahogany Crust';
+        if (brownAmt > 0.16) return 'Amber Caramelizing Crust';
+        if (tPeak < cut.rawThresh) return 'Raw Core';
+        if (tPeak <= cut.overcookThresh) {
+          if (cut.species === 'fish') return tPeak < 51 ? 'Silky Mi-Cuit Rose' : 'Tender Flaky';
+          if (cut.species === 'poultry') return 'Tender Juicy White';
+          if (cut.species === 'pork') return 'Juicy Blush Rose';
+          return tPeak < 52.5 ? 'Rare Crimson' : tPeak < 58 ? 'Medium-Rare Rose' : 'Medium Coral';
+        }
+        return 'Gray Overcooked Band';
+      }
+
+      function sampleFrameAtTime(sim, targetTimeSec) {
+        const frames = sim.frames;
+        if (!frames.length) return null;
+        if (targetTimeSec <= frames[0].t) return frames[0];
+        if (targetTimeSec >= frames[frames.length - 1].t) return frames[frames.length - 1];
+
+        let lo = 0;
+        let hi = frames.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (frames[mid].t <= targetTimeSec) lo = mid;
+          else hi = mid;
+        }
+        const f0 = frames[lo];
+        const f1 = frames[hi];
+        const span = Math.max(0.0001, f1.t - f0.t);
+        const alpha = clamp((targetTimeSec - f0.t) / span, 0, 1);
+
+        const T = new Float32Array(SLICE_COUNT);
+        const Tpeak = new Float32Array(SLICE_COUNT);
+        const moist = new Float32Array(SLICE_COUNT);
+        const brown = new Float32Array(SLICE_COUNT);
+        for (let i = 0; i < SLICE_COUNT; i++) {
+          T[i] = lerp(f0.T[i], f1.T[i], alpha);
+          Tpeak[i] = lerp(f0.Tpeak[i], f1.Tpeak[i], alpha);
+          moist[i] = lerp(f0.moist[i], f1.moist[i], alpha);
+          brown[i] = lerp(f0.brown[i], f1.brown[i], alpha);
+        }
+
+        const midIdx = Math.floor(SLICE_COUNT / 2);
+        return {
+          t: targetTimeSec,
+          phase: alpha < 0.5 ? f0.phase : f1.phase,
+          heatSide: alpha < 0.5 ? f0.heatSide : f1.heatSide,
+          envTop: lerp(f0.envTop, f1.envTop, alpha),
+          envBot: lerp(f0.envBot, f1.envBot, alpha),
+          coreTemp: T[midIdx],
+          topTemp: T[0],
+          botTemp: T[SLICE_COUNT - 1],
+          T,
+          Tpeak,
+          moist,
+          brown
+        };
+      }
+
+      // Deterministic pseudo-random marbling lines for steak/roast realism
+      const MARBLE_PATHS = Array.from({ length: 18 }, (_, idx) => {
+        const s1 = Math.sin(idx * 12.9898) * 43758.5453;
+        const r1 = s1 - Math.floor(s1);
+        const s2 = Math.sin((idx + 7) * 78.233) * 43758.5453;
+        const r2 = s2 - Math.floor(s2);
+        return {
+          x0: 0.08 + r1 * 0.72,
+          y0: 0.14 + r2 * 0.72,
+          dx: 0.12 + (r2 * 0.14),
+          dy: (r1 - 0.5) * 0.16,
+          w: 0.9 + (idx % 3) * 0.5
+        };
+      });
+
+      function renderCanvasStage(canvas, sim, frame, cut, probeNorm, probeEl) {
+        if (!canvas || !frame) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+          canvas.width = w * dpr;
+          canvas.height = h * dpr;
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Background
+        ctx.fillStyle = '#131211';
+        ctx.fillRect(0, 0, w, h);
+
+        const padTop = 28;
+        const padBot = 36;
+        const slabH = h - padTop - padBot;
+        const slabX = Math.max(44, Math.round(w * 0.095));
+        const slabW = Math.round(w * 0.44);
+        const plotX = slabX + slabW + Math.max(26, Math.round(w * 0.055));
+        const plotW = Math.max(90, w - plotX - 16);
+
+        // Subtle butcher grid behind cross-section
+        ctx.strokeStyle = 'rgba(243, 236, 225, 0.04)';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const gy = padTop + (slabH * g) / 4;
+          ctx.beginPath();
+          ctx.moveTo(slabX - 6, gy);
+          ctx.lineTo(plotX + plotW, gy);
+          ctx.stroke();
+        }
+
+        // Heat source visualization around slab
+        const hs = frame.heatSide;
+        if (hs === 'bot' || hs === 'top') {
+          const isBot = hs === 'bot';
+          const plateY = isBot ? padTop + slabH + 6 : padTop - 10;
+          const grad = ctx.createLinearGradient(0, plateY - 10, 0, plateY + 14);
+          grad.addColorStop(0, 'rgba(224, 90, 43, 0.0)');
+          grad.addColorStop(0.5, 'rgba(224, 90, 43, 0.72)');
+          grad.addColorStop(1, 'rgba(224, 90, 43, 0.0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(slabX - 8, plateY - 8, slabW + 16, 20);
+
+          // Cast-iron bar
+          ctx.fillStyle = '#3a2219';
+          ctx.strokeStyle = '#e05a2b';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(slabX - 10, plateY, slabW + 20, 6, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ff9c75';
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`CAST-IRON SKILLET ${fmtTemp(isBot ? frame.envBot : frame.envTop, 0)}`, slabX + slabW / 2, isBot ? plateY + 18 : plateY - 4);
+        } else if (hs === 'both') {
+          ctx.strokeStyle = 'rgba(226, 180, 79, 0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(slabX - 8, padTop - 8, slabW + 16, slabH + 16);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#e2b44f';
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`CONVECTION OVEN ${fmtTemp(frame.envTop, 0)}`, slabX + slabW / 2, padTop - 13);
+        } else if (hs === 'water') {
+          ctx.fillStyle = 'rgba(110, 178, 195, 0.09)';
+          ctx.strokeStyle = 'rgba(128, 200, 215, 0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.roundRect(slabX - 10, padTop - 8, slabW + 20, slabH + 16, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#8ad0df';
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`SOUS-VIDE WATER BATH ${fmtTemp(frame.envTop)}`, slabX + slabW / 2, padTop - 13);
+        } else {
+          // Resting wire rack
+          ctx.strokeStyle = 'rgba(243, 236, 225, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(slabX - 6, padTop + slabH + 6);
+          ctx.lineTo(slabX + slabW + 6, padTop + slabH + 6);
+          ctx.stroke();
+          ctx.fillStyle = '#a39889';
+          ctx.font = '600 10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(frame.phase.toUpperCase(), slabX + slabW / 2, padTop + slabH + 20);
+        }
+
+        // Cross-section rounded clip path
+        ctx.save();
+        ctx.beginPath();
+        const rCorner = Math.min(16, slabH * 0.14);
+        ctx.roundRect(slabX, padTop, slabW, slabH, rCorner);
+        ctx.clip();
+
+        // Render all 80 slices top -> bottom
+        const slicePx = slabH / SLICE_COUNT;
+        for (let i = 0; i < SLICE_COUNT; i++) {
+          const y0 = padTop + i * slicePx;
+          ctx.fillStyle = getProteinColor(frame.Tpeak[i], frame.brown[i], cut.species);
+          ctx.fillRect(slabX, y0, slabW, slicePx + 0.8);
+        }
+
+        // Species texture overlay (marbling, salmon myocommata flakes, duck skin cap)
+        if (cut.marbling > 0.3 && cut.species !== 'fish') {
+          ctx.strokeStyle = `rgba(248, 235, 220, ${(0.08 + cut.marbling * 0.12).toFixed(2)})`;
+          for (const m of MARBLE_PATHS) {
+            ctx.lineWidth = m.w;
+            ctx.beginPath();
+            const mx0 = slabX + m.x0 * slabW;
+            const my0 = padTop + m.y0 * slabH;
+            ctx.moveTo(mx0, my0);
+            ctx.quadraticCurveTo(mx0 + m.dx * slabW * 0.5, my0 - 4, mx0 + m.dx * slabW, my0 + m.dy * slabH);
+            ctx.stroke();
+          }
+        } else if (cut.species === 'fish') {
+          ctx.strokeStyle = 'rgba(255, 240, 232, 0.22)';
+          ctx.lineWidth = 1.2;
+          for (let f = 1; f < 9; f++) {
+            const fx = slabX + (slabW * f) / 9;
+            ctx.beginPath();
+            ctx.moveTo(fx, padTop + 4);
+            ctx.quadraticCurveTo(fx + 10, padTop + slabH * 0.5, fx - 4, padTop + slabH - 4);
+            ctx.stroke();
+          }
+        }
+
+        if (cut.skinBottom) {
+          ctx.fillStyle = 'rgba(245, 214, 152, 0.24)';
+          ctx.fillRect(slabX, padTop + slabH - 4.5, slabW, 4.5);
+        }
+
+        // Subtle outer border vignette
+        const edgeGrad = ctx.createLinearGradient(slabX, 0, slabX + slabW, 0);
+        edgeGrad.addColorStop(0, 'rgba(0,0,0,0.22)');
+        edgeGrad.addColorStop(0.12, 'rgba(0,0,0,0)');
+        edgeGrad.addColorStop(0.88, 'rgba(0,0,0,0)');
+        edgeGrad.addColorStop(1, 'rgba(0,0,0,0.22)');
+        ctx.fillStyle = edgeGrad;
+        ctx.fillRect(slabX, padTop, slabW, slabH);
+        ctx.restore();
+
+        // Crisp slab contour
+        ctx.strokeStyle = 'rgba(243, 236, 225, 0.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(slabX, padTop, slabW, slabH, rCorner);
+        ctx.stroke();
+
+        // Depth Ruler along left edge
+        ctx.fillStyle = '#a39889';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('0 mm', slabX - 7, padTop + 8);
+        ctx.fillText(`${Math.round(state.thicknessMm / 2)} mm`, slabX - 7, padTop + slabH / 2 + 3);
+        ctx.fillText(`${state.thicknessMm} mm`, slabX - 7, padTop + slabH - 1);
+
+        // =========================================================================
+        // RIGHT SIDE: THERMAL DEPTH PROFILE CURVE T(x, t)
+        // =========================================================================
+        const tMinPlot = Math.min(0, state.initTempC - 2);
+        const tMaxPlot = Math.max(210, state.panTempC * 0.86);
+        const tempToX = (tempC) => {
+          const norm = clamp((tempC - tMinPlot) / (tMaxPlot - tMinPlot), 0, 1);
+          return plotX + norm * plotW;
+        };
+
+        // Plot frame
+        ctx.fillStyle = 'rgba(25, 24, 23, 0.65)';
+        ctx.fillRect(plotX, padTop, plotW, slabH);
+        ctx.strokeStyle = 'rgba(243, 236, 225, 0.14)';
+        ctx.strokeRect(plotX, padTop, plotW, slabH);
+
+        // Shaded target doneness band
+        const bandLoX = tempToX(Math.max(cut.rawThresh, state.targetC - 5));
+        const bandHiX = tempToX(Math.min(cut.overcookThresh, state.targetC + 5.5));
+        ctx.fillStyle = 'rgba(214, 75, 90, 0.15)';
+        ctx.fillRect(bandLoX, padTop, Math.max(2, bandHiX - bandLoX), slabH);
+
+        // 100°C evaporation clamp & 140°C Maillard lines
+        const x100 = tempToX(100);
+        const x140 = tempToX(140);
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(138, 208, 223, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(x100, padTop);
+        ctx.lineTo(x100, padTop + slabH);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(224, 90, 43, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(x140, padTop);
+        ctx.lineTo(x140, padTop + slabH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '9.5px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(138, 208, 223, 0.78)';
+        ctx.fillText(fmtTempShort(100), x100, padTop - 5);
+        ctx.fillStyle = 'rgba(224, 90, 43, 0.85)';
+        ctx.fillText(fmtTempShort(140), x140, padTop - 5);
+        ctx.fillStyle = '#f06d7a';
+        ctx.fillText('Target', (bandLoX + bandHiX) / 2, padTop + slabH + 12);
+
+        // Peak Temp Ghost Curve
+        ctx.strokeStyle = 'rgba(226, 180, 79, 0.38)';
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (let i = 0; i < SLICE_COUNT; i++) {
+          const px = tempToX(frame.Tpeak[i]);
+          const py = padTop + ((i + 0.5) / SLICE_COUNT) * slabH;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Live Instantaneous Thermal Curve T(x, t)
+        ctx.strokeStyle = '#f3ece1';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < SLICE_COUNT; i++) {
+          const px = tempToX(frame.T[i]);
+          const py = padTop + ((i + 0.5) / SLICE_COUNT) * slabH;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Core marker dot
+        const coreIdx = Math.floor(SLICE_COUNT / 2);
+        const coreDotX = tempToX(frame.coreTemp);
+        const coreDotY = padTop + slabH * 0.5;
+        ctx.fillStyle = '#d64b5a';
+        ctx.strokeStyle = '#f3ece1';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(coreDotX, coreDotY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Interactive Depth Probe Line
+        if (probeNorm !== null && probeNorm >= 0 && probeNorm <= 1) {
+          const py = padTop + probeNorm * slabH;
+          const idx = clamp(Math.floor(probeNorm * SLICE_COUNT), 0, SLICE_COUNT - 1);
+          const depthMm = (probeNorm * state.thicknessMm).toFixed(1);
+
+          ctx.strokeStyle = '#e2b44f';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(slabX, py);
+          ctx.lineTo(plotX + plotW, py);
+          ctx.stroke();
+
+          const px = tempToX(frame.T[idx]);
+          ctx.fillStyle = '#e2b44f';
+          ctx.beginPath();
+          ctx.arc(px, py, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (probeEl) {
+            const stateDesc = getDonenessLabel(frame.Tpeak[idx], frame.brown[idx], cut);
+            probeEl.innerHTML = `<strong>${depthMm} mm</strong> · Live ${fmtTemp(frame.T[idx])} · Peak ${fmtTemp(frame.Tpeak[idx])} · ${stateDesc}`;
+          }
+        } else if (probeEl) {
+          probeEl.innerHTML = `Core <strong>${fmtTemp(frame.coreTemp)}</strong> · Hover cross-section to probe slice depth`;
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 5. WEB AUDIO SYNTHESIS (CREATED STRICTLY INSIDE USER GESTURES)
+      // =========================================================================
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioCtor();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playBrassChime(kind = 'bell') {
+        if (!state.soundOn && kind !== 'test') return;
+        const ctx = audioCtx;
+        if (!ctx || ctx.state !== 'running') return;
+
+        const now = ctx.currentTime;
+
+        if (kind === 'flip') {
+          // Crisp double brass tap for flip cue
+          [880, 1318.5].forEach((freq, idx) => {
+            const t0 = now + idx * 0.11;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, t0);
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.35);
+          });
+          return;
+        }
+
+        if (kind === 'sear') {
+          // Brief cast-iron sear sizzle burst
+          const len = Math.floor(ctx.sampleRate * 0.25);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 3400;
+          filter.Q.value = 1.4;
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+          return;
+        }
+
+        // Resonant brass kitchen bell harmonics
+        const partials = [
+          { ratio: 1.0, amp: 0.18, dur: 1.15 },
+          { ratio: 2.0, amp: 0.09, dur: 0.85 },
+          { ratio: 2.98, amp: 0.05, dur: 0.55 },
+          { ratio: 4.18, amp: 0.03, dur: 0.35 }
+        ];
+        const baseFreq = 740;
+        for (const p of partials) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * p.ratio, now);
+          gain.gain.setValueAtTime(0.0005, now);
+          gain.gain.exponentialRampToValueAtTime(p.amp, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0004, now + p.dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + p.dur + 0.03);
+        }
+      }
+
+      // =========================================================================
+      // 6. DOM REFERENCES & APPLICATION STATE MANAGEMENT
+      // =========================================================================
+      const dom = {
+        btnCompare: document.getElementById('btnCompare'),
+        btnUnitC: document.getElementById('btnUnitC'),
+        btnUnitF: document.getElementById('btnUnitF'),
+        btnSound: document.getElementById('btnSound'),
+        heroCutBadge: document.getElementById('heroCutBadge'),
+        specThickness: document.getElementById('specThickness'),
+        specTarget: document.getElementById('specTarget'),
+        specInit: document.getElementById('specInit'),
+        stageGrid: document.getElementById('stageGrid'),
+        cardA: document.getElementById('cardA'),
+        cardB: document.getElementById('cardB'),
+        titleA: document.getElementById('titleA'),
+        titleB: document.getElementById('titleB'),
+        phaseA: document.getElementById('phaseA'),
+        phaseB: document.getElementById('phaseB'),
+        coreLedA: document.getElementById('coreLedA'),
+        surfLedA: document.getElementById('surfLedA'),
+        crustLedA: document.getElementById('crustLedA'),
+        coreLedB: document.getElementById('coreLedB'),
+        surfLedB: document.getElementById('surfLedB'),
+        crustLedB: document.getElementById('crustLedB'),
+        canvasA: document.getElementById('canvasA'),
+        canvasB: document.getElementById('canvasB'),
+        probeA: document.getElementById('probeA'),
+        probeB: document.getElementById('probeB'),
+        mRoseA: document.getElementById('mRoseA'),
+        barRoseA: document.getElementById('barRoseA'),
+        mGrayA: document.getElementById('mGrayA'),
+        mCrustA: document.getElementById('mCrustA'),
+        barCrustA: document.getElementById('barCrustA'),
+        mLossA: document.getElementById('mLossA'),
+        mPeakA: document.getElementById('mPeakA'),
+        mTimeA: document.getElementById('mTimeA'),
+        mRoseB: document.getElementById('mRoseB'),
+        barRoseB: document.getElementById('barRoseB'),
+        mGrayB: document.getElementById('mGrayB'),
+        mCrustB: document.getElementById('mCrustB'),
+        barCrustB: document.getElementById('barCrustB'),
+        mLossB: document.getElementById('mLossB'),
+        mPeakB: document.getElementById('mPeakB'),
+        mTimeB: document.getElementById('mTimeB'),
+        deltaBar: document.getElementById('deltaBar'),
+        deltaText: document.getElementById('deltaText'),
+        deltaPills: document.getElementById('deltaPills'),
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        btnPeakJump: document.getElementById('btnPeakJump'),
+        btnPullJump: document.getElementById('btnPullJump'),
+        btnStartJump: document.getElementById('btnStartJump'),
+        btnTimeSync: document.getElementById('btnTimeSync'),
+        timeScrubber: document.getElementById('timeScrubber'),
+        scrubberClock: document.getElementById('scrubberClock'),
+        stageTicks: document.getElementById('stageTicks'),
+        cutsGrid: document.getElementById('cutsGrid'),
+        cutAlphaDisplay: document.getElementById('cutAlphaDisplay'),
+        sliderThickness: document.getElementById('sliderThickness'),
+        valThickness: document.getElementById('valThickness'),
+        sliderTarget: document.getElementById('sliderTarget'),
+        valTarget: document.getElementById('valTarget'),
+        donenessPresets: document.getElementById('donenessPresets'),
+        selectMethodA: document.getElementById('selectMethodA'),
+        selectMethodB: document.getElementById('selectMethodB'),
+        compareMethodGroup: document.getElementById('compareMethodGroup'),
+        sliderPanTemp: document.getElementById('sliderPanTemp'),
+        valPanTemp: document.getElementById('valPanTemp'),
+        sliderOvenTemp: document.getElementById('sliderOvenTemp'),
+        valOvenTemp: document.getElementById('valOvenTemp'),
+        flipGroup: document.getElementById('flipGroup'),
+        initTempGroup: document.getElementById('initTempGroup'),
+        chkAutoPull: document.getElementById('chkAutoPull'),
+        manualPullGroup: document.getElementById('manualPullGroup'),
+        sliderManualPull: document.getElementById('sliderManualPull'),
+        valManualPull: document.getElementById('valManualPull'),
+        timerDisplayBox: document.getElementById('timerDisplayBox'),
+        timerActiveLabel: document.getElementById('timerActiveLabel'),
+        timerActiveCue: document.getElementById('timerActiveCue'),
+        timerCountdown: document.getElementById('timerCountdown'),
+        btnTimerStart: document.getElementById('btnTimerStart'),
+        btnTimerSkip: document.getElementById('btnTimerSkip'),
+        btnTimerReset: document.getElementById('btnTimerReset'),
+        btnTimerDemo: document.getElementById('btnTimerDemo'),
+        btnTestChime: document.getElementById('btnTestChime'),
+        timerStepList: document.getElementById('timerStepList'),
+        inputPresetName: document.getElementById('inputPresetName'),
+        btnSavePreset: document.getElementById('btnSavePreset'),
+        presetList: document.getElementById('presetList'),
+        btnCopyHash: document.getElementById('btnCopyHash'),
+        btnCopyCard: document.getElementById('btnCopyCard'),
+        btnDownloadCard: document.getElementById('btnDownloadCard'),
+        btnPrintCard: document.getElementById('btnPrintCard'),
+        cookCardPre: document.getElementById('cookCardPre'),
+        presetToast: document.getElementById('presetToast'),
+        physicsKvGrid: document.getElementById('physicsKvGrid'),
+        printSheet: document.getElementById('printSheet')
+      };
+
+      const CUT_SVGS = {
+        ribeye: '<svg viewBox="0 0 28 20" fill="none"><path d="M4 13C3 8 7 3 14 3C21 3 25 6 24 12C23 16 17 17 11 16C7 15.5 4.5 15 4 13Z" fill="#d64b5a" fill-opacity="0.35" stroke="#e2b44f" stroke-width="1.4"/><path d="M9 8C13 7 16 10 19 8" stroke="#f3ece1" stroke-width="1.1" stroke-linecap="round"/></svg>',
+        salmon: '<svg viewBox="0 0 28 20" fill="none"><path d="M3 13L7 6L24 5L22 14L3 13Z" fill="#e05a2b" fill-opacity="0.4" stroke="#e2b44f" stroke-width="1.4"/><path d="M10 6.5L8.5 13M15 6L13.5 13.5M20 5.5L18.5 13.5" stroke="#f3ece1" stroke-width="1"/></svg>',
+        pork: '<svg viewBox="0 0 28 20" fill="none"><path d="M5 10C5 5.5 9 3.5 15 4C20 4.5 23 7.5 22 12C21 15.5 16 16.5 11 15.5C7 14.5 5 13 5 10Z" fill="#dca0a2" fill-opacity="0.35" stroke="#e2b44f" stroke-width="1.4"/></svg>',
+        chicken: '<svg viewBox="0 0 28 20" fill="none"><path d="M4 12C5 6 12 4 21 6C24 7 24 12 20 14C14 16 6 15.5 4 12Z" fill="#ede1d5" fill-opacity="0.3" stroke="#e2b44f" stroke-width="1.4"/></svg>',
+        duck: '<svg viewBox="0 0 28 20" fill="none"><path d="M4 12C5 6.5 11 4.5 19 5.5C23 6 24 10 22 13.5C17 16 7 15.5 4 12Z" fill="#d64b5a" fill-opacity="0.35" stroke="#e2b44f" stroke-width="1.4"/><path d="M6 14.5H20" stroke="#e2b44f" stroke-width="2" stroke-linecap="round"/></svg>',
+        roast: '<svg viewBox="0 0 28 20" fill="none"><rect x="4" y="4" width="20" height="12" rx="5" fill="#d64b5a" fill-opacity="0.35" stroke="#e2b44f" stroke-width="1.4"/><line x1="10" y1="4" x2="10" y2="16" stroke="#f3ece1" stroke-width="1"/><line x1="18" y1="4" x2="18" y2="16" stroke="#f3ece1" stroke-width="1"/></svg>'
+      };
+
+      let simA = null;
+      let simB = null;
+      let rafId = null;
+      let lastRafTime = 0;
+
+      // Kitchen timer state
+      const timer = {
+        running: false,
+        demo10x: false,
+        stepIdx: 0,
+        remainingSec: 0,
+        lastTickMs: 0,
+        intervalId: null
+      };
+
+      // =========================================================================
+      // 7. BUILD CUT BUTTONS, PRESETS, COOK CARD & URL HASH
+      // =========================================================================
+      function buildCutButtons() {
+        dom.cutsGrid.innerHTML = '';
+        for (const cut of Object.values(CUTS)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cut-btn';
+          btn.dataset.cut = cut.id;
+          btn.setAttribute('aria-pressed', cut.id === state.cutId ? 'true' : 'false');
+          btn.innerHTML = `${CUT_SVGS[cut.id]}<span class="cut-btn-meta"><span class="cut-btn-name">${cut.shortName}</span><span class="cut-btn-sub">${cut.defaultMm}mm · ${fmtTemp(cut.defaultTarget, 0)}</span></span>`;
+          btn.addEventListener('click', () => {
+            selectCut(cut.id, true);
+          });
+          dom.cutsGrid.appendChild(btn);
+        }
+      }
+
+      function selectCut(cutId, applyDefaults) {
+        const cut = CUTS[cutId] || CUTS.ribeye;
+        state.cutId = cut.id;
+        dom.sliderThickness.min = cut.minMm;
+        dom.sliderThickness.max = cut.maxMm;
+        dom.sliderTarget.min = cut.targetMin;
+        dom.sliderTarget.max = cut.targetMax;
+
+        if (applyDefaults) {
+          state.thicknessMm = cut.defaultMm;
+          state.targetC = cut.defaultTarget;
+          state.activeScenario = '';
+          updateScenarioChips();
+        } else {
+          state.thicknessMm = clamp(state.thicknessMm, cut.minMm, cut.maxMm);
+          state.targetC = clamp(state.targetC, cut.targetMin, cut.targetMax);
+        }
+
+        dom.sliderThickness.value = state.thicknessMm;
+        dom.sliderTarget.value = state.targetC;
+
+        renderDonenessPresets();
+        recomputeSimulations(true);
+      }
+
+      function renderDonenessPresets() {
+        const cut = CUTS[state.cutId];
+        dom.donenessPresets.innerHTML = '';
+        for (const p of cut.presets) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'choice-btn brass';
+          btn.textContent = `${p.label} ${fmtTempShort(p.c)}`;
+          btn.setAttribute('aria-pressed', Math.abs(state.targetC - p.c) < 0.4 ? 'true' : 'false');
+          btn.addEventListener('click', () => {
+            state.targetC = p.c;
+            dom.sliderTarget.value = p.c;
+            renderDonenessPresets();
+            recomputeSimulations(false);
+          });
+          dom.donenessPresets.appendChild(btn);
+        }
+      }
+
+      function getDonenessDescriptor(cut, tempC) {
+        let best = cut.presets[0];
+        let bestDist = Infinity;
+        for (const p of cut.presets) {
+          const d = Math.abs(tempC - p.c);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p;
+          }
+        }
+        return best.label;
+      }
+
+      function updateScenarioChips() {
+        document.querySelectorAll('[data-scenario]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.scenario === state.activeScenario);
+        });
+      }
+
+      function applyScenario(key) {
+        state.activeScenario = key;
+        if (key === 'ribeye-duel') {
+          state.cutId = 'ribeye';
+          state.thicknessMm = 38;
+          state.targetC = 55.0;
+          state.methodA = 'reverse';
+          state.methodB = 'pan';
+          state.compareMode = true;
+          state.panTempC = 250;
+          state.ovenTempC = 115;
+          state.flipCadence = '45';
+          state.initTempC = 4;
+        } else if (key === 'salmon-silky') {
+          state.cutId = 'salmon';
+          state.thicknessMm = 28;
+          state.targetC = 50.0;
+          state.methodA = 'sousvide';
+          state.methodB = 'pan';
+          state.compareMode = true;
+          state.panTempC = 230;
+          state.flipCadence = 'single';
+          state.initTempC = 4;
+        } else if (key === 'roast-prime') {
+          state.cutId = 'roast';
+          state.thicknessMm = 75;
+          state.targetC = 54.0;
+          state.methodA = 'reverse';
+          state.methodB = 'pan';
+          state.compareMode = true;
+          state.panTempC = 260;
+          state.ovenTempC = 110;
+          state.flipCadence = '90';
+          state.initTempC = 4;
+        } else if (key === 'duck-crispy') {
+          state.cutId = 'duck';
+          state.thicknessMm = 26;
+          state.targetC = 54.0;
+          state.methodA = 'pan';
+          state.methodB = 'reverse';
+          state.compareMode = true;
+          state.panTempC = 225;
+          state.ovenTempC = 115;
+          state.flipCadence = 'single';
+          state.initTempC = 4;
+        }
+        state.autoPull = true;
+        syncControlsFromState();
+        updateScenarioChips();
+        selectCut(state.cutId, false);
+        jumpToPeak();
+      }
+
+      // =========================================================================
+      // 8. RECOMPUTE SIMULATIONS & UPDATE UI
+      // =========================================================================
+      function recomputeSimulations(resetTimerFlag) {
+        const cut = CUTS[state.cutId];
+        simA = solveOptimalMethod(state.methodA, cut, state);
+        simB = solveOptimalMethod(state.methodB, cut, state);
+
+        if (state.syncMode === 'real') {
+          const maxTotal = Math.max(simA.totalTime, simB.totalTime);
+          state.realTimeSec = clamp(state.realTimeSec, 0, maxTotal);
+        }
+
+        updateStaticBadges();
+        updateMetricsScorecards();
+        updateStageTicks();
+        renderCookCard();
+        renderPhysicsKv();
+        if (resetTimerFlag !== false) {
+          resetKitchenTimer();
+        } else {
+          renderTimerStepList();
+        }
+        syncHashFromState();
+        renderCurrentFrame();
+      }
+
+      function updateStaticBadges() {
+        const cut = CUTS[state.cutId];
+        const inches = (state.thicknessMm / 25.4).toFixed(2);
+        const alpha = getCutAlpha(cut);
+
+        dom.heroCutBadge.innerHTML = `${CUT_SVGS[cut.id]}<span>${cut.name}</span>`;
+        dom.specThickness.textContent = `${state.thicknessMm} mm (${inches}")`;
+        dom.specTarget.innerHTML = `Target <strong>${fmtTemp(state.targetC)}</strong>`;
+        dom.specInit.textContent = `Start ${fmtTemp(state.initTempC, 0)}`;
+        dom.cutAlphaDisplay.textContent = `α = ${(alpha * 1e7).toFixed(2)}e-7 m²/s`;
+
+        dom.valThickness.textContent = `${state.thicknessMm} mm (${inches}")`;
+        dom.valTarget.textContent = `${fmtTemp(state.targetC)} (${getDonenessDescriptor(cut, state.targetC)})`;
+        dom.valPanTemp.textContent = fmtTemp(state.panTempC, 0);
+        dom.valOvenTemp.textContent = fmtTemp(state.ovenTempC, 0);
+        dom.valManualPull.textContent = fmtTemp(state.manualPullC, 1);
+
+        dom.titleA.textContent = simA.methodName;
+        dom.titleB.textContent = simB.methodName;
+
+        dom.stageGrid.classList.toggle('single-mode', !state.compareMode);
+        dom.cardB.hidden = !state.compareMode;
+        dom.compareMethodGroup.hidden = !state.compareMode;
+        dom.deltaBar.hidden = !state.compareMode;
+
+        // Refresh cut button sublabels in active unit
+        dom.cutsGrid.querySelectorAll('.cut-btn').forEach((btn) => {
+          const cObj = CUTS[btn.dataset.cut];
+          btn.setAttribute('aria-pressed', cObj.id === state.cutId ? 'true' : 'false');
+          const sub = btn.querySelector('.cut-btn-sub');
+          if (sub) sub.textContent = `${cObj.defaultMm}mm · ${fmtTemp(cObj.defaultTarget, 0)}`;
+        });
+      }
+
+      function updateMetricsScorecards() {
+        const a = simA;
+        const b = simB;
+
+        dom.mRoseA.textContent = `${a.metrics.rosePct}%`;
+        dom.barRoseA.style.width = `${a.metrics.rosePct}%`;
+        dom.mGrayA.textContent = `${a.metrics.grayMm} mm`;
+        dom.mCrustA.textContent = `${a.metrics.crustPct}%`;
+        dom.barCrustA.style.width = `${a.metrics.crustPct}%`;
+        dom.mLossA.textContent = `${a.metrics.lossPct}%`;
+        dom.mPeakA.textContent = `${fmtTempShort(a.pullCoreTemp)} → ${fmtTempShort(a.peakCoreTemp)}`;
+        dom.mTimeA.textContent = fmtDuration(a.totalTime);
+
+        dom.mRoseB.textContent = `${b.metrics.rosePct}%`;
+        dom.barRoseB.style.width = `${b.metrics.rosePct}%`;
+        dom.mGrayB.textContent = `${b.metrics.grayMm} mm`;
+        dom.mCrustB.textContent = `${b.metrics.crustPct}%`;
+        dom.barCrustB.style.width = `${b.metrics.crustPct}%`;
+        dom.mLossB.textContent = `${b.metrics.lossPct}%`;
+        dom.mPeakB.textContent = `${fmtTempShort(b.pullCoreTemp)} → ${fmtTempShort(b.peakCoreTemp)}`;
+        dom.mTimeB.textContent = fmtDuration(b.totalTime);
+
+        // Delta summary
+        const dRose = a.metrics.rosePct - b.metrics.rosePct;
+        const dGray = Number((a.metrics.grayMm - b.metrics.grayMm).toFixed(1));
+        const dLoss = Number((a.metrics.lossPct - b.metrics.lossPct).toFixed(1));
+        const dTime = a.totalTime - b.totalTime;
+
+        const roseWord = dRose >= 0 ? `+${dRose}%` : `${dRose}%`;
+        const lossWord = dLoss <= 0 ? `${dLoss}%` : `+${dLoss}%`;
+        const timeWord = dTime >= 0 ? `+${fmtDuration(dTime)}` : `-${fmtDuration(Math.abs(dTime))}`;
+
+        dom.deltaText.innerHTML = `<strong>${a.methodName}</strong> vs <strong>${b.methodName}</strong>:`;
+        dom.deltaPills.innerHTML = `
+          <span class="delta-pill ${dRose >= 0 ? 'good' : ''}">${roseWord} Edge-to-Edge Rose</span>
+          <span class="delta-pill">${dGray <= 0 ? '' : '+'}${dGray} mm Gray Band</span>
+          <span class="delta-pill">${lossWord} Moisture Loss</span>
+          <span class="delta-pill">${timeWord} Total Time</span>
+        `;
+      }
+
+      function updateStageTicks() {
+        dom.stageTicks.innerHTML = '';
+        if (!simA) return;
+        const total = simA.totalTime;
+        let lastPct = -20;
+        const majorSet = new Set(['Oven Stage', 'Water Bath', 'Sear Start', 'Skillet Sear', 'Torch / Iron', 'Peak']);
+        for (const ev of simA.events) {
+          const pct = clamp((ev.t / total) * 100, 4, 96);
+          const isMajor = majorSet.has(ev.label);
+          if (!isMajor && pct - lastPct < 12) continue;
+          if (pct - lastPct < 6) {
+            if (ev.label === 'Peak' && dom.stageTicks.lastElementChild) {
+              // Replace previous close minor/intermediate tick with Peak at end
+              dom.stageTicks.lastElementChild.remove();
+            } else {
+              continue;
+            }
+          }
+          lastPct = pct;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stage-tick';
+          btn.style.left = `${pct}%`;
+          btn.textContent = ev.label;
+          btn.addEventListener('click', () => {
+            if (state.syncMode === 'real') {
+              state.realTimeSec = ev.t;
+            } else {
+              state.progress = clamp(ev.t / simA.totalTime, 0, 1);
+            }
+            pausePlayback();
+            renderCurrentFrame();
+          });
+          dom.stageTicks.appendChild(btn);
+        }
+      }
+
+      function getCurrentTimes() {
+        if (!simA || !simB) return { tA: 0, tB: 0 };
+        if (state.syncMode === 'real') {
+          return {
+            tA: Math.min(state.realTimeSec, simA.totalTime),
+            tB: Math.min(state.realTimeSec, simB.totalTime)
+          };
+        }
+        return {
+          tA: state.progress * simA.totalTime,
+          tB: state.progress * simB.totalTime
+        };
+      }
+
+      function updatePhasePill(el, phaseStr) {
+        el.textContent = phaseStr;
+        el.classList.toggle('is-sear', /sear|torch/i.test(phaseStr));
+        el.classList.toggle('is-peak', /peak/i.test(phaseStr));
+      }
+
+      function renderCurrentFrame() {
+        if (!simA || !simB) return;
+        const cut = CUTS[state.cutId];
+        const { tA, tB } = getCurrentTimes();
+
+        const frameA = sampleFrameAtTime(simA, tA);
+        const frameB = sampleFrameAtTime(simB, tB);
+
+        if (frameA) {
+          const crustNowA = Math.round(((Math.max(frameA.brown[0], frameA.brown[1]) + Math.max(frameA.brown[SLICE_COUNT - 1], frameA.brown[SLICE_COUNT - 2])) * 0.5) * 100);
+          dom.coreLedA.textContent = fmtTemp(frameA.coreTemp);
+          dom.surfLedA.textContent = fmtTemp(Math.max(frameA.topTemp, frameA.botTemp), 1);
+          dom.crustLedA.textContent = `${crustNowA}%`;
+          updatePhasePill(dom.phaseA, frameA.phase);
+          renderCanvasStage(dom.canvasA, simA, frameA, cut, state.probeNormA, dom.probeA);
+        }
+
+        if (state.compareMode && frameB) {
+          const crustNowB = Math.round(((Math.max(frameB.brown[0], frameB.brown[1]) + Math.max(frameB.brown[SLICE_COUNT - 1], frameB.brown[SLICE_COUNT - 2])) * 0.5) * 100);
+          dom.coreLedB.textContent = fmtTemp(frameB.coreTemp);
+          dom.surfLedB.textContent = fmtTemp(Math.max(frameB.topTemp, frameB.botTemp), 1);
+          dom.crustLedB.textContent = `${crustNowB}%`;
+          updatePhasePill(dom.phaseB, frameB.phase);
+          renderCanvasStage(dom.canvasB, simB, frameB, cut, state.probeNormB, dom.probeB);
+        }
+
+        // Update scrubber UI
+        if (state.syncMode === 'real') {
+          const maxTotal = Math.max(simA.totalTime, simB.totalTime);
+          dom.timeScrubber.value = Math.round((state.realTimeSec / maxTotal) * 1000);
+          dom.scrubberClock.textContent = `${fmtDuration(state.realTimeSec)} / ${fmtDuration(maxTotal)}`;
+        } else {
+          dom.timeScrubber.value = Math.round(state.progress * 1000);
+          const pctLabel = state.progress >= 0.99 ? 'Peak' : `${Math.round(state.progress * 100)}%`;
+          dom.scrubberClock.textContent = `${pctLabel} · ${fmtDuration(tA)}`;
+        }
+      }
+
+      // =========================================================================
+      // 9. PLAYBACK ANIMATION LOOP
+      // =========================================================================
+      function startPlayback() {
+        if (state.playing) return;
+        const maxTotal = state.syncMode === 'real' ? Math.max(simA.totalTime, simB.totalTime) : simA.totalTime;
+        if (state.syncMode === 'real' && state.realTimeSec >= maxTotal - 0.5) {
+          state.realTimeSec = 0;
+        } else if (state.syncMode === 'aligned' && state.progress >= 0.995) {
+          state.progress = 0;
+        }
+
+        state.playing = true;
+        dom.btnPlayPause.textContent = '❚❚ Pause';
+        dom.btnPlayPause.setAttribute('aria-pressed', 'true');
+        lastRafTime = performance.now();
+        rafId = requestAnimationFrame(tickPlayback);
+      }
+
+      function pausePlayback() {
+        state.playing = false;
+        dom.btnPlayPause.textContent = '▶ Play Heat Wave';
+        dom.btnPlayPause.setAttribute('aria-pressed', 'false');
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function tickPlayback(now) {
+        if (!state.playing) return;
+        const dtReal = Math.min(0.1, (now - lastRafTime) / 1000);
+        lastRafTime = now;
+        const simStep = dtReal * state.speed;
+
+        if (state.syncMode === 'real') {
+          const maxTotal = Math.max(simA.totalTime, simB.totalTime);
+          state.realTimeSec = Math.min(maxTotal, state.realTimeSec + simStep);
+          renderCurrentFrame();
+          if (state.realTimeSec >= maxTotal) {
+            pausePlayback();
+            return;
+          }
+        } else {
+          const refDur = Math.max(120, simA.totalTime);
+          state.progress = Math.min(1.0, state.progress + simStep / refDur);
+          renderCurrentFrame();
+          if (state.progress >= 1.0) {
+            pausePlayback();
+            return;
+          }
+        }
+        rafId = requestAnimationFrame(tickPlayback);
+      }
+
+      function jumpToPeak() {
+        pausePlayback();
+        if (state.syncMode === 'real') {
+          state.realTimeSec = Math.max(simA.totalTime, simB.totalTime);
+        } else {
+          state.progress = 1.0;
+        }
+        renderCurrentFrame();
+      }
+
+      function jumpToPull() {
+        pausePlayback();
+        if (state.syncMode === 'real') {
+          state.realTimeSec = simA.pullTime;
+        } else {
+          state.progress = clamp(simA.pullTime / simA.totalTime, 0, 1);
+        }
+        renderCurrentFrame();
+      }
+
+      // =========================================================================
+      // 10. LIVE STEP-BY-STEP KITCHEN TIMER
+      // =========================================================================
+      function resetKitchenTimer() {
+        stopKitchenTimer();
+        timer.stepIdx = 0;
+        timer.remainingSec = simA && simA.steps.length ? simA.steps[0].duration : 0;
+        renderTimerDisplay();
+        renderTimerStepList();
+      }
+
+      function stopKitchenTimer() {
+        timer.running = false;
+        if (timer.intervalId) {
+          clearInterval(timer.intervalId);
+          timer.intervalId = null;
+        }
+        dom.btnTimerStart.textContent = 'Start Timer';
+      }
+
+      function startKitchenTimer() {
+        ensureAudioContext();
+        if (timer.running) {
+          stopKitchenTimer();
+          dom.btnTimerStart.textContent = 'Resume Timer';
+          return;
+        }
+        if (!simA || !simA.steps.length) return;
+        if (timer.stepIdx >= simA.steps.length) {
+          timer.stepIdx = 0;
+          timer.remainingSec = simA.steps[0].duration;
+        }
+        timer.running = true;
+        timer.lastTickMs = performance.now();
+        dom.btnTimerStart.textContent = 'Pause Timer';
+        playBrassChime('sear');
+
+        timer.intervalId = setInterval(() => {
+          const now = performance.now();
+          const dt = ((now - timer.lastTickMs) / 1000) * (timer.demo10x ? 10 : 1);
+          timer.lastTickMs = now;
+          timer.remainingSec -= dt;
+
+          if (timer.remainingSec <= 0) {
+            advanceTimerStep();
+          } else {
+            renderTimerDisplay();
+          }
+        }, 200);
+      }
+
+      function advanceTimerStep() {
+        if (!simA || !simA.steps.length) return;
+        timer.stepIdx++;
+        if (timer.stepIdx >= simA.steps.length) {
+          stopKitchenTimer();
+          timer.remainingSec = 0;
+          dom.timerActiveLabel.textContent = 'Service Ready · Peak Rest Reached!';
+          dom.timerActiveCue.textContent = `Target core ${fmtTemp(simA.peakCoreTemp)} achieved.`;
+          dom.timerCountdown.textContent = '00:00';
+          flashTimerBox();
+          playBrassChime('bell');
+          renderTimerStepList();
+          return;
+        }
+
+        const nextStep = simA.steps[timer.stepIdx];
+        timer.remainingSec = nextStep.duration;
+        flashTimerBox();
+        playBrassChime(nextStep.kind === 'flip' ? 'flip' : 'bell');
+        renderTimerDisplay();
+        renderTimerStepList();
+      }
+
+      function flashTimerBox() {
+        dom.timerDisplayBox.classList.add('alert-flash');
+        setTimeout(() => dom.timerDisplayBox.classList.remove('alert-flash'), 900);
+      }
+
+      function renderTimerDisplay() {
+        if (!simA || !simA.steps.length) return;
+        if (timer.stepIdx >= simA.steps.length) return;
+        const step = simA.steps[timer.stepIdx];
+        dom.timerActiveLabel.textContent = `Step ${timer.stepIdx + 1}/${simA.steps.length} · ${step.title}`;
+        dom.timerActiveCue.textContent = step.cue;
+        dom.timerCountdown.textContent = fmtClock(timer.remainingSec);
+      }
+
+      function renderTimerStepList() {
+        dom.timerStepList.innerHTML = '';
+        if (!simA) return;
+        simA.steps.forEach((step, idx) => {
+          const li = document.createElement('li');
+          li.className = 'step-item';
+          if (idx === timer.stepIdx) li.classList.add('active');
+          else if (idx < timer.stepIdx) li.classList.add('done');
+
+          li.innerHTML = `
+            <div class="step-name">
+              <span class="step-idx">${idx + 1}</span>
+              <span>${step.title}</span>
+            </div>
+            <span class="step-dur">${fmtDuration(step.duration)}</span>
+          `;
+          dom.timerStepList.appendChild(li);
+        });
+      }
+
+      // =========================================================================
+      // 11. PRESETS, COOK CARD EXPORT & URL HASH SHARING
+      // =========================================================================
+      const DEFAULT_PRESETS = [
+        {
+          name: 'House 38mm Ribeye Reverse Sear',
+          cutId: 'ribeye',
+          thicknessMm: 38,
+          targetC: 55,
+          methodA: 'reverse',
+          methodB: 'pan',
+          panTempC: 250,
+          ovenTempC: 115,
+          flipCadence: '45',
+          initTempC: 4
+        },
+        {
+          name: 'Silky Sous-Vide Salmon 28mm',
+          cutId: 'salmon',
+          thicknessMm: 28,
+          targetC: 50,
+          methodA: 'sousvide',
+          methodB: 'pan',
+          panTempC: 230,
+          ovenTempC: 110,
+          flipCadence: 'single',
+          initTempC: 4
+        },
+        {
+          name: 'Holiday 75mm Prime Standing Roast',
+          cutId: 'roast',
+          thicknessMm: 75,
+          targetC: 54,
+          methodA: 'reverse',
+          methodB: 'pan',
+          panTempC: 260,
+          ovenTempC: 110,
+          flipCadence: '90',
+          initTempC: 4
+        }
+      ];
+
+      function getSavedPresets() {
+        const stored = safeStorageGet('presets', null);
+        if (Array.isArray(stored) && stored.length > 0) return stored;
+        return DEFAULT_PRESETS;
+      }
+
+      function renderPresetList() {
+        const list = getSavedPresets();
+        dom.presetList.innerHTML = '';
+        list.forEach((p, idx) => {
+          const cut = CUTS[p.cutId] || CUTS.ribeye;
+          const row = document.createElement('div');
+          row.className = 'preset-row';
+          row.innerHTML = `
+            <button type="button" class="preset-load">
+              <strong>${escapeHtml(p.name)}</strong>
+              <span>${cut.shortName} · ${p.thicknessMm}mm · ${fmtTemp(p.targetC, 0)} · ${METHOD_NAMES[p.methodA]}</span>
+            </button>
+            <button type="button" class="mini-chip" aria-label="Delete preset ${escapeHtml(p.name)}">×</button>
+          `;
+          row.querySelector('.preset-load').addEventListener('click', () => {
+            loadPresetObject(p);
+            showToast(`Loaded "${p.name}"`);
+          });
+          row.querySelector('.mini-chip').addEventListener('click', () => {
+            const next = getSavedPresets().filter((_, i) => i !== idx);
+            safeStorageSet('presets', next);
+            renderPresetList();
+            showToast('Preset removed');
+          });
+          dom.presetList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      function loadPresetObject(p) {
+        state.cutId = CUTS[p.cutId] ? p.cutId : 'ribeye';
+        state.thicknessMm = clamp(Number(p.thicknessMm) || 38, CUTS[state.cutId].minMm, CUTS[state.cutId].maxMm);
+        state.targetC = clamp(Number(p.targetC) || 55, CUTS[state.cutId].targetMin, CUTS[state.cutId].targetMax);
+        state.methodA = METHOD_NAMES[p.methodA] ? p.methodA : 'reverse';
+        state.methodB = METHOD_NAMES[p.methodB] ? p.methodB : 'pan';
+        state.panTempC = clamp(Number(p.panTempC) || 250, 180, 285);
+        state.ovenTempC = clamp(Number(p.ovenTempC) || 115, 95, 150);
+        state.flipCadence = ['15', '45', '90', 'single'].includes(String(p.flipCadence)) ? String(p.flipCadence) : '45';
+        state.initTempC = Number(p.initTempC) === 18 ? 18 : 4;
+        state.activeScenario = '';
+        syncControlsFromState();
+        updateScenarioChips();
+        selectCut(state.cutId, false);
+        jumpToPeak();
+      }
+
+      function renderCookCard() {
+        if (!simA) return;
+        const cut = CUTS[state.cutId];
+        const inches = (state.thicknessMm / 25.4).toFixed(2);
+        const lines = [
+          `SEAR & REST — BUTCHER COOK CARD`,
+          `========================================`,
+          `Cut:          ${cut.name} (${state.thicknessMm} mm / ${inches}")`,
+          `Start Temp:   ${fmtTemp(state.initTempC, 0)}`,
+          `Method:       ${simA.methodName}`,
+          `Pull Temp:    ${fmtTemp(simA.pullCoreTemp)}`,
+          `Carry-Over:   ${fmtTemp(simA.peakCoreTemp)} (${fmtDeltaTemp(simA.carryOverDelta)})`,
+          `Total Time:   ${fmtDuration(simA.totalTime)} (Cook ${fmtDuration(simA.cookTime)} + Rest ${fmtDuration(simA.restTime)})`,
+          `Projected:    ${simA.metrics.rosePct}% Edge-to-Edge Rose | ${simA.metrics.grayMm} mm Gray Band | ${simA.metrics.crustPct}% Crust | ${simA.metrics.lossPct}% Moisture Loss`,
+          ``,
+          `COOKING SEQUENCE:`
+        ];
+        simA.steps.forEach((s, i) => {
+          lines.push(`  ${i + 1}. [${fmtDuration(s.duration)}] ${s.title} — ${s.cue}`);
+        });
+        const cardText = lines.join('\n');
+        dom.cookCardPre.textContent = cardText;
+        dom.printSheet.textContent = cardText;
+      }
+
+      function renderPhysicsKv() {
+        const cut = CUTS[state.cutId];
+        const alpha = getCutAlpha(cut);
+        const dxMm = (state.thicknessMm / SLICE_COUNT).toFixed(3);
+        const biPan = ((380 * (state.thicknessMm / 2000)) / cut.k).toFixed(1);
+        const biOven = ((16.5 * (state.thicknessMm / 2000)) / cut.k).toFixed(2);
+        dom.physicsKvGrid.innerHTML = `
+          <div class="kv-box"><div class="kv-k">Thermal Diffusivity α</div><div class="kv-v">${(alpha * 1e7).toFixed(3)} × 10⁻⁷ m²/s</div></div>
+          <div class="kv-box"><div class="kv-k">Slice Resolution Δx</div><div class="kv-v">${dxMm} mm (80 slices)</div></div>
+          <div class="kv-box"><div class="kv-k">Skillet Biot Number Bi</div><div class="kv-v">${biPan} (Surface-Limited)</div></div>
+          <div class="kv-box"><div class="kv-k">Oven Biot Number Bi</div><div class="kv-v">${biOven} (Gentle Core Climb)</div></div>
+          <div class="kv-box"><div class="kv-k">Conductivity / Density</div><div class="kv-v">${cut.k} W/mK · ${cut.rho} kg/m³</div></div>
+          <div class="kv-box"><div class="kv-k">Overcook Denature T</div><div class="kv-v">&gt; ${fmtTemp(cut.overcookThresh, 0)}</div></div>
+        `;
+      }
+
+      function syncHashFromState() {
+        const params = new URLSearchParams({
+          cut: state.cutId,
+          mm: String(state.thicknessMm),
+          method: state.methodA,
+          compare: state.compareMode ? state.methodB : 'off',
+          target: state.targetC.toFixed(1),
+          pan: String(state.panTempC),
+          oven: String(state.ovenTempC),
+          flip: state.flipCadence,
+          init: String(state.initTempC)
+        });
+        try {
+          history.replaceState(null, '', '#' + params.toString());
+        } catch {
+          // Ignore restricted environments
+        }
+      }
+
+      function loadStateFromHash() {
+        if (!window.location.hash || window.location.hash.length < 2) return false;
+        try {
+          const params = new URLSearchParams(window.location.hash.slice(1));
+          const cutId = params.get('cut');
+          if (!cutId || !CUTS[cutId]) return false;
+          const cut = CUTS[cutId];
+          state.cutId = cutId;
+          state.thicknessMm = clamp(Number(params.get('mm')) || cut.defaultMm, cut.minMm, cut.maxMm);
+          state.targetC = clamp(Number(params.get('target')) || cut.defaultTarget, cut.targetMin, cut.targetMax);
+          const mA = params.get('method');
+          if (mA && METHOD_NAMES[mA]) state.methodA = mA;
+          const cmp = params.get('compare');
+          if (cmp === 'off') {
+            state.compareMode = false;
+          } else if (cmp && METHOD_NAMES[cmp]) {
+            state.compareMode = true;
+            state.methodB = cmp;
+          }
+          state.panTempC = clamp(Number(params.get('pan')) || 250, 180, 285);
+          state.ovenTempC = clamp(Number(params.get('oven')) || 115, 95, 150);
+          const fl = params.get('flip');
+          if (fl && ['15', '45', '90', 'single'].includes(fl)) state.flipCadence = fl;
+          const ini = Number(params.get('init'));
+          if (ini === 4 || ini === 18) state.initTempC = ini;
+          state.activeScenario = '';
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function showToast(msg) {
+        dom.presetToast.textContent = msg;
+        setTimeout(() => {
+          if (dom.presetToast.textContent === msg) dom.presetToast.textContent = '';
+        }, 2600);
+      }
+
+      function syncControlsFromState() {
+        dom.btnCompare.setAttribute('aria-pressed', String(state.compareMode));
+        dom.btnUnitC.setAttribute('aria-pressed', String(state.unit === 'C'));
+        dom.btnUnitF.setAttribute('aria-pressed', String(state.unit === 'F'));
+        dom.btnSound.setAttribute('aria-pressed', String(state.soundOn));
+        dom.btnSound.textContent = state.soundOn ? 'Sound: On' : 'Sound: Off';
+
+        dom.selectMethodA.value = state.methodA;
+        dom.selectMethodB.value = state.methodB;
+        dom.sliderPanTemp.value = state.panTempC;
+        dom.sliderOvenTemp.value = state.ovenTempC;
+        dom.chkAutoPull.checked = state.autoPull;
+        dom.manualPullGroup.hidden = state.autoPull;
+        dom.sliderManualPull.value = state.manualPullC;
+
+        dom.flipGroup.querySelectorAll('[data-flip]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.flip === state.flipCadence));
+        });
+        dom.initTempGroup.querySelectorAll('[data-init]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(Number(b.dataset.init) === state.initTempC));
+        });
+      }
+
+      // =========================================================================
+      // 12. EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      function bindProbeEvents(canvas, isCardA) {
+        const updateProbe = (clientY) => {
+          const rect = canvas.getBoundingClientRect();
+          const padTop = 28;
+          const padBot = 36;
+          const slabH = rect.height - padTop - padBot;
+          const norm = clamp((clientY - rect.top - padTop) / slabH, 0, 1);
+          if (isCardA) state.probeNormA = norm;
+          else state.probeNormB = norm;
+          renderCurrentFrame();
+        };
+
+        canvas.addEventListener('pointermove', (e) => updateProbe(e.clientY));
+        canvas.addEventListener('pointerdown', (e) => updateProbe(e.clientY));
+        canvas.addEventListener('pointerleave', () => {
+          if (isCardA) state.probeNormA = null;
+          else state.probeNormB = null;
+          renderCurrentFrame();
+        });
+      }
+
+      function bindAllEvents() {
+        dom.btnCompare.addEventListener('click', () => {
+          state.compareMode = !state.compareMode;
+          syncControlsFromState();
+          updateStaticBadges();
+          syncHashFromState();
+          renderCurrentFrame();
+          requestAnimationFrame(renderCurrentFrame);
+        });
+
+        dom.btnUnitC.addEventListener('click', () => {
+          state.unit = 'C';
+          safeStorageSet('unit', 'C');
+          syncControlsFromState();
+          renderDonenessPresets();
+          recomputeSimulations(false);
+        });
+
+        dom.btnUnitF.addEventListener('click', () => {
+          state.unit = 'F';
+          safeStorageSet('unit', 'F');
+          syncControlsFromState();
+          renderDonenessPresets();
+          recomputeSimulations(false);
+        });
+
+        dom.btnSound.addEventListener('click', () => {
+          ensureAudioContext();
+          state.soundOn = !state.soundOn;
+          safeStorageSet('sound', state.soundOn);
+          syncControlsFromState();
+          if (state.soundOn) playBrassChime('test');
+        });
+
+        document.querySelectorAll('[data-scenario]').forEach((btn) => {
+          btn.addEventListener('click', () => applyScenario(btn.dataset.scenario));
+        });
+
+        dom.sliderThickness.addEventListener('input', () => {
+          state.thicknessMm = Number(dom.sliderThickness.value);
+          state.activeScenario = '';
+          updateScenarioChips();
+          recomputeSimulations(true);
+        });
+
+        dom.sliderTarget.addEventListener('input', () => {
+          state.targetC = Number(dom.sliderTarget.value);
+          state.activeScenario = '';
+          updateScenarioChips();
+          renderDonenessPresets();
+          recomputeSimulations(true);
+        });
+
+        dom.selectMethodA.addEventListener('change', () => {
+          state.methodA = dom.selectMethodA.value;
+          state.activeScenario = '';
+          updateScenarioChips();
+          recomputeSimulations(true);
+        });
+
+        dom.selectMethodB.addEventListener('change', () => {
+          state.methodB = dom.selectMethodB.value;
+          state.activeScenario = '';
+          updateScenarioChips();
+          recomputeSimulations(false);
+        });
+
+        dom.sliderPanTemp.addEventListener('input', () => {
+          state.panTempC = Number(dom.sliderPanTemp.value);
+          recomputeSimulations(true);
+        });
+
+        dom.sliderOvenTemp.addEventListener('input', () => {
+          state.ovenTempC = Number(dom.sliderOvenTemp.value);
+          recomputeSimulations(true);
+        });
+
+        dom.flipGroup.querySelectorAll('[data-flip]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.flipCadence = btn.dataset.flip;
+            syncControlsFromState();
+            recomputeSimulations(true);
+          });
+        });
+
+        dom.initTempGroup.querySelectorAll('[data-init]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.initTempC = Number(btn.dataset.init);
+            syncControlsFromState();
+            recomputeSimulations(true);
+          });
+        });
+
+        dom.chkAutoPull.addEventListener('change', () => {
+          state.autoPull = dom.chkAutoPull.checked;
+          if (!state.autoPull && simA) {
+            state.manualPullC = clamp(Number(simA.pullCoreTemp.toFixed(1)), 35, 74);
+            dom.sliderManualPull.value = state.manualPullC;
+          }
+          syncControlsFromState();
+          recomputeSimulations(true);
+        });
+
+        dom.sliderManualPull.addEventListener('input', () => {
+          state.manualPullC = Number(dom.sliderManualPull.value);
+          recomputeSimulations(true);
+        });
+
+        // Transport
+        dom.btnPlayPause.addEventListener('click', () => {
+          if (state.playing) pausePlayback();
+          else startPlayback();
+        });
+
+        dom.btnPeakJump.addEventListener('click', jumpToPeak);
+        dom.btnPullJump.addEventListener('click', jumpToPull);
+        dom.btnStartJump.addEventListener('click', () => {
+          pausePlayback();
+          state.progress = 0;
+          state.realTimeSec = 0;
+          renderCurrentFrame();
+        });
+
+        document.querySelectorAll('.speed-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.speed = Number(btn.dataset.speed);
+            document.querySelectorAll('.speed-btn').forEach((b) => {
+              b.setAttribute('aria-pressed', String(b === btn));
+            });
+          });
+        });
+
+        dom.btnTimeSync.addEventListener('click', () => {
+          if (state.syncMode === 'aligned') {
+            state.syncMode = 'real';
+            state.realTimeSec = state.progress * Math.max(simA.totalTime, simB.totalTime);
+            dom.btnTimeSync.textContent = 'Scale: Real Clock';
+            dom.btnTimeSync.setAttribute('aria-pressed', 'true');
+          } else {
+            const maxTotal = Math.max(simA.totalTime, simB.totalTime);
+            state.progress = clamp(state.realTimeSec / maxTotal, 0, 1);
+            state.syncMode = 'aligned';
+            dom.btnTimeSync.textContent = 'Scale: Aligned';
+            dom.btnTimeSync.setAttribute('aria-pressed', 'false');
+          }
+          renderCurrentFrame();
+        });
+
+        dom.timeScrubber.addEventListener('input', () => {
+          pausePlayback();
+          const frac = Number(dom.timeScrubber.value) / 1000;
+          if (state.syncMode === 'real') {
+            const maxTotal = Math.max(simA.totalTime, simB.totalTime);
+            state.realTimeSec = frac * maxTotal;
+          } else {
+            state.progress = frac;
+          }
+          renderCurrentFrame();
+        });
+
+        // Tabs
+        const tabs = [
+          { btn: document.getElementById('tabBtnTimer'), pane: document.getElementById('tabPaneTimer'), id: 'timer' },
+          { btn: document.getElementById('tabBtnPresets'), pane: document.getElementById('tabPanePresets'), id: 'presets' },
+          { btn: document.getElementById('tabBtnPhysics'), pane: document.getElementById('tabPanePhysics'), id: 'physics' }
+        ];
+        tabs.forEach((t) => {
+          t.btn.addEventListener('click', () => {
+            state.activeTab = t.id;
+            tabs.forEach((other) => {
+              const sel = other.id === t.id;
+              other.btn.setAttribute('aria-selected', String(sel));
+              other.pane.hidden = !sel;
+            });
+          });
+        });
+
+        // Timer buttons
+        dom.btnTimerStart.addEventListener('click', startKitchenTimer);
+        dom.btnTimerSkip.addEventListener('click', () => {
+          ensureAudioContext();
+          advanceTimerStep();
+        });
+        dom.btnTimerReset.addEventListener('click', resetKitchenTimer);
+        dom.btnTimerDemo.addEventListener('click', () => {
+          timer.demo10x = !timer.demo10x;
+          dom.btnTimerDemo.setAttribute('aria-pressed', String(timer.demo10x));
+        });
+        dom.btnTestChime.addEventListener('click', () => {
+          ensureAudioContext();
+          playBrassChime('test');
+          flashTimerBox();
+        });
+
+        // Presets & Cook Card
+        dom.btnSavePreset.addEventListener('click', () => {
+          const cut = CUTS[state.cutId];
+          const rawName = dom.inputPresetName.value.trim();
+          const name = rawName || `${cut.shortName} ${state.thicknessMm}mm (${METHOD_NAMES[state.methodA]})`;
+          const list = getSavedPresets();
+          const entry = {
+            name,
+            cutId: state.cutId,
+            thicknessMm: state.thicknessMm,
+            targetC: state.targetC,
+            methodA: state.methodA,
+            methodB: state.methodB,
+            panTempC: state.panTempC,
+            ovenTempC: state.ovenTempC,
+            flipCadence: state.flipCadence,
+            initTempC: state.initTempC
+          };
+          safeStorageSet('presets', [entry, ...list].slice(0, 12));
+          dom.inputPresetName.value = '';
+          renderPresetList();
+          showToast(`Saved "${name}"`);
+        });
+
+        dom.btnCopyHash.addEventListener('click', () => {
+          syncHashFromState();
+          const url = window.location.href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(() => showToast('Recipe link copied to clipboard')).catch(() => showToast('URL hash updated in address bar'));
+          } else {
+            showToast('URL hash updated in address bar');
+          }
+        });
+
+        dom.btnCopyCard.addEventListener('click', () => {
+          const text = dom.cookCardPre.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('Cook Card copied to clipboard')).catch(() => showToast('Copy blocked — select text above'));
+          }
+        });
+
+        dom.btnDownloadCard.addEventListener('click', () => {
+          const blob = new Blob([dom.cookCardPre.textContent], { type: 'text/plain;charset=utf-8' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `sear-rest-${state.cutId}-${state.thicknessMm}mm.txt`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          showToast('Cook Card downloaded');
+        });
+
+        dom.btnPrintCard.addEventListener('click', () => {
+          window.print();
+        });
+
+        // Probe & Resize
+        bindProbeEvents(dom.canvasA, true);
+        bindProbeEvents(dom.canvasB, false);
+
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => renderCurrentFrame());
+          ro.observe(dom.canvasA.parentElement);
+          ro.observe(dom.canvasB.parentElement);
+        } else {
+          window.addEventListener('resize', renderCurrentFrame);
+        }
+
+        document.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName || '')) {
+            e.preventDefault();
+            if (state.playing) pausePlayback();
+            else startPlayback();
+          }
+        });
+
+        window.addEventListener('hashchange', () => {
+          if (loadStateFromHash()) {
+            syncControlsFromState();
+            updateScenarioChips();
+            selectCut(state.cutId, false);
+            jumpToPeak();
+          }
+        });
+      }
+
+      function init() {
+        const savedUnit = safeStorageGet('unit', 'C');
+        if (savedUnit === 'C' || savedUnit === 'F') state.unit = savedUnit;
+        const savedSound = safeStorageGet('sound', false);
+        state.soundOn = Boolean(savedSound);
+
+        loadStateFromHash();
+        buildCutButtons();
+        syncControlsFromState();
+        updateScenarioChips();
+        renderPresetList();
+        bindAllEvents();
+        selectCut(state.cutId, false);
+        jumpToPeak();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,4950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Truss Craft — 2D Structural FEM Bridge Puzzle</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230e2240' stroke='%234cc9ff' stroke-width='1.5'/%3E%3Cpath d='M4 22h24M4 22l6-11h12l6 11M10 11l6 11 6-11' fill='none' stroke='%23eef5ff' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Interactive 2D finite-element structural engineering puzzle game set on a deep Prussian blueprint drafting table.">
+  <style>
+    :root {
+      --bp-bg: #0e2240;
+      --bp-bg-deep: #08162c;
+      --bp-surface: rgba(11, 29, 57, 0.94);
+      --bp-panel: #102749;
+      --bp-panel-alt: #0b1e3b;
+      --bp-grid: #17335c;
+      --bp-grid-major: #21477d;
+      --bp-border: #274f87;
+      --bp-border-bright: #3c70b5;
+      --bp-ink: #eef5ff;
+      --bp-muted: #8fb2d9;
+      --bp-tension: #4cc9ff;
+      --bp-compression: #ff4d5a;
+      --bp-fracture: #ff9f1c;
+      --bp-gold: #e9b949;
+      --bp-pass: #38d399;
+      --bp-timber: #d9ac6d;
+      --bp-steel: #c3daf9;
+      --bp-deck: #eef5ff;
+      --bp-cable: #7dd3fc;
+      --font-sans: 'Bahnschrift', 'DIN Alternate', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --shadow-card: 0 12px 32px rgba(4, 11, 24, 0.55);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+      background: var(--bp-bg-deep);
+      color: var(--bp-ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100dvh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(circle at 38% 42%, rgba(28, 66, 120, 0.35), transparent 72%),
+        linear-gradient(180deg, #0b1c36 0%, #081529 100%);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    a {
+      color: var(--bp-muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    a:hover {
+      color: var(--bp-ink);
+    }
+
+    button, select, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--bp-gold);
+      outline-offset: 2px;
+    }
+
+    /* Top Shell Bar */
+    .topbar {
+      flex: 0 0 auto;
+      min-height: 44px;
+      background: #0a1930;
+      border-bottom: 1px solid var(--bp-border);
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-home {
+      color: var(--bp-gold);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .nav-sep {
+      color: var(--bp-border-bright);
+      user-select: none;
+    }
+
+    .nav-title {
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--bp-ink);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .pill-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 4px;
+      background: var(--bp-panel);
+      border: 1px solid var(--bp-border);
+      font-size: 12px;
+      color: var(--bp-ink);
+      white-space: nowrap;
+    }
+
+    .pill-stat strong {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .pill-stat.overbudget strong {
+      color: var(--bp-compression);
+    }
+
+    .pill-stat.withinbudget strong {
+      color: var(--bp-pass);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 4px;
+      background: var(--bp-panel);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #173665;
+      border-color: var(--bp-border-bright);
+      color: var(--bp-ink);
+    }
+
+    .icon-btn.active {
+      background: rgba(233, 185, 73, 0.15);
+      border-color: var(--bp-gold);
+      color: var(--bp-gold);
+    }
+
+    .mobile-drawer-btn {
+      display: none;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      position: relative;
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--bp-bg);
+    }
+
+    .canvas-wrap {
+      flex: 1 1 auto;
+      min-height: 280px;
+      position: relative;
+      overflow: hidden;
+      background: var(--bp-bg);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #bpCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* In-Canvas Floating HUD */
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      background: rgba(9, 23, 45, 0.86);
+      border: 1px solid var(--bp-border);
+      border-left: 3px solid var(--bp-gold);
+      border-radius: 4px;
+      padding: 7px 11px;
+      backdrop-filter: blur(6px);
+      max-width: 440px;
+      box-shadow: 0 6px 18px rgba(4, 10, 22, 0.45);
+    }
+
+    .hud-dwg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--bp-gold);
+      font-family: var(--font-mono);
+    }
+
+    .hud-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--bp-ink);
+      margin: 2px 0;
+    }
+
+    .hud-hint {
+      font-size: 12px;
+      color: var(--bp-muted);
+      line-height: 1.35;
+    }
+
+    .hud-status-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .status-badge {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(9, 23, 45, 0.88);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-ink);
+      box-shadow: 0 4px 12px rgba(4, 10, 22, 0.4);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--bp-pass);
+      box-shadow: 0 0 8px var(--bp-pass);
+    }
+
+    .status-badge.warn {
+      border-color: var(--bp-fracture);
+      color: var(--bp-fracture);
+    }
+    .status-badge.warn .status-dot {
+      background: var(--bp-fracture);
+      box-shadow: 0 0 8px var(--bp-fracture);
+    }
+
+    .status-badge.danger {
+      border-color: var(--bp-compression);
+      color: var(--bp-compression);
+    }
+    .status-badge.danger .status-dot {
+      background: var(--bp-compression);
+      box-shadow: 0 0 8px var(--bp-compression);
+    }
+
+    .status-badge.testing {
+      border-color: var(--bp-tension);
+      color: var(--bp-tension);
+    }
+    .status-badge.testing .status-dot {
+      background: var(--bp-tension);
+      box-shadow: 0 0 8px var(--bp-tension);
+    }
+
+    .hud-bottom-legend {
+      position: absolute;
+      left: 12px;
+      bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 4px 9px;
+      background: rgba(9, 23, 45, 0.78);
+      border: 1px solid rgba(39, 79, 135, 0.7);
+      border-radius: 4px;
+      font-size: 11px;
+      color: var(--bp-muted);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 14px;
+      height: 3px;
+      border-radius: 1px;
+    }
+
+    .coord-readout {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      padding: 4px 8px;
+      background: rgba(9, 23, 45, 0.8);
+      border: 1px solid rgba(39, 79, 135, 0.7);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--bp-muted);
+      pointer-events: none;
+    }
+
+    .toast-banner {
+      position: absolute;
+      left: 50%;
+      bottom: 42px;
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(9, 23, 45, 0.96);
+      border: 1px solid var(--bp-gold);
+      color: var(--bp-ink);
+      padding: 7px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 25;
+      white-space: nowrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .toast-banner.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Result Banner Modal inside Canvas */
+    .result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 17, 34, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 22;
+      backdrop-filter: blur(3px);
+    }
+
+    .result-overlay.open {
+      display: flex;
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 430px;
+      background: #0d2140;
+      border: 2px solid var(--bp-gold);
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+    }
+
+    .result-card.collapsed {
+      border-color: var(--bp-compression);
+    }
+
+    .result-stamp {
+      display: inline-block;
+      padding: 3px 10px;
+      border: 2px solid var(--bp-pass);
+      color: var(--bp-pass);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border-radius: 3px;
+      margin-bottom: 8px;
+    }
+
+    .result-card.collapsed .result-stamp {
+      border-color: var(--bp-compression);
+      color: var(--bp-compression);
+    }
+
+    .result-heading {
+      margin: 0 0 6px;
+      font-size: 21px;
+      letter-spacing: 0.03em;
+    }
+
+    .result-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--bp-muted);
+      line-height: 1.4;
+    }
+
+    .stars-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .star-icon {
+      color: #244576;
+      text-shadow: none;
+    }
+
+    .star-icon.lit {
+      color: var(--bp-gold);
+      text-shadow: 0 0 12px rgba(233, 185, 73, 0.55);
+    }
+
+    .stars-note {
+      font-size: 12px;
+      color: var(--bp-muted);
+      font-family: var(--font-mono);
+      margin-left: 4px;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      background: var(--bp-panel-alt);
+      border: 1px solid var(--bp-border);
+      border-radius: 4px;
+      padding: 8px 9px;
+    }
+
+    .metric-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--bp-muted);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--bp-ink);
+    }
+
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1 1 auto;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--bp-gold);
+      color: #09172d;
+      border-color: #f3cf76;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-secondary {
+      background: var(--bp-panel);
+      color: var(--bp-ink);
+      border-color: var(--bp-border-bright);
+    }
+
+    .btn-secondary:hover {
+      background: #193b6e;
+    }
+
+    /* Bottom Drafting & Simulation Dock */
+    .dock {
+      flex: 0 0 auto;
+      background: #0b1c37;
+      border-top: 1px solid var(--bp-border);
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 15;
+    }
+
+    .material-group, .action-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .mat-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      background: var(--bp-panel);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-ink);
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+
+    .mat-btn:hover {
+      background: #163460;
+      border-color: var(--bp-border-bright);
+    }
+
+    .mat-btn.active {
+      background: #163b6d;
+      border-color: var(--bp-gold);
+      box-shadow: 0 0 0 1px rgba(233, 185, 73, 0.35);
+    }
+
+    .mat-btn.tool-erase.active {
+      border-color: var(--bp-compression);
+      background: rgba(255, 77, 90, 0.14);
+      box-shadow: 0 0 0 1px rgba(255, 77, 90, 0.35);
+    }
+
+    .mat-swatch {
+      width: 18px;
+      height: 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .mat-swatch.deck {
+      background: var(--bp-deck);
+      border-bottom: 2px solid var(--bp-gold);
+      height: 7px;
+    }
+
+    .mat-swatch.timber {
+      background: var(--bp-timber);
+    }
+
+    .mat-swatch.steel {
+      background: var(--bp-steel);
+      box-shadow: 0 0 0 1px rgba(238, 245, 255, 0.35);
+    }
+
+    .mat-swatch.cable {
+      background: repeating-linear-gradient(90deg, var(--bp-cable) 0 4px, transparent 4px 7px);
+      height: 3px;
+    }
+
+    .mat-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .mat-name {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .mat-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--bp-muted);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 2px;
+      background: rgba(8, 22, 44, 0.85);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-muted);
+    }
+
+    .test-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 4px;
+      border: 1px solid #f4cf72;
+      background: linear-gradient(180deg, #eec356 0%, #dca431 100%);
+      color: #081528;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      box-shadow: 0 3px 14px rgba(233, 185, 73, 0.32);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .test-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .test-btn:active {
+      transform: translateY(1px);
+    }
+
+    .test-btn.running {
+      background: linear-gradient(180deg, #ff636f 0%, #e03745 100%);
+      border-color: #ff9ba3;
+      color: #ffffff;
+      box-shadow: 0 3px 14px rgba(255, 77, 90, 0.35);
+    }
+
+    /* Engineering Sidebar (Desktop) / Drawer (Mobile) */
+    .sidebar {
+      background: #0b1e3a;
+      border-left: 1px solid var(--bp-border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px 12px;
+      gap: 10px;
+      z-index: 26;
+    }
+
+    .sidebar-header-mobile {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--bp-border);
+    }
+
+    .panel-box {
+      background: var(--bp-panel);
+      border: 1px solid var(--bp-border);
+      border-radius: 4px;
+      padding: 10px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--bp-gold);
+      margin-bottom: 8px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed var(--bp-border);
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .lvl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 5px 6px;
+      border-radius: 3px;
+      background: var(--bp-panel-alt);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-muted);
+      font-size: 11px;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .lvl-btn:hover {
+      border-color: var(--bp-border-bright);
+      color: var(--bp-ink);
+    }
+
+    .lvl-btn.active {
+      background: #173a6d;
+      border-color: var(--bp-gold);
+      color: var(--bp-ink);
+    }
+
+    .lvl-btn-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .lvl-btn-name {
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+      margin-top: 2px;
+    }
+
+    .lvl-stars {
+      font-size: 9px;
+      color: var(--bp-gold);
+      letter-spacing: 0.5px;
+    }
+
+    .budget-bar-wrap {
+      margin-top: 6px;
+    }
+
+    .budget-numbers {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .progress-track {
+      height: 7px;
+      background: var(--bp-bg-deep);
+      border: 1px solid var(--bp-border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--bp-pass);
+      transition: width 0.2s ease, background 0.2s ease;
+    }
+
+    .progress-fill.warn {
+      background: var(--bp-gold);
+    }
+
+    .progress-fill.over {
+      background: var(--bp-compression);
+    }
+
+    .star-targets {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--bp-muted);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .tele-cell {
+      background: var(--bp-panel-alt);
+      border: 1px solid rgba(39, 79, 135, 0.7);
+      border-radius: 3px;
+      padding: 6px 7px;
+    }
+
+    .tele-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--bp-muted);
+    }
+
+    .tele-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--bp-ink);
+      margin-top: 2px;
+    }
+
+    .inspector-empty {
+      font-size: 12px;
+      color: var(--bp-muted);
+      line-height: 1.4;
+    }
+
+    .inspector-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .insp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .insp-key {
+      color: var(--bp-muted);
+    }
+
+    .insp-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .insp-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .small-btn {
+      flex: 1 1 auto;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 3px;
+      background: var(--bp-panel-alt);
+      border: 1px solid var(--bp-border);
+      color: var(--bp-ink);
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .small-btn:hover {
+      background: #173869;
+      border-color: var(--bp-border-bright);
+    }
+
+    .small-btn.danger:hover {
+      background: rgba(255, 77, 90, 0.2);
+      border-color: var(--bp-compression);
+      color: #ffd0d4;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-row label {
+      color: var(--bp-muted);
+    }
+
+    .control-row input[type="range"] {
+      width: 110px;
+      accent-color: var(--bp-gold);
+    }
+
+    .control-row select {
+      background: var(--bp-panel-alt);
+      border: 1px solid var(--bp-border);
+      border-radius: 3px;
+      padding: 3px 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+    }
+
+    .io-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .sandbox-controls {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--bp-border);
+    }
+
+    .sandbox-controls.visible {
+      display: flex;
+    }
+
+    /* Shortcuts Modal */
+    .help-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(6, 15, 30, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(3px);
+    }
+
+    .help-modal.open {
+      display: flex;
+    }
+
+    .help-card {
+      width: 100%;
+      max-width: 440px;
+      background: #0d2140;
+      border: 1px solid var(--bp-gold);
+      border-radius: 6px;
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .help-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+      margin: 12px 0 16px;
+      font-size: 12px;
+    }
+
+    .help-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background: var(--bp-panel-alt);
+      border: 1px solid var(--bp-border);
+      border-radius: 3px;
+    }
+
+    /* Discreet Footer */
+    .footer {
+      flex: 0 0 auto;
+      background: #081529;
+      border-top: 1px solid var(--bp-border);
+      padding: 5px 14px;
+      font-size: 11px;
+      color: var(--bp-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .footer a {
+      color: var(--bp-gold);
+    }
+
+    /* Mobile / Narrow Responsive */
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .mobile-drawer-btn {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(330px, 92vw);
+        box-shadow: -12px 0 36px rgba(3, 9, 20, 0.78);
+        transform: translateX(100%);
+        transition: transform 0.22s ease;
+        z-index: 45;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-header-mobile {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 5px 10px;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+
+      .topbar-left {
+        width: 100%;
+        font-size: 11px;
+        gap: 5px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+
+      .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 5px;
+      }
+
+      .pill-stat {
+        padding: 3px 6px;
+        font-size: 11px;
+      }
+
+      .icon-btn {
+        height: 26px;
+        padding: 0 7px;
+        font-size: 11px;
+      }
+
+      .hud-top {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+      }
+
+      .hud-card {
+        padding: 5px 8px;
+        max-width: 246px;
+      }
+
+      .hud-dwg {
+        font-size: 9.5px;
+        gap: 4px;
+        white-space: nowrap;
+      }
+
+      .hud-title {
+        font-size: 12.5px;
+      }
+
+      .hud-hint {
+        font-size: 10px;
+      }
+
+      .status-badge {
+        padding: 4px 7px;
+        font-size: 10px;
+      }
+
+      .hud-bottom-legend {
+        display: none;
+      }
+
+      .dock {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+
+      .material-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .mat-btn {
+        padding: 5px 6px;
+        gap: 5px;
+      }
+
+      .kbd-hint {
+        display: none;
+      }
+
+      .action-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .test-btn {
+        flex: 1 1 auto;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .footer {
+        padding: 4px 10px;
+        font-size: 10px;
+      }
+
+      .footer-note {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="nav-home" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <a href="../">Showcase</a>
+      <span class="nav-sep" aria-hidden="true">/</span>
+      <span class="nav-title">Truss Craft</span>
+    </div>
+    <div class="topbar-right">
+      <div class="pill-stat" id="topLevelPill" title="Current blueprint level">
+        <span id="topLevelCode" class="mono">TC-01</span>
+      </div>
+      <div class="pill-stat withinbudget" id="topBudgetPill" title="Bridge cost vs budget">
+        <strong id="topBudgetVal">$0</strong>
+        <span id="topBudgetMax" class="mono">/ $2600</span>
+      </div>
+      <button type="button" class="icon-btn" id="btnSfx" aria-label="Toggle synthesized audio" title="Toggle Web Audio sound effects">SFX On</button>
+      <button type="button" class="icon-btn" id="btnHelp" aria-label="Keyboard shortcuts and engineering guide" title="Shortcuts &amp; Guide">?</button>
+      <button type="button" class="icon-btn mobile-drawer-btn" id="btnDrawer" aria-label="Open engineering panel and levels">Panel</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-column" aria-label="Blueprint Drafting Stage">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="bpCanvas" aria-label="Interactive 2D truss bridge drafting canvas"></canvas>
+
+        <div class="hud-top">
+          <div class="hud-card" id="hudCard">
+            <div class="hud-dwg">
+              <span id="hudCode">DWG NO. TC-01</span>
+              <span aria-hidden="true">·</span>
+              <span id="hudSpan">SPAN 8m</span>
+              <span aria-hidden="true">·</span>
+              <span id="hudLoad">80 kN</span>
+            </div>
+            <div class="hud-title" id="hudTitle">First Span</div>
+            <div class="hud-hint" id="hudHint">Complete the 3 highlighted timber struts, then click Test Load.</div>
+          </div>
+
+          <div class="hud-status-stack">
+            <div class="status-badge" id="solverBadge">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="solverStatusText">FEM READY</span>
+            </div>
+            <div class="status-badge" id="peakStressBadge" title="Peak member utilization %">
+              <span>STRESS</span>
+              <span id="hudPeakUtil">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-bottom-legend" aria-hidden="true">
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--bp-tension);"></span>Tension</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--bp-compression);"></span>Compression</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: var(--bp-fracture);"></span>&gt;85% Fracture</span>
+          <span class="legend-item"><span class="legend-swatch" style="background: repeating-linear-gradient(90deg, var(--bp-cable) 0 4px, transparent 4px 7px);"></span>Slack Cable (0 kN)</span>
+        </div>
+
+        <div class="coord-readout" id="coordReadout">GRID 1.0m · (–, –)</div>
+        <div class="toast-banner" id="toastBanner" role="status" aria-live="polite"></div>
+
+        <div class="result-overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultHeading">
+          <div class="result-card" id="resultCard">
+            <div class="result-stamp" id="resultStamp">PASS</div>
+            <h2 class="result-heading" id="resultHeading">Crossing Certified</h2>
+            <p class="result-sub" id="resultSub">Bridge held all dynamic axle loads safely across the valley.</p>
+            <div class="stars-row" id="starsRow" aria-label="Efficiency rating">
+              <span class="star-icon" id="star1">★</span>
+              <span class="star-icon" id="star2">★</span>
+              <span class="star-icon" id="star3">★</span>
+              <span class="stars-note" id="starsNote"></span>
+            </div>
+            <div class="result-metrics">
+              <div class="metric-box">
+                <div class="metric-label">Bridge Cost</div>
+                <div class="metric-val" id="resCost">$0</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Peak Stress</div>
+                <div class="metric-val" id="resStress">0%</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Max Deflect</div>
+                <div class="metric-val" id="resDeflect">0.0 mm</div>
+              </div>
+            </div>
+            <div class="result-actions">
+              <button type="button" class="btn-primary" id="btnNextLevel">Next Valley →</button>
+              <button type="button" class="btn-secondary" id="btnEditAfter">Edit Bridge (Space)</button>
+              <button type="button" class="btn-secondary" id="btnRetryAfter">Re-Test</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock" role="toolbar" aria-label="Material and simulation tools">
+        <div class="material-group">
+          <button type="button" class="mat-btn active" data-tool="deck" title="Road Deck ($160/m · Driving surface)">
+            <span class="mat-swatch deck" aria-hidden="true"></span>
+            <span class="mat-info">
+              <span class="mat-name">Road Deck</span>
+              <span class="mat-meta">$160/m · 360kN</span>
+            </span>
+            <span class="kbd-hint">1</span>
+          </button>
+
+          <button type="button" class="mat-btn" data-tool="timber" title="Timber Strut ($75/m · Cheap truss brace)">
+            <span class="mat-swatch timber" aria-hidden="true"></span>
+            <span class="mat-info">
+              <span class="mat-name">Timber</span>
+              <span class="mat-meta">$75/m · 220kN</span>
+            </span>
+            <span class="kbd-hint">2</span>
+          </button>
+
+          <button type="button" class="mat-btn" data-tool="steel" title="Steel Beam ($185/m · High compression &amp; tension)">
+            <span class="mat-swatch steel" aria-hidden="true"></span>
+            <span class="mat-info">
+              <span class="mat-name">Steel Beam</span>
+              <span class="mat-meta">$185/m · 580kN</span>
+            </span>
+            <span class="kbd-hint">3</span>
+          </button>
+
+          <button type="button" class="mat-btn" data-tool="cable" title="Tension Cable ($50/m · Tension ONLY, slackens under compression)">
+            <span class="mat-swatch cable" aria-hidden="true"></span>
+            <span class="mat-info">
+              <span class="mat-name">Cable</span>
+              <span class="mat-meta">$50/m · T-Only</span>
+            </span>
+            <span class="kbd-hint">4</span>
+          </button>
+
+          <button type="button" class="mat-btn tool-erase" data-tool="erase" title="Erase members or right-click to delete">
+            <span class="mat-info">
+              <span class="mat-name">Erase</span>
+              <span class="mat-meta">Click / R-Click</span>
+            </span>
+            <span class="kbd-hint">E</span>
+          </button>
+
+          <button type="button" class="mat-btn" data-tool="inspect" title="Inspect bar axial force and buckling limits">
+            <span class="mat-info">
+              <span class="mat-name">Inspect</span>
+              <span class="mat-meta">Force / %</span>
+            </span>
+            <span class="kbd-hint">I</span>
+          </button>
+        </div>
+
+        <div class="action-group">
+          <button type="button" class="icon-btn" id="btnUndo" aria-label="Undo last action" title="Undo (Z)">Undo</button>
+          <button type="button" class="icon-btn" id="btnRedo" aria-label="Redo last action" title="Redo (Y)">Redo</button>
+          <button type="button" class="icon-btn" id="btnReset" aria-label="Reset bridge to level default" title="Reset Level (R)">Reset</button>
+          <button type="button" class="test-btn" id="btnTest">▶ Test Load</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" id="sidebar" aria-label="Engineering Telemetry and Levels">
+      <div class="sidebar-header-mobile">
+        <strong style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--bp-gold);">Engineering Title Block</strong>
+        <button type="button" class="icon-btn" id="btnCloseDrawer" aria-label="Close panel">Close ✕</button>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Valleys &amp; Sandbox</span>
+          <span id="totalStarsLabel" class="mono">0 / 24 ★</span>
+        </div>
+        <div class="level-grid" id="levelGrid"></div>
+
+        <div class="sandbox-controls" id="sandboxControls">
+          <div class="control-row">
+            <label for="sbSpan">Gap Span (<span id="sbSpanVal" class="mono">14m</span>)</label>
+            <input type="range" id="sbSpan" min="8" max="22" step="2" value="14">
+          </div>
+          <div class="control-row">
+            <label for="sbPier">Center Pier</label>
+            <select id="sbPier">
+              <option value="none">None</option>
+              <option value="low">Submerged (-4m)</option>
+              <option value="mid">Mid Pier (-2m)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label for="sbVehicle">Test Vehicle</label>
+            <select id="sbVehicle">
+              <option value="light">2-Axle Truck (80 kN)</option>
+              <option value="freight" selected>3-Axle Freight (160 kN)</option>
+              <option value="crane">4-Axle Crane (260 kN)</option>
+              <option value="train">Convoy Train (340 kN)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Budget &amp; Rating</span>
+          <span id="bestBadge" class="mono" style="color: var(--bp-muted);">BEST: –</span>
+        </div>
+        <div class="budget-bar-wrap">
+          <div class="budget-numbers">
+            <span id="sideCostVal">$0</span>
+            <span id="sideBudgetMax" style="color: var(--bp-muted);">/ $2,600</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetProgress"></div>
+          </div>
+          <div class="star-targets" id="starTargets">
+            <span>★★★ &le;$2150</span>
+            <span>★★ &le;$2400</span>
+            <span>★ &le;$2600</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Direct Stiffness FEM</span>
+          <span id="teleDof" class="mono" style="color: var(--bp-muted);">0 DOF</span>
+        </div>
+        <div class="telemetry-grid">
+          <div class="tele-cell">
+            <div class="tele-label">Max Tension</div>
+            <div class="tele-value" id="teleTension" style="color: var(--bp-tension);">0.0 kN</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-label">Max Compress</div>
+            <div class="tele-value" id="teleCompress" style="color: var(--bp-compression);">0.0 kN</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-label">Peak Deflect</div>
+            <div class="tele-value" id="teleDeflect">0.0 mm</div>
+          </div>
+          <div class="tele-cell">
+            <div class="tele-label">Dead / Live</div>
+            <div class="tele-value" id="teleWeight">0 / 0 kN</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Member Inspector</span>
+          <span id="inspId" class="mono" style="color: var(--bp-muted);">NONE</span>
+        </div>
+        <div id="inspectorBody">
+          <div class="inspector-empty">Hover or select any bar with the <strong>Inspect (I)</strong> tool to examine axial force, Euler buckling limit, and utilization %.</div>
+        </div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-title">
+          <span>Drafting &amp; Blueprint I/O</span>
+        </div>
+        <div class="control-row">
+          <label for="exagSlider">Flex Scale (<span id="exagVal" class="mono">60x</span>)</label>
+          <input type="range" id="exagSlider" min="10" max="150" step="10" value="60">
+        </div>
+        <div class="control-row">
+          <label for="forceOverlayToggle">Force Labels</label>
+          <select id="forceOverlayToggle">
+            <option value="auto" selected>Smart (&gt;45% + Hover)</option>
+            <option value="all">All Members</option>
+            <option value="off">Minimal</option>
+          </select>
+        </div>
+        <div class="io-row">
+          <button type="button" class="small-btn" id="btnShareUrl">Share #bp URL</button>
+          <button type="button" class="small-btn" id="btnExportSvg">Export SVG</button>
+          <button type="button" class="small-btn" id="btnLoadSolution">Blueprint Hint</button>
+          <button type="button" class="small-btn danger" id="btnClearBridge">Clear All</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+    <span class="footer-note mono">K·u = F Direct Stiffness FEM · Tension-Only Cable Iteration · Euler Buckling</span>
+  </footer>
+
+  <div class="help-modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-card">
+      <div class="hud-dwg">DRAFTING REFERENCE · TRUSS CRAFT</div>
+      <h2 id="helpTitle" style="margin: 4px 0 6px; font-size: 18px;">Controls &amp; Engineering Rules</h2>
+      <p style="margin: 0; font-size: 12px; color: var(--bp-muted); line-height: 1.45;">
+        Connect a continuous <strong>Road Deck</strong> from left to right abutment and triangulate beneath or above with Timber, Steel, or Tension Cables.
+      </p>
+      <div class="help-list">
+        <div class="help-item"><span>Drag node-to-node OR tap two grid points</span><span class="kbd-hint">Build</span></div>
+        <div class="help-item"><span>Select Material (Deck / Timber / Steel / Cable)</span><span class="kbd-hint">1 2 3 4</span></div>
+        <div class="help-item"><span>Erase tool or Right-Click any bar</span><span class="kbd-hint">E / R-Click</span></div>
+        <div class="help-item"><span>Inspect force kN &amp; buckling capacity</span><span class="kbd-hint">I</span></div>
+        <div class="help-item"><span>Start / Stop rolling Test Load</span><span class="kbd-hint">Space</span></div>
+        <div class="help-item"><span>Undo / Redo / Reset Level</span><span class="kbd-hint">Z / Y / R</span></div>
+      </div>
+      <button type="button" class="btn-primary" id="btnCloseHelp" style="width: 100%;">Return to Drafting Table</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ======================================================================
+       * 1. MATERIALS & PHYSICAL CONSTANTS (Units: meters, kilonewtons kN)
+       * ====================================================================*/
+      const MATERIALS = {
+        deck: {
+          id: 'deck',
+          name: 'Road Deck',
+          costPerM: 160,
+          weightPerM: 4.8,
+          EA: 320000,
+          Tmax: 360,
+          Cmax: 360,
+          EIeff: 3600,
+          maxLen: 4.5,
+          tensionOnly: false,
+          color: '#eef5ff'
+        },
+        timber: {
+          id: 'timber',
+          name: 'Timber',
+          costPerM: 75,
+          weightPerM: 1.6,
+          EA: 115000,
+          Tmax: 230,
+          Cmax: 220,
+          EIeff: 1400,
+          maxLen: 5.5,
+          tensionOnly: false,
+          color: '#d9ac6d'
+        },
+        steel: {
+          id: 'steel',
+          name: 'Steel Beam',
+          costPerM: 185,
+          weightPerM: 4.2,
+          EA: 480000,
+          Tmax: 580,
+          Cmax: 560,
+          EIeff: 5600,
+          maxLen: 7.0,
+          tensionOnly: false,
+          color: '#c3daf9'
+        },
+        cable: {
+          id: 'cable',
+          name: 'Tension Cable',
+          costPerM: 50,
+          weightPerM: 0.6,
+          EA: 240000,
+          Tmax: 380,
+          Cmax: 0,
+          EIeff: 0,
+          maxLen: 18.0,
+          tensionOnly: true,
+          color: '#7dd3fc'
+        }
+      };
+
+      const VEHICLES = {
+        light: {
+          id: 'light',
+          label: '2-Axle Utility (80 kN)',
+          totalKN: 80,
+          speed: 3.1,
+          axles: [
+            { offset: 0.0, load: 42 },
+            { offset: -2.0, load: 38 }
+          ],
+          length: 3.2,
+          height: 1.35,
+          style: 'truck'
+        },
+        freight: {
+          id: 'freight',
+          label: '3-Axle Freight (160 kN)',
+          totalKN: 160,
+          speed: 2.8,
+          axles: [
+            { offset: 0.0, load: 46 },
+            { offset: -1.8, load: 58 },
+            { offset: -3.2, load: 56 }
+          ],
+          length: 4.6,
+          height: 1.65,
+          style: 'freight'
+        },
+        crane: {
+          id: 'crane',
+          label: '4-Axle Heavy Crane (260 kN)',
+          totalKN: 260,
+          speed: 2.45,
+          axles: [
+            { offset: 0.0, load: 60 },
+            { offset: -1.3, load: 68 },
+            { offset: -2.7, load: 68 },
+            { offset: -4.0, load: 64 }
+          ],
+          length: 5.5,
+          height: 1.9,
+          style: 'crane'
+        },
+        train: {
+          id: 'train',
+          label: 'Convoy Train (340 kN)',
+          totalKN: 340,
+          speed: 2.55,
+          axles: [
+            { offset: 0.0, load: 76 },
+            { offset: -1.5, load: 90 },
+            { offset: -3.4, load: 88 },
+            { offset: -5.2, load: 86 }
+          ],
+          length: 6.6,
+          height: 1.85,
+          style: 'train'
+        }
+      };
+
+      /* ======================================================================
+       * 2. ESCALATING LEVELS (8 Handcrafted Valleys + Free Sandbox)
+       * ====================================================================*/
+      const LEVELS = [
+        {
+          id: 1,
+          code: 'TC-01',
+          name: 'First Span',
+          hint: 'Complete the 3 highlighted brass Timber struts on the right bay, then press Test Load.',
+          worldWidth: 16,
+          leftX: 4,
+          rightX: 12,
+          valleyDepth: -4,
+          waterY: null,
+          budgetMax: 3900,
+          star3: 3150,
+          star2: 3500,
+          vehicle: 'light',
+          anchors: [
+            { x: 4, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 12, y: 0, pinX: true, pinY: true, exit: true }
+          ],
+          terrain: [
+            [-2, 0], [4, 0], [5, -4], [11, -4], [12, 0], [18, 0], [18, -6], [-2, -6]
+          ],
+          seedNodes: [
+            { x: 6, y: 0 }, { x: 8, y: 0 }, { x: 10, y: 0 },
+            { x: 6, y: 2 }, { x: 8, y: 2 }, { x: 10, y: 2 }
+          ],
+          seedMembers: [
+            { x1: 4, y1: 0, x2: 6, y2: 0, mat: 'deck' },
+            { x1: 6, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 10, y2: 0, mat: 'deck' },
+            { x1: 10, y1: 0, x2: 12, y2: 0, mat: 'deck' },
+            { x1: 4, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 2, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 10, y1: 0, x2: 10, y2: 2, mat: 'timber' }
+          ],
+          ghostMembers: [
+            { x1: 8, y1: 2, x2: 10, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 0, mat: 'timber' },
+            { x1: 10, y1: 2, x2: 12, y2: 0, mat: 'timber' }
+          ],
+          hintSolution: [
+            { x1: 4, y1: 0, x2: 6, y2: 0, mat: 'deck' },
+            { x1: 6, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 10, y2: 0, mat: 'deck' },
+            { x1: 10, y1: 0, x2: 12, y2: 0, mat: 'deck' },
+            { x1: 4, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 2, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 10, y1: 0, x2: 10, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 0, mat: 'timber' },
+            { x1: 10, y1: 2, x2: 12, y2: 0, mat: 'timber' }
+          ]
+        },
+        {
+          id: 2,
+          code: 'TC-02',
+          name: 'Timber Ravine',
+          hint: 'Span 10m with a triangulated Warren or Pratt truss. Use lower rock anchors or overhead chords.',
+          worldWidth: 18,
+          leftX: 4,
+          rightX: 14,
+          valleyDepth: -4.5,
+          waterY: null,
+          budgetMax: 5000,
+          star3: 4050,
+          star2: 4500,
+          vehicle: 'light',
+          anchors: [
+            { x: 4, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 14, y: 0, pinX: true, pinY: true, exit: true },
+            { x: 4, y: -2, pinX: true, pinY: true },
+            { x: 14, y: -2, pinX: true, pinY: true }
+          ],
+          terrain: [
+            [-2, 0], [4, 0], [4, -2], [6, -4.5], [12, -4.5], [14, -2], [14, 0], [20, 0], [20, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 4, y1: 0, x2: 6, y2: 0, mat: 'deck' },
+            { x1: 6, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 10, y2: 0, mat: 'deck' },
+            { x1: 10, y1: 0, x2: 12, y2: 0, mat: 'deck' },
+            { x1: 12, y1: 0, x2: 14, y2: 0, mat: 'deck' },
+            { x1: 4, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 6, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 2, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 6, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 0, mat: 'timber' },
+            { x1: 10, y1: 0, x2: 10, y2: 2, mat: 'timber' },
+            { x1: 10, y1: 2, x2: 12, y2: 2, mat: 'timber' },
+            { x1: 10, y1: 2, x2: 12, y2: 0, mat: 'timber' },
+            { x1: 12, y1: 0, x2: 12, y2: 2, mat: 'timber' },
+            { x1: 12, y1: 2, x2: 14, y2: 0, mat: 'timber' }
+          ]
+        },
+        {
+          id: 3,
+          code: 'TC-03',
+          name: 'River Pier',
+          hint: 'Anchor down to the central concrete river pier at (10, -3) to halve the 14m freight span.',
+          worldWidth: 20,
+          leftX: 3,
+          rightX: 17,
+          valleyDepth: -5,
+          waterY: -3.7,
+          budgetMax: 8400,
+          star3: 6850,
+          star2: 7600,
+          vehicle: 'freight',
+          anchors: [
+            { x: 3, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 10, y: -3, pinX: true, pinY: true },
+            { x: 17, y: 0, pinX: true, pinY: true, exit: true }
+          ],
+          terrain: [
+            [-2, 0], [3, 0], [4.5, -5], [9.1, -5], [9.5, -3], [10.5, -3], [10.9, -5], [15.5, -5], [17, 0], [22, 0], [22, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 3, y1: 0, x2: 5, y2: 0, mat: 'deck' },
+            { x1: 5, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 10, y2: 0, mat: 'deck' },
+            { x1: 10, y1: 0, x2: 12, y2: 0, mat: 'deck' },
+            { x1: 12, y1: 0, x2: 15, y2: 0, mat: 'deck' },
+            { x1: 15, y1: 0, x2: 17, y2: 0, mat: 'deck' },
+            { x1: 3, y1: 0, x2: 5, y2: 2, mat: 'timber' },
+            { x1: 5, y1: 0, x2: 5, y2: 2, mat: 'timber' },
+            { x1: 5, y1: 2, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 5, y1: 2, x2: 8, y2: 0, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 10, y2: 0, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 10, y2: -3, mat: 'steel' },
+            { x1: 10, y1: 0, x2: 10, y2: -3, mat: 'timber' },
+            { x1: 12, y1: 0, x2: 10, y2: -3, mat: 'steel' },
+            { x1: 10, y1: 0, x2: 12, y2: 2, mat: 'timber' },
+            { x1: 12, y1: 0, x2: 12, y2: 2, mat: 'timber' },
+            { x1: 12, y1: 2, x2: 15, y2: 2, mat: 'timber' },
+            { x1: 12, y1: 0, x2: 15, y2: 2, mat: 'timber' },
+            { x1: 15, y1: 0, x2: 15, y2: 2, mat: 'timber' },
+            { x1: 15, y1: 2, x2: 17, y2: 0, mat: 'timber' }
+          ]
+        },
+        {
+          id: 4,
+          code: 'TC-04',
+          name: 'Twin Gorge',
+          hint: 'Heavy 160 kN freight over a deep 14m gorge. Build an under-deck Steel arch anchored at the lower rock ledges!',
+          worldWidth: 20,
+          leftX: 3,
+          rightX: 17,
+          valleyDepth: -5.5,
+          waterY: -4.4,
+          budgetMax: 9200,
+          star3: 7500,
+          star2: 8300,
+          vehicle: 'freight',
+          anchors: [
+            { x: 3, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 3, y: -3, pinX: true, pinY: true },
+            { x: 17, y: 0, pinX: true, pinY: true, exit: true },
+            { x: 17, y: -3, pinX: true, pinY: true }
+          ],
+          terrain: [
+            [-2, 0], [3, 0], [3, -3], [5, -5.5], [15, -5.5], [17, -3], [17, 0], [22, 0], [22, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 3, y1: 0, x2: 6, y2: 0, mat: 'deck' },
+            { x1: 6, y1: 0, x2: 9, y2: 0, mat: 'deck' },
+            { x1: 9, y1: 0, x2: 11, y2: 0, mat: 'deck' },
+            { x1: 11, y1: 0, x2: 14, y2: 0, mat: 'deck' },
+            { x1: 14, y1: 0, x2: 17, y2: 0, mat: 'deck' },
+            { x1: 3, y1: -3, x2: 6, y2: -2, mat: 'steel' },
+            { x1: 6, y1: -2, x2: 9, y2: -1, mat: 'steel' },
+            { x1: 9, y1: -1, x2: 11, y2: -1, mat: 'steel' },
+            { x1: 11, y1: -1, x2: 14, y2: -2, mat: 'steel' },
+            { x1: 14, y1: -2, x2: 17, y2: -3, mat: 'steel' },
+            { x1: 6, y1: 0, x2: 6, y2: -2, mat: 'steel' },
+            { x1: 9, y1: 0, x2: 9, y2: -1, mat: 'timber' },
+            { x1: 11, y1: 0, x2: 11, y2: -1, mat: 'timber' },
+            { x1: 14, y1: 0, x2: 14, y2: -2, mat: 'steel' },
+            { x1: 3, y1: 0, x2: 6, y2: -2, mat: 'cable' },
+            { x1: 6, y1: 0, x2: 9, y2: -1, mat: 'timber' },
+            { x1: 6, y1: -2, x2: 9, y2: 0, mat: 'timber' },
+            { x1: 9, y1: 0, x2: 11, y2: -1, mat: 'cable' },
+            { x1: 9, y1: -1, x2: 11, y2: 0, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 14, y2: -2, mat: 'timber' },
+            { x1: 11, y1: -1, x2: 14, y2: 0, mat: 'timber' },
+            { x1: 17, y1: 0, x2: 14, y2: -2, mat: 'cable' }
+          ]
+        },
+        {
+          id: 5,
+          code: 'TC-05',
+          name: 'Cable Valley',
+          hint: 'Raise Steel towers above the abutments and hang the 16m deck with low-cost Tension Cables!',
+          worldWidth: 22,
+          leftX: 3,
+          rightX: 19,
+          valleyDepth: -5.5,
+          waterY: -4.2,
+          budgetMax: 9800,
+          star3: 8000,
+          star2: 8850,
+          vehicle: 'freight',
+          anchors: [
+            { x: 0, y: 0, pinX: true, pinY: true },
+            { x: 3, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 19, y: 0, pinX: true, pinY: true, exit: true },
+            { x: 22, y: 0, pinX: true, pinY: true }
+          ],
+          terrain: [
+            [-2, 0], [3, 0], [5, -5.5], [17, -5.5], [19, 0], [24, 0], [24, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 3, y1: 0, x2: 6, y2: 0, mat: 'deck' },
+            { x1: 6, y1: 0, x2: 9, y2: 0, mat: 'deck' },
+            { x1: 9, y1: 0, x2: 11, y2: 0, mat: 'deck' },
+            { x1: 11, y1: 0, x2: 13, y2: 0, mat: 'deck' },
+            { x1: 13, y1: 0, x2: 16, y2: 0, mat: 'deck' },
+            { x1: 16, y1: 0, x2: 19, y2: 0, mat: 'deck' },
+            { x1: 3, y1: 0, x2: 3, y2: 3, mat: 'steel' },
+            { x1: 3, y1: 3, x2: 3, y2: 5, mat: 'steel' },
+            { x1: 0, y1: 0, x2: 3, y2: 3, mat: 'cable' },
+            { x1: 0, y1: 0, x2: 3, y2: 5, mat: 'cable' },
+            { x1: 3, y1: 3, x2: 6, y2: 0, mat: 'cable' },
+            { x1: 3, y1: 5, x2: 9, y2: 0, mat: 'cable' },
+            { x1: 3, y1: 5, x2: 11, y2: 0, mat: 'cable' },
+            { x1: 19, y1: 0, x2: 19, y2: 3, mat: 'steel' },
+            { x1: 19, y1: 3, x2: 19, y2: 5, mat: 'steel' },
+            { x1: 22, y1: 0, x2: 19, y2: 3, mat: 'cable' },
+            { x1: 22, y1: 0, x2: 19, y2: 5, mat: 'cable' },
+            { x1: 19, y1: 3, x2: 16, y2: 0, mat: 'cable' },
+            { x1: 19, y1: 5, x2: 13, y2: 0, mat: 'cable' },
+            { x1: 19, y1: 5, x2: 11, y2: 0, mat: 'cable' }
+          ]
+        },
+        {
+          id: 6,
+          code: 'TC-06',
+          name: 'Canyon Arch',
+          hint: 'A 260 kN crane demands serious compression capacity. Seat a Steel Arch into the deep canyon anchors at y = -4!',
+          worldWidth: 22,
+          leftX: 3,
+          rightX: 19,
+          valleyDepth: -5.5,
+          waterY: -4.8,
+          budgetMax: 13800,
+          star3: 11500,
+          star2: 12600,
+          vehicle: 'crane',
+          anchors: [
+            { x: 3, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 3, y: -4, pinX: true, pinY: true },
+            { x: 19, y: 0, pinX: true, pinY: true, exit: true },
+            { x: 19, y: -4, pinX: true, pinY: true }
+          ],
+          terrain: [
+            [-2, 0], [3, 0], [3, -4], [4.5, -5.5], [17.5, -5.5], [19, -4], [19, 0], [24, 0], [24, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 3, y1: 0, x2: 5, y2: 0, mat: 'deck' },
+            { x1: 5, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 11, y2: 0, mat: 'deck' },
+            { x1: 11, y1: 0, x2: 14, y2: 0, mat: 'deck' },
+            { x1: 14, y1: 0, x2: 17, y2: 0, mat: 'deck' },
+            { x1: 17, y1: 0, x2: 19, y2: 0, mat: 'deck' },
+            { x1: 3, y1: -4, x2: 5, y2: -2, mat: 'steel' },
+            { x1: 5, y1: -2, x2: 8, y2: -1, mat: 'steel' },
+            { x1: 8, y1: -1, x2: 11, y2: -1, mat: 'steel' },
+            { x1: 11, y1: -1, x2: 14, y2: -1, mat: 'steel' },
+            { x1: 14, y1: -1, x2: 17, y2: -2, mat: 'steel' },
+            { x1: 17, y1: -2, x2: 19, y2: -4, mat: 'steel' },
+            { x1: 5, y1: 0, x2: 5, y2: -2, mat: 'steel' },
+            { x1: 8, y1: 0, x2: 8, y2: -1, mat: 'steel' },
+            { x1: 11, y1: 0, x2: 11, y2: -1, mat: 'steel' },
+            { x1: 14, y1: 0, x2: 14, y2: -1, mat: 'steel' },
+            { x1: 17, y1: 0, x2: 17, y2: -2, mat: 'steel' },
+            { x1: 3, y1: 0, x2: 5, y2: -2, mat: 'cable' },
+            { x1: 5, y1: 0, x2: 8, y2: -1, mat: 'steel' },
+            { x1: 5, y1: -2, x2: 8, y2: 0, mat: 'steel' },
+            { x1: 8, y1: 0, x2: 11, y2: -1, mat: 'cable' },
+            { x1: 8, y1: -1, x2: 11, y2: 0, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 14, y2: -1, mat: 'cable' },
+            { x1: 11, y1: -1, x2: 14, y2: 0, mat: 'cable' },
+            { x1: 14, y1: 0, x2: 17, y2: -2, mat: 'steel' },
+            { x1: 14, y1: -1, x2: 17, y2: 0, mat: 'steel' },
+            { x1: 19, y1: 0, x2: 17, y2: -2, mat: 'cable' }
+          ]
+        },
+        {
+          id: 7,
+          code: 'TC-07',
+          name: 'Iron Convoy',
+          hint: '340 kN freight train across 20m and two uneven rock piers. Brace panels against reversing shear!',
+          worldWidth: 24,
+          leftX: 2,
+          rightX: 22,
+          valleyDepth: -5.5,
+          waterY: -4.2,
+          budgetMax: 17500,
+          star3: 14800,
+          star2: 16000,
+          vehicle: 'train',
+          anchors: [
+            { x: 2, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 8, y: -4, pinX: true, pinY: true },
+            { x: 15, y: -3, pinX: true, pinY: true },
+            { x: 22, y: 0, pinX: true, pinY: true, exit: true }
+          ],
+          terrain: [
+            [-2, 0], [2, 0], [3.5, -5.5], [7.2, -5.5], [7.6, -4], [8.4, -4], [8.8, -5.5],
+            [14.2, -5.5], [14.6, -3], [15.4, -3], [15.8, -5.5], [20.5, -5.5], [22, 0], [26, 0], [26, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 2, y1: 0, x2: 5, y2: 0, mat: 'deck' },
+            { x1: 5, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 11, y2: 0, mat: 'deck' },
+            { x1: 11, y1: 0, x2: 15, y2: 0, mat: 'deck' },
+            { x1: 15, y1: 0, x2: 18, y2: 0, mat: 'deck' },
+            { x1: 18, y1: 0, x2: 22, y2: 0, mat: 'deck' },
+            { x1: 5, y1: 0, x2: 8, y2: -4, mat: 'steel' },
+            { x1: 8, y1: 0, x2: 8, y2: -4, mat: 'steel' },
+            { x1: 11, y1: 0, x2: 8, y2: -4, mat: 'steel' },
+            { x1: 11, y1: 0, x2: 15, y2: -3, mat: 'steel' },
+            { x1: 15, y1: 0, x2: 15, y2: -3, mat: 'steel' },
+            { x1: 18, y1: 0, x2: 15, y2: -3, mat: 'steel' },
+            { x1: 2, y1: 0, x2: 5, y2: 2, mat: 'steel' },
+            { x1: 5, y1: 0, x2: 5, y2: 2, mat: 'timber' },
+            { x1: 5, y1: 2, x2: 8, y2: 2, mat: 'steel' },
+            { x1: 5, y1: 2, x2: 8, y2: 0, mat: 'timber' },
+            { x1: 8, y1: 0, x2: 8, y2: 2, mat: 'timber' },
+            { x1: 8, y1: 2, x2: 11, y2: 2, mat: 'steel' },
+            { x1: 8, y1: 2, x2: 11, y2: 0, mat: 'cable' },
+            { x1: 8, y1: 0, x2: 11, y2: 2, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 11, y2: 2, mat: 'timber' },
+            { x1: 11, y1: 2, x2: 15, y2: 2, mat: 'steel' },
+            { x1: 11, y1: 2, x2: 15, y2: 0, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 15, y2: 2, mat: 'cable' },
+            { x1: 15, y1: 0, x2: 15, y2: 2, mat: 'timber' },
+            { x1: 15, y1: 2, x2: 18, y2: 2, mat: 'steel' },
+            { x1: 15, y1: 0, x2: 18, y2: 2, mat: 'timber' },
+            { x1: 18, y1: 0, x2: 18, y2: 2, mat: 'timber' },
+            { x1: 18, y1: 2, x2: 22, y2: 0, mat: 'steel' }
+          ]
+        },
+        {
+          id: 8,
+          code: 'TC-08',
+          name: 'Grandmaster Span',
+          hint: 'Master test: 20m clear canyon, NO center piers, 340 kN convoy, tight budget. Mix Steel arch/chords with Cables!',
+          worldWidth: 24,
+          leftX: 2,
+          rightX: 22,
+          valleyDepth: -5.5,
+          waterY: -4.7,
+          budgetMax: 18600,
+          star3: 15800,
+          star2: 17100,
+          vehicle: 'train',
+          anchors: [
+            { x: 2, y: 0, pinX: true, pinY: true, entry: true },
+            { x: 2, y: -3, pinX: true, pinY: true },
+            { x: 22, y: 0, pinX: true, pinY: true, exit: true },
+            { x: 22, y: -3, pinX: true, pinY: true }
+          ],
+          terrain: [
+            [-2, 0], [2, 0], [2, -3], [4, -5.5], [20, -5.5], [22, -3], [22, 0], [26, 0], [26, -6], [-2, -6]
+          ],
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: [
+            { x1: 2, y1: 0, x2: 5, y2: 0, mat: 'deck' },
+            { x1: 5, y1: 0, x2: 8, y2: 0, mat: 'deck' },
+            { x1: 8, y1: 0, x2: 11, y2: 0, mat: 'deck' },
+            { x1: 11, y1: 0, x2: 13, y2: 0, mat: 'deck' },
+            { x1: 13, y1: 0, x2: 16, y2: 0, mat: 'deck' },
+            { x1: 16, y1: 0, x2: 19, y2: 0, mat: 'deck' },
+            { x1: 19, y1: 0, x2: 22, y2: 0, mat: 'deck' },
+            { x1: 2, y1: -3, x2: 5, y2: -2, mat: 'steel' },
+            { x1: 5, y1: -2, x2: 8, y2: 0, mat: 'steel' },
+            { x1: 2, y1: 0, x2: 5, y2: -2, mat: 'cable' },
+            { x1: 5, y1: 0, x2: 5, y2: -2, mat: 'steel' },
+            { x1: 22, y1: -3, x2: 19, y2: -2, mat: 'steel' },
+            { x1: 19, y1: -2, x2: 16, y2: 0, mat: 'steel' },
+            { x1: 22, y1: 0, x2: 19, y2: -2, mat: 'cable' },
+            { x1: 19, y1: 0, x2: 19, y2: -2, mat: 'steel' },
+            { x1: 2, y1: 0, x2: 5, y2: 3, mat: 'steel' },
+            { x1: 5, y1: 0, x2: 5, y2: 3, mat: 'steel' },
+            { x1: 5, y1: 3, x2: 8, y2: 3, mat: 'steel' },
+            { x1: 5, y1: 3, x2: 8, y2: 0, mat: 'cable' },
+            { x1: 8, y1: 0, x2: 8, y2: 3, mat: 'steel' },
+            { x1: 8, y1: 3, x2: 11, y2: 3, mat: 'steel' },
+            { x1: 8, y1: 3, x2: 11, y2: 0, mat: 'cable' },
+            { x1: 8, y1: 0, x2: 11, y2: 3, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 11, y2: 3, mat: 'timber' },
+            { x1: 11, y1: 3, x2: 13, y2: 3, mat: 'steel' },
+            { x1: 11, y1: 3, x2: 13, y2: 0, mat: 'cable' },
+            { x1: 11, y1: 0, x2: 13, y2: 3, mat: 'cable' },
+            { x1: 13, y1: 0, x2: 13, y2: 3, mat: 'timber' },
+            { x1: 13, y1: 3, x2: 16, y2: 3, mat: 'steel' },
+            { x1: 13, y1: 3, x2: 16, y2: 0, mat: 'cable' },
+            { x1: 13, y1: 0, x2: 16, y2: 3, mat: 'cable' },
+            { x1: 16, y1: 0, x2: 16, y2: 3, mat: 'steel' },
+            { x1: 16, y1: 3, x2: 19, y2: 3, mat: 'steel' },
+            { x1: 16, y1: 0, x2: 19, y2: 3, mat: 'cable' },
+            { x1: 19, y1: 0, x2: 19, y2: 3, mat: 'steel' },
+            { x1: 19, y1: 3, x2: 22, y2: 0, mat: 'steel' }
+          ]
+        }
+      ];
+
+      function buildSandboxLevel(span = 14, pier = 'none', vehicle = 'freight') {
+        const worldWidth = Math.max(18, span + 8);
+        const leftX = Math.floor((worldWidth - span) / 2);
+        const rightX = leftX + span;
+        const midX = Math.round((leftX + rightX) / 2);
+        const anchors = [
+          { x: leftX, y: 0, pinX: true, pinY: true, entry: true },
+          { x: leftX, y: -3, pinX: true, pinY: true },
+          { x: rightX, y: 0, pinX: true, pinY: true, exit: true },
+          { x: rightX, y: -3, pinX: true, pinY: true }
+        ];
+        let terrain;
+        if (pier === 'none') {
+          terrain = [
+            [-2, 0], [leftX, 0], [leftX, -3], [leftX + 2, -5.5], [rightX - 2, -5.5], [rightX, -3], [rightX, 0], [worldWidth + 2, 0], [worldWidth + 2, -6], [-2, -6]
+          ];
+        } else {
+          const pierY = pier === 'mid' ? -2 : -4;
+          anchors.push({ x: midX, y: pierY, pinX: true, pinY: true });
+          terrain = [
+            [-2, 0], [leftX, 0], [leftX, -3], [leftX + 2, -5.5],
+            [midX - 0.9, -5.5], [midX - 0.5, pierY], [midX + 0.5, pierY], [midX + 0.9, -5.5],
+            [rightX - 2, -5.5], [rightX, -3], [rightX, 0], [worldWidth + 2, 0], [worldWidth + 2, -6], [-2, -6]
+          ];
+        }
+        return {
+          id: 'sandbox',
+          code: 'TC-SB',
+          name: 'Free Sandbox',
+          hint: 'Unlimited budget laboratory. Configure span, pier support, and vehicle tonnage in the sidebar.',
+          worldWidth,
+          leftX,
+          rightX,
+          valleyDepth: -5.5,
+          waterY: -4.6,
+          budgetMax: Infinity,
+          star3: Infinity,
+          star2: Infinity,
+          vehicle,
+          anchors,
+          terrain,
+          seedNodes: [],
+          seedMembers: [],
+          ghostMembers: [],
+          hintSolution: []
+        };
+      }
+
+      /* ======================================================================
+       * 3. WEB AUDIO SYNTHESIS (Strictly initialized/resumed inside user gesture)
+       * ====================================================================*/
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.lastCreakAt = 0;
+          try {
+            const saved = localStorage.getItem('orchestrator-neon:truss-craft:sfx');
+            if (saved === '0') this.enabled = false;
+          } catch {}
+        }
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        setEnabled(flag) {
+          this.enabled = !!flag;
+          try {
+            localStorage.setItem('orchestrator-neon:truss-craft:sfx', this.enabled ? '1' : '0');
+          } catch {}
+          if (this.enabled) this.ensureContext();
+        }
+
+        playPlace(matId) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const freqMap = { deck: 195, timber: 280, steel: 360, cable: 520 };
+          osc.type = matId === 'steel' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freqMap[matId] || 300, now);
+          osc.frequency.exponentialRampToValueAtTime((freqMap[matId] || 300) * 1.35, now + 0.045);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+
+        playErase() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.06);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        }
+
+        playCreak(util) {
+          if (!this.enabled || !this.ctx) return;
+          const nowMs = performance.now();
+          if (nowMs - this.lastCreakAt < 380) return;
+          this.lastCreakAt = nowMs;
+          const ctx = this.ctx;
+          if (ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          const base = 95 + Math.min(1, Math.max(0, util - 0.75) * 4) * 55;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.linearRampToValueAtTime(base * 0.88, now + 0.16);
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(380, now);
+          filter.Q.setValueAtTime(6, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.035, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(filter).connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playSnap() {
+          if (!this.enabled || !this.ctx) return;
+          const ctx = this.ctx;
+          if (ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+
+          // Sharp fracture noise burst
+          const bufLen = Math.floor(ctx.sampleRate * 0.14);
+          const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufLen * 0.22));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1650, now);
+          filter.Q.setValueAtTime(1.8, now);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.24, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          src.connect(filter).connect(nGain).connect(ctx.destination);
+          src.start(now);
+
+          // Metallic snap twang
+          const osc = ctx.createOscillator();
+          const oGain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(72, now + 0.16);
+          oGain.gain.setValueAtTime(0.14, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(oGain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+
+        playCollapse() {
+          if (!this.enabled || !this.ctx) return;
+          const ctx = this.ctx;
+          if (ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(110, now);
+          osc.frequency.exponentialRampToValueAtTime(34, now + 0.42);
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(320, now);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(lp).connect(gain).connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.46);
+        }
+
+        playFanfare() {
+          if (!this.enabled || !this.ctx) return;
+          const ctx = this.ctx;
+          if (ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const chord = [261.63, 329.63, 392.0, 523.25]; // C4 E4 G4 C5 brass chord
+          chord.forEach((freq, idx) => {
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const filter = ctx.createBiquadFilter();
+            const gain = ctx.createGain();
+            oscA.type = 'sawtooth';
+            oscB.type = 'sawtooth';
+            const t0 = now + idx * 0.045;
+            oscA.frequency.setValueAtTime(freq, t0);
+            oscB.frequency.setValueAtTime(freq * 1.0035, t0);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(420, t0);
+            filter.frequency.exponentialRampToValueAtTime(2100, t0 + 0.14);
+            filter.frequency.exponentialRampToValueAtTime(950, t0 + 0.85);
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.linearRampToValueAtTime(0.042, t0 + 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.92);
+            oscA.connect(filter);
+            oscB.connect(filter);
+            filter.connect(gain).connect(ctx.destination);
+            oscA.start(t0);
+            oscB.start(t0);
+            oscA.stop(t0 + 0.95);
+            oscB.stop(t0 + 0.95);
+          });
+        }
+      }
+
+      /* ======================================================================
+       * 4. 2D DIRECT STIFFNESS FEM SOLVER (K * u = F)
+       * ====================================================================*/
+      function solveLinearSystem(n, A, b) {
+        // Gaussian elimination with scaled partial pivoting on flat Float64Array n*n
+        const x = new Float64Array(n);
+        let maxAbs = 0;
+        for (let i = 0; i < n; i++) {
+          const d = Math.abs(A[i * n + i]);
+          if (d > maxAbs) maxAbs = d;
+        }
+        const tol = Math.max(1e-9, maxAbs * 1e-8);
+
+        for (let col = 0; col < n; col++) {
+          let pivotRow = col;
+          let maxVal = Math.abs(A[col * n + col]);
+          for (let row = col + 1; row < n; row++) {
+            const v = Math.abs(A[row * n + col]);
+            if (v > maxVal) {
+              maxVal = v;
+              pivotRow = row;
+            }
+          }
+          if (maxVal < tol) {
+            return { ok: false, singularDof: col, x };
+          }
+          if (pivotRow !== col) {
+            for (let j = col; j < n; j++) {
+              const tmp = A[col * n + j];
+              A[col * n + j] = A[pivotRow * n + j];
+              A[pivotRow * n + j] = tmp;
+            }
+            const tmpB = b[col];
+            b[col] = b[pivotRow];
+            b[pivotRow] = tmpB;
+          }
+          const invPivot = 1 / A[col * n + col];
+          for (let row = col + 1; row < n; row++) {
+            const factor = A[row * n + col] * invPivot;
+            if (factor === 0) continue;
+            A[row * n + col] = 0;
+            for (let j = col + 1; j < n; j++) {
+              A[row * n + j] -= factor * A[col * n + j];
+            }
+            b[row] -= factor * b[col];
+          }
+        }
+
+        for (let i = n - 1; i >= 0; i--) {
+          let sum = b[i];
+          for (let j = i + 1; j < n; j++) {
+            sum -= A[i * n + j] * x[j];
+          }
+          x[i] = sum / A[i * n + i];
+        }
+
+        for (let i = 0; i < n; i++) {
+          if (!Number.isFinite(x[i])) {
+            return { ok: false, singularDof: i, x };
+          }
+        }
+        return { ok: true, singularDof: -1, x };
+      }
+
+      function solveTrussFEM(nodes, members, extraNodalLoads = null, prevSlackSet = null) {
+        const N = nodes.length;
+        const nDof = N * 2;
+        const F = new Float64Array(nDof);
+        const memberForces = new Float64Array(members.length);
+        const memberUtils = new Float64Array(members.length);
+        const memberSlack = new Uint8Array(members.length);
+        const memberCapacity = new Float64Array(members.length);
+        const displacements = new Float64Array(nDof);
+
+        if (N === 0 || members.length === 0) {
+          return {
+            ok: true,
+            status: 'EMPTY',
+            reason: 'Place Road Deck and truss struts to begin.',
+            displacements,
+            memberForces,
+            memberUtils,
+            memberSlack,
+            memberCapacity,
+            maxUtil: 0,
+            maxTension: 0,
+            maxCompression: 0,
+            maxDeflectMm: 0,
+            deadWeightKN: 0,
+            liveLoadKN: 0,
+            singularNodeIdx: -1
+          };
+        }
+
+        // Reachability from fixed supports over intact members
+        const intactMembers = [];
+        const adj = Array.from({ length: N }, () => []);
+        let deadWeightKN = 0;
+
+        for (let m = 0; m < members.length; m++) {
+          const bar = members[m];
+          if (bar.broken) continue;
+          const a = nodes[bar.a];
+          const b = nodes[bar.b];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const L = Math.hypot(dx, dy);
+          if (L < 1e-6) continue;
+          const mat = MATERIALS[bar.mat];
+          const w = mat.weightPerM * L;
+          deadWeightKN += w;
+          F[bar.a * 2 + 1] -= 0.5 * w;
+          F[bar.b * 2 + 1] -= 0.5 * w;
+          intactMembers.push({ idx: m, a: bar.a, b: bar.b, L, c: dx / L, s: dy / L, mat });
+          adj[bar.a].push(bar.b);
+          adj[bar.b].push(bar.a);
+        }
+
+        let liveLoadKN = 0;
+        if (extraNodalLoads) {
+          for (let i = 0; i < N; i++) {
+            const fx = extraNodalLoads[i * 2] || 0;
+            const fy = extraNodalLoads[i * 2 + 1] || 0;
+            F[i * 2] += fx;
+            F[i * 2 + 1] += fy;
+            if (fy < 0) liveLoadKN += -fy;
+          }
+        }
+
+        // Check connected components against supports
+        const visited = new Uint8Array(N);
+        const queue = [];
+        for (let i = 0; i < N; i++) {
+          if (nodes[i].pinX || nodes[i].pinY) {
+            visited[i] = 1;
+            queue.push(i);
+          }
+        }
+        for (let head = 0; head < queue.length; head++) {
+          const u = queue[head];
+          const nbrs = adj[u];
+          for (let k = 0; k < nbrs.length; k++) {
+            const v = nbrs[k];
+            if (!visited[v]) {
+              visited[v] = 1;
+              queue.push(v);
+            }
+          }
+        }
+
+        for (let i = 0; i < N; i++) {
+          if (!visited[i] && adj[i].length > 0) {
+            return {
+              ok: false,
+              status: 'DISCONNECTED',
+              reason: `Disconnected structure at (${nodes[i].x}m, ${nodes[i].y}m) not anchored to supports.`,
+              displacements,
+              memberForces,
+              memberUtils,
+              memberSlack,
+              memberCapacity,
+              maxUtil: 0,
+              maxTension: 0,
+              maxCompression: 0,
+              maxDeflectMm: 0,
+              deadWeightKN,
+              liveLoadKN,
+              singularNodeIdx: i
+            };
+          }
+        }
+
+        // Active-set iteration for tension-only cables
+        const activeCable = new Uint8Array(members.length);
+        for (let k = 0; k < intactMembers.length; k++) {
+          const im = intactMembers[k];
+          if (prevSlackSet && prevSlackSet[im.idx]) {
+            activeCable[im.idx] = 0;
+          } else {
+            activeCable[im.idx] = 1;
+          }
+        }
+
+        let lastSolve = null;
+        const maxIter = 8;
+        for (let iter = 0; iter < maxIter; iter++) {
+          const K = new Float64Array(nDof * nDof);
+          const rhs = new Float64Array(F);
+
+          for (let k = 0; k < intactMembers.length; k++) {
+            const im = intactMembers[k];
+            const kBase = im.mat.EA / im.L;
+            const stiffness = (im.mat.tensionOnly && !activeCable[im.idx]) ? kBase * 1e-5 : kBase;
+            const cc = im.c * im.c * stiffness;
+            const ss = im.s * im.s * stiffness;
+            const cs = im.c * im.s * stiffness;
+
+            const i0 = im.a * 2;
+            const i1 = i0 + 1;
+            const j0 = im.b * 2;
+            const j1 = j0 + 1;
+
+            K[i0 * nDof + i0] += cc; K[i0 * nDof + i1] += cs; K[i0 * nDof + j0] -= cc; K[i0 * nDof + j1] -= cs;
+            K[i1 * nDof + i0] += cs; K[i1 * nDof + i1] += ss; K[i1 * nDof + j0] -= cs; K[i1 * nDof + j1] -= ss;
+            K[j0 * nDof + i0] -= cc; K[j0 * nDof + i1] -= cs; K[j0 * nDof + j0] += cc; K[j0 * nDof + j1] += cs;
+            K[j1 * nDof + i0] -= cs; K[j1 * nDof + i1] -= ss; K[j1 * nDof + j0] += cs; K[j1 * nDof + j1] += ss;
+          }
+
+          // Enforce Dirichlet BCs & unattached isolated nodes
+          for (let i = 0; i < N; i++) {
+            const isolated = adj[i].length === 0;
+            const lockX = nodes[i].pinX || isolated;
+            const lockY = nodes[i].pinY || isolated;
+            if (lockX) {
+              const d = i * 2;
+              for (let r = 0; r < nDof; r++) {
+                K[d * nDof + r] = 0;
+                K[r * nDof + d] = 0;
+              }
+              K[d * nDof + d] = 1;
+              rhs[d] = 0;
+            }
+            if (lockY) {
+              const d = i * 2 + 1;
+              for (let r = 0; r < nDof; r++) {
+                K[d * nDof + r] = 0;
+                K[r * nDof + d] = 0;
+              }
+              K[d * nDof + d] = 1;
+              rhs[d] = 0;
+            }
+          }
+
+          lastSolve = solveLinearSystem(nDof, K, rhs);
+          if (!lastSolve.ok) {
+            const nodeIdx = Math.floor(lastSolve.singularDof / 2);
+            return {
+              ok: false,
+              status: 'MECHANISM',
+              reason: `Unstable mechanism at joint (${nodes[nodeIdx]?.x ?? '?'}m, ${nodes[nodeIdx]?.y ?? '?'}m) — add diagonal triangulation.`,
+              displacements,
+              memberForces,
+              memberUtils,
+              memberSlack,
+              memberCapacity,
+              maxUtil: 0,
+              maxTension: 0,
+              maxCompression: 0,
+              maxDeflectMm: 0,
+              deadWeightKN,
+              liveLoadKN,
+              singularNodeIdx: nodeIdx
+            };
+          }
+
+          // Check cable elongation signs
+          let changed = false;
+          for (let k = 0; k < intactMembers.length; k++) {
+            const im = intactMembers[k];
+            if (!im.mat.tensionOnly) continue;
+            const dux = lastSolve.x[im.b * 2] - lastSolve.x[im.a * 2];
+            const duy = lastSolve.x[im.b * 2 + 1] - lastSolve.x[im.a * 2 + 1];
+            const dL = im.c * dux + im.s * duy;
+            const wantActive = dL > 1e-7 ? 1 : 0;
+            if (wantActive !== activeCable[im.idx]) {
+              activeCable[im.idx] = wantActive;
+              changed = true;
+            }
+          }
+          if (!changed) break;
+        }
+
+        displacements.set(lastSolve.x);
+
+        let maxDeflectM = 0;
+        for (let i = 0; i < N; i++) {
+          if (adj[i].length === 0) continue;
+          const mag = Math.hypot(displacements[i * 2], displacements[i * 2 + 1]);
+          if (mag > maxDeflectM) maxDeflectM = mag;
+        }
+
+        let maxUtil = 0;
+        let maxTension = 0;
+        let maxCompression = 0;
+
+        for (let k = 0; k < intactMembers.length; k++) {
+          const im = intactMembers[k];
+          const dux = displacements[im.b * 2] - displacements[im.a * 2];
+          const duy = displacements[im.b * 2 + 1] - displacements[im.a * 2 + 1];
+          const dL = im.c * dux + im.s * duy;
+          let Nforce = (im.mat.EA / im.L) * dL;
+
+          if (im.mat.tensionOnly && dL <= 1e-7) {
+            Nforce = 0;
+            memberSlack[im.idx] = 1;
+            memberForces[im.idx] = 0;
+            memberUtils[im.idx] = 0;
+            memberCapacity[im.idx] = im.mat.Tmax;
+            continue;
+          }
+
+          memberForces[im.idx] = Nforce;
+          if (Nforce >= 0) {
+            const cap = im.mat.Tmax;
+            const util = Nforce / cap;
+            memberCapacity[im.idx] = cap;
+            memberUtils[im.idx] = util;
+            if (Nforce > maxTension) maxTension = Nforce;
+            if (util > maxUtil) maxUtil = util;
+          } else {
+            const euler = im.mat.EIeff / (im.L * im.L);
+            const cap = Math.min(im.mat.Cmax, euler);
+            const util = Math.abs(Nforce) / Math.max(1e-6, cap);
+            memberCapacity[im.idx] = cap;
+            memberUtils[im.idx] = util;
+            if (Math.abs(Nforce) > maxCompression) maxCompression = Math.abs(Nforce);
+            if (util > maxUtil) maxUtil = util;
+          }
+        }
+
+        const maxDeflectMm = maxDeflectM * 1000;
+        const extreme = maxDeflectM > 0.85;
+        return {
+          ok: !extreme,
+          status: extreme ? 'MECHANISM' : (maxUtil >= 1 ? 'OVERSTRESS' : 'SOLVED'),
+          reason: extreme ? 'Excessive structural deformation (>850 mm).' : '',
+          displacements,
+          memberForces,
+          memberUtils,
+          memberSlack,
+          memberCapacity,
+          maxUtil,
+          maxTension,
+          maxCompression,
+          maxDeflectMm,
+          deadWeightKN,
+          liveLoadKN,
+          singularNodeIdx: -1
+        };
+      }
+
+      /* ======================================================================
+       * 5. ROAD DECK PATHFINDING FOR ROLLING TEST VEHICLE
+       * ====================================================================*/
+      function findDeckRoute(nodes, members, entryNodeIdx, exitNodeIdx) {
+        // BFS/Dijkstra along intact deck segments preferring smooth forward progression
+        const N = nodes.length;
+        const deckAdj = Array.from({ length: N }, () => []);
+        for (let m = 0; m < members.length; m++) {
+          const bar = members[m];
+          if (bar.broken || bar.mat !== 'deck') continue;
+          const a = nodes[bar.a];
+          const b = nodes[bar.b];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const L = Math.hypot(dx, dy);
+          if (Math.abs(dy) > Math.abs(dx) * 1.05) continue; // ignore vertical slopes >46 deg
+          if (dx >= 0.01) deckAdj[bar.a].push({ to: bar.b, memberIdx: m, len: L });
+          if (-dx >= 0.01) deckAdj[bar.b].push({ to: bar.a, memberIdx: m, len: L });
+        }
+
+        // Dijkstra from entryNodeIdx to exitNodeIdx
+        const dist = new Float64Array(N).fill(Infinity);
+        const prevNode = new Int32Array(N).fill(-1);
+        const prevMem = new Int32Array(N).fill(-1);
+        const used = new Uint8Array(N);
+        dist[entryNodeIdx] = 0;
+
+        for (let step = 0; step < N; step++) {
+          let u = -1;
+          let best = Infinity;
+          for (let i = 0; i < N; i++) {
+            if (!used[i] && dist[i] < best) {
+              best = dist[i];
+              u = i;
+            }
+          }
+          if (u === -1 || u === exitNodeIdx) break;
+          used[u] = 1;
+          for (const e of deckAdj[u]) {
+            const penalty = Math.abs(nodes[e.to].y) * 0.25 + (nodes[e.to].x < nodes[u].x ? 50 : 0);
+            const nd = dist[u] + e.len + penalty;
+            if (nd < dist[e.to]) {
+              dist[e.to] = nd;
+              prevNode[e.to] = u;
+              prevMem[e.to] = e.memberIdx;
+            }
+          }
+        }
+
+        let target = exitNodeIdx;
+        let complete = dist[exitNodeIdx] < Infinity;
+        if (!complete) {
+          // Partial route to furthest reachable deck node to animate collapse off the gap
+          let maxX = nodes[entryNodeIdx].x;
+          target = entryNodeIdx;
+          for (let i = 0; i < N; i++) {
+            if (dist[i] < Infinity && nodes[i].x > maxX) {
+              maxX = nodes[i].x;
+              target = i;
+            }
+          }
+        }
+
+        const segs = [];
+        let cur = target;
+        while (cur !== -1 && cur !== entryNodeIdx) {
+          const p = prevNode[cur];
+          const m = prevMem[cur];
+          if (p === -1) break;
+          const a = nodes[p];
+          const b = nodes[cur];
+          const L = Math.hypot(b.x - a.x, b.y - a.y);
+          segs.push({ a: p, b: cur, memberIdx: m, len: L });
+          cur = p;
+        }
+        segs.reverse();
+
+        let totalLen = 0;
+        for (const s of segs) {
+          s.s0 = totalLen;
+          totalLen += s.len;
+          s.s1 = totalLen;
+        }
+
+        return { complete, segs, totalLen, endNodeIdx: target };
+      }
+
+      /* ======================================================================
+       * 6. BLUEPRINT URL SHARE (#bp=...) & VECTOR SVG EXPORTER
+       * ====================================================================*/
+      function encodeBlueprintHash(levelId, nodes, members) {
+        const payload = {
+          v: 1,
+          l: levelId,
+          n: nodes.map((nd) => [nd.x, nd.y, nd.pinX ? 1 : 0, nd.pinY ? 1 : 0, nd.entry ? 1 : 0, nd.exit ? 1 : 0]),
+          m: members.map((mb) => [mb.a, mb.b, mb.mat[0]]) // d, t, s, c
+        };
+        const json = JSON.stringify(payload);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function decodeBlueprintHash(hashStr) {
+        if (!hashStr || !hashStr.startsWith('#bp=')) return null;
+        const raw = hashStr.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(raw);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const data = JSON.parse(json);
+        if (!data || !Array.isArray(data.n) || !Array.isArray(data.m)) return null;
+        const matMap = { d: 'deck', t: 'timber', s: 'steel', c: 'cable' };
+        return {
+          levelId: data.l,
+          nodes: data.n.map((a) => ({
+            x: Number(a[0]),
+            y: Number(a[1]),
+            pinX: !!a[2],
+            pinY: !!a[3],
+            entry: !!a[4],
+            exit: !!a[5]
+          })),
+          members: data.m
+            .filter((m) => matMap[m[2]])
+            .map((m) => ({ a: Number(m[0]), b: Number(m[1]), mat: matMap[m[2]], broken: false }))
+        };
+      }
+
+      function generateBlueprintSVG(level, nodes, members, femResult, cost) {
+        const w = 1200;
+        const h = 760;
+        const padX = 90;
+        const worldSpan = level.worldWidth;
+        const scale = (w - padX * 2) / worldSpan;
+        const ox = padX;
+        const oy = 390; // y=0
+
+        const sx = (wx) => (ox + wx * scale).toFixed(1);
+        const sy = (wy) => (oy - wy * scale).toFixed(1);
+
+        const parts = [];
+        parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`);
+        parts.push(`<defs>`);
+        parts.push(`<pattern id="gridMinor" width="${scale}" height="${scale}" patternUnits="userSpaceOnUse"><path d="M ${scale} 0 L 0 0 0 ${scale}" fill="none" stroke="#17335c" stroke-width="1"/></pattern>`);
+        parts.push(`<pattern id="rockHatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" stroke="#1f4477" stroke-width="1.4"/></pattern>`);
+        parts.push(`</defs>`);
+        parts.push(`<rect width="${w}" height="${h}" fill="#0e2240"/>`);
+        parts.push(`<rect x="18" y="18" width="${w - 36}" height="${h - 36}" fill="url(#gridMinor)" stroke="#3c70b5" stroke-width="2"/>`);
+
+        // Terrain
+        const tPts = level.terrain.map((pt) => `${sx(pt[0])},${sy(pt[1])}`).join(' ');
+        parts.push(`<polygon points="${tPts}" fill="#08162c"/>`);
+        parts.push(`<polygon points="${tPts}" fill="url(#rockHatch)" stroke="#8fb2d9" stroke-width="2"/>`);
+
+        // Dimension callout
+        const lx = Number(sx(level.leftX));
+        const rx = Number(sx(level.rightX));
+        const dy = Number(sy(level.valleyDepth + 0.65));
+        parts.push(`<line x1="${lx}" y1="${dy}" x2="${rx}" y2="${dy}" stroke="#e9b949" stroke-width="1.4" stroke-dasharray="6 4"/>`);
+        parts.push(`<text x="${(lx + rx) / 2}" y="${dy - 8}" fill="#e9b949" font-family="monospace" font-size="14" text-anchor="middle">SPAN ${level.rightX - level.leftX}.0 m</text>`);
+
+        // Members
+        for (let i = 0; i < members.length; i++) {
+          const bar = members[i];
+          const a = nodes[bar.a];
+          const b = nodes[bar.b];
+          const mat = MATERIALS[bar.mat];
+          const f = femResult ? femResult.memberForces[i] : 0;
+          const u = femResult ? femResult.memberUtils[i] : 0;
+          let stroke = mat.color;
+          if (u > 0.85) stroke = '#ff9f1c';
+          else if (f > 5) stroke = '#4cc9ff';
+          else if (f < -5) stroke = '#ff4d5a';
+          const dash = bar.mat === 'cable' ? ' stroke-dasharray="7 5"' : '';
+          const sw = bar.mat === 'deck' ? 7 : bar.mat === 'steel' ? 5.5 : bar.mat === 'timber' ? 4.5 : 2.5;
+          parts.push(`<line x1="${sx(a.x)}" y1="${sy(a.y)}" x2="${sx(b.x)}" y2="${sy(b.y)}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"${dash}/>`);
+        }
+
+        // Nodes
+        for (const nd of nodes) {
+          const cx = sx(nd.x);
+          const cy = sy(nd.y);
+          const fill = (nd.pinX || nd.pinY) ? '#e9b949' : '#0e2240';
+          const stroke = (nd.pinX || nd.pinY) ? '#eef5ff' : '#8fb2d9';
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="${(nd.pinX || nd.pinY) ? 6.5 : 4.5}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`);
+        }
+
+        // Architect's Title Block
+        parts.push(`<rect x="${w - 375}" y="${h - 115}" width="340" height="82" fill="#091830" stroke="#e9b949" stroke-width="1.5"/>`);
+        parts.push(`<text x="${w - 358}" y="${h - 88}" fill="#e9b949" font-family="monospace" font-size="13" font-weight="bold">TRUSS CRAFT · ${level.code} ${level.name.toUpperCase()}</text>`);
+        parts.push(`<text x="${w - 358}" y="${h - 65}" fill="#eef5ff" font-family="monospace" font-size="12">COST: $${cost}   MEMBERS: ${members.length}   NODES: ${nodes.length}</text>`);
+        const maxU = femResult ? `${Math.round(femResult.maxUtil * 100)}%` : '0%';
+        const maxD = femResult ? `${femResult.maxDeflectMm.toFixed(1)} mm` : '0.0 mm';
+        parts.push(`<text x="${w - 358}" y="${h - 44}" fill="#8fb2d9" font-family="monospace" font-size="11">STATIC UTIL: ${maxU}   MAX DEFLECT: ${maxD}</text>`);
+        parts.push(`</svg>`);
+        return parts.join('\n');
+      }
+
+      /* ======================================================================
+       * 7. APPLICATION STATE & CONTROLLER
+       * ====================================================================*/
+      class TrussCraftApp {
+        constructor() {
+          this.canvas = document.getElementById('bpCanvas');
+          this.ctx = this.canvas.getContext('2d');
+          this.wrap = document.getElementById('canvasWrap');
+
+          this.sfx = new SoundEngine();
+          this.bestRecords = this.loadBest();
+
+          this.currentLevelIdx = 0; // index 0..7 or 'sandbox'
+          this.sandboxCfg = { span: 14, pier: 'none', vehicle: 'freight' };
+          this.level = LEVELS[0];
+
+          this.nodes = [];
+          this.members = [];
+          this.undoStack = [];
+          this.redoStack = [];
+
+          this.activeTool = 'deck'; // deck | timber | steel | cable | erase | inspect
+          this.selectedNodeIdx = -1;
+          this.hoveredMemberIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.hoverGrid = null; // { x, y }
+
+          // Drag state
+          this.pointerDown = false;
+          this.dragStartGrid = null;
+          this.dragMoved = false;
+          this.dragCurrentGrid = null;
+
+          // Exaggeration & labels
+          this.exaggeration = 60;
+          this.forceOverlayMode = 'auto';
+
+          // Simulation state
+          this.mode = 'edit'; // 'edit' | 'testing' | 'collapsed' | 'passed'
+          this.sim = null;
+          this.staticFEM = null;
+          this.particles = [];
+          this.waterPhase = 0;
+          this.lastFrameTs = 0;
+
+          // Camera transform cache
+          this.cam = { scale: 40, ox: 80, oy: 300 };
+
+          this.bindDOM();
+          this.loadFromHashOrDefault();
+          this.updateSize();
+          this.startLoop();
+        }
+
+        loadBest() {
+          try {
+            const raw = localStorage.getItem('orchestrator-neon:truss-craft:best');
+            return raw ? JSON.parse(raw) : {};
+          } catch {
+            return {};
+          }
+        }
+
+        saveBest(levelId, stars, cost, maxUtil) {
+          const key = String(levelId);
+          const prev = this.bestRecords[key];
+          if (!prev || stars > prev.stars || (stars === prev.stars && cost < prev.cost)) {
+            this.bestRecords[key] = { stars, cost, maxUtil: Math.round(maxUtil * 100) };
+            try {
+              localStorage.setItem('orchestrator-neon:truss-craft:best', JSON.stringify(this.bestRecords));
+            } catch {}
+          }
+        }
+
+        bindDOM() {
+          // Top bar buttons
+          this.el = {
+            topLevelCode: document.getElementById('topLevelCode'),
+            topBudgetPill: document.getElementById('topBudgetPill'),
+            topBudgetVal: document.getElementById('topBudgetVal'),
+            topBudgetMax: document.getElementById('topBudgetMax'),
+            btnSfx: document.getElementById('btnSfx'),
+            btnHelp: document.getElementById('btnHelp'),
+            btnCloseHelp: document.getElementById('btnCloseHelp'),
+            helpModal: document.getElementById('helpModal'),
+            btnDrawer: document.getElementById('btnDrawer'),
+            btnCloseDrawer: document.getElementById('btnCloseDrawer'),
+            sidebar: document.getElementById('sidebar'),
+            hudCode: document.getElementById('hudCode'),
+            hudSpan: document.getElementById('hudSpan'),
+            hudLoad: document.getElementById('hudLoad'),
+            hudTitle: document.getElementById('hudTitle'),
+            hudHint: document.getElementById('hudHint'),
+            solverBadge: document.getElementById('solverBadge'),
+            solverStatusText: document.getElementById('solverStatusText'),
+            peakStressBadge: document.getElementById('peakStressBadge'),
+            hudPeakUtil: document.getElementById('hudPeakUtil'),
+            coordReadout: document.getElementById('coordReadout'),
+            toastBanner: document.getElementById('toastBanner'),
+            resultOverlay: document.getElementById('resultOverlay'),
+            resultCard: document.getElementById('resultCard'),
+            resultStamp: document.getElementById('resultStamp'),
+            resultHeading: document.getElementById('resultHeading'),
+            resultSub: document.getElementById('resultSub'),
+            starsRow: document.getElementById('starsRow'),
+            star1: document.getElementById('star1'),
+            star2: document.getElementById('star2'),
+            star3: document.getElementById('star3'),
+            starsNote: document.getElementById('starsNote'),
+            resCost: document.getElementById('resCost'),
+            resStress: document.getElementById('resStress'),
+            resDeflect: document.getElementById('resDeflect'),
+            btnNextLevel: document.getElementById('btnNextLevel'),
+            btnEditAfter: document.getElementById('btnEditAfter'),
+            btnRetryAfter: document.getElementById('btnRetryAfter'),
+            btnUndo: document.getElementById('btnUndo'),
+            btnRedo: document.getElementById('btnRedo'),
+            btnReset: document.getElementById('btnReset'),
+            btnTest: document.getElementById('btnTest'),
+            levelGrid: document.getElementById('levelGrid'),
+            totalStarsLabel: document.getElementById('totalStarsLabel'),
+            sandboxControls: document.getElementById('sandboxControls'),
+            sbSpan: document.getElementById('sbSpan'),
+            sbSpanVal: document.getElementById('sbSpanVal'),
+            sbPier: document.getElementById('sbPier'),
+            sbVehicle: document.getElementById('sbVehicle'),
+            bestBadge: document.getElementById('bestBadge'),
+            sideCostVal: document.getElementById('sideCostVal'),
+            sideBudgetMax: document.getElementById('sideBudgetMax'),
+            budgetProgress: document.getElementById('budgetProgress'),
+            starTargets: document.getElementById('starTargets'),
+            teleDof: document.getElementById('teleDof'),
+            teleTension: document.getElementById('teleTension'),
+            teleCompress: document.getElementById('teleCompress'),
+            teleDeflect: document.getElementById('teleDeflect'),
+            teleWeight: document.getElementById('teleWeight'),
+            inspId: document.getElementById('inspId'),
+            inspectorBody: document.getElementById('inspectorBody'),
+            exagSlider: document.getElementById('exagSlider'),
+            exagVal: document.getElementById('exagVal'),
+            forceOverlayToggle: document.getElementById('forceOverlayToggle'),
+            btnShareUrl: document.getElementById('btnShareUrl'),
+            btnExportSvg: document.getElementById('btnExportSvg'),
+            btnLoadSolution: document.getElementById('btnLoadSolution'),
+            btnClearBridge: document.getElementById('btnClearBridge')
+          };
+
+          this.el.btnSfx.textContent = this.sfx.enabled ? 'SFX On' : 'SFX Off';
+          this.el.btnSfx.classList.toggle('active', this.sfx.enabled);
+
+          this.el.btnSfx.addEventListener('click', () => {
+            this.sfx.setEnabled(!this.sfx.enabled);
+            this.el.btnSfx.textContent = this.sfx.enabled ? 'SFX On' : 'SFX Off';
+            this.el.btnSfx.classList.toggle('active', this.sfx.enabled);
+          });
+
+          this.el.btnHelp.addEventListener('click', () => {
+            this.el.helpModal.classList.add('open');
+          });
+          this.el.btnCloseHelp.addEventListener('click', () => {
+            this.el.helpModal.classList.remove('open');
+          });
+          this.el.helpModal.addEventListener('click', (e) => {
+            if (e.target === this.el.helpModal) this.el.helpModal.classList.remove('open');
+          });
+
+          this.el.btnDrawer.addEventListener('click', () => {
+            this.el.sidebar.classList.toggle('open');
+          });
+          this.el.btnCloseDrawer.addEventListener('click', () => {
+            this.el.sidebar.classList.remove('open');
+          });
+
+          // Material & tool buttons
+          document.querySelectorAll('.mat-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              this.sfx.ensureContext();
+              this.setTool(btn.dataset.tool);
+            });
+          });
+
+          this.el.btnUndo.addEventListener('click', () => { this.sfx.ensureContext(); this.undo(); });
+          this.el.btnRedo.addEventListener('click', () => { this.sfx.ensureContext(); this.redo(); });
+          this.el.btnReset.addEventListener('click', () => { this.sfx.ensureContext(); this.resetBridge(); });
+          this.el.btnTest.addEventListener('click', () => {
+            this.sfx.ensureContext();
+            if (this.mode === 'edit') this.startTestLoad();
+            else this.stopTestLoad();
+          });
+
+          this.el.btnNextLevel.addEventListener('click', () => {
+            this.sfx.ensureContext();
+            const nextIdx = this.currentLevelIdx === 'sandbox'
+              ? 0
+              : (this.currentLevelIdx + 1 < LEVELS.length ? this.currentLevelIdx + 1 : 'sandbox');
+            this.loadLevel(nextIdx);
+          });
+          this.el.btnEditAfter.addEventListener('click', () => {
+            this.sfx.ensureContext();
+            this.stopTestLoad();
+          });
+          this.el.btnRetryAfter.addEventListener('click', () => {
+            this.sfx.ensureContext();
+            this.stopTestLoad();
+            this.startTestLoad();
+          });
+
+          // Sandbox controls
+          this.el.sbSpan.addEventListener('input', () => {
+            this.sandboxCfg.span = Number(this.el.sbSpan.value);
+            this.el.sbSpanVal.textContent = `${this.sandboxCfg.span}m`;
+            if (this.currentLevelIdx === 'sandbox') this.loadLevel('sandbox');
+          });
+          this.el.sbPier.addEventListener('change', () => {
+            this.sandboxCfg.pier = this.el.sbPier.value;
+            if (this.currentLevelIdx === 'sandbox') this.loadLevel('sandbox');
+          });
+          this.el.sbVehicle.addEventListener('change', () => {
+            this.sandboxCfg.vehicle = this.el.sbVehicle.value;
+            if (this.currentLevelIdx === 'sandbox') {
+              this.level.vehicle = this.sandboxCfg.vehicle;
+              this.updateHUD();
+            }
+          });
+
+          try {
+            const savedEx = localStorage.getItem('orchestrator-neon:truss-craft:exaggeration');
+            if (savedEx) {
+              this.exaggeration = Number(savedEx);
+              this.el.exagSlider.value = String(this.exaggeration);
+              this.el.exagVal.textContent = `${this.exaggeration}x`;
+            }
+          } catch {}
+
+          this.el.exagSlider.addEventListener('input', () => {
+            this.exaggeration = Number(this.el.exagSlider.value);
+            this.el.exagVal.textContent = `${this.exaggeration}x`;
+            try {
+              localStorage.setItem('orchestrator-neon:truss-craft:exaggeration', String(this.exaggeration));
+            } catch {}
+          });
+
+          this.el.forceOverlayToggle.addEventListener('change', () => {
+            this.forceOverlayMode = this.el.forceOverlayToggle.value;
+          });
+
+          this.el.btnShareUrl.addEventListener('click', () => this.shareBlueprintUrl());
+          this.el.btnExportSvg.addEventListener('click', () => this.exportSVG());
+          this.el.btnLoadSolution.addEventListener('click', () => this.applyHintSolution());
+          this.el.btnClearBridge.addEventListener('click', () => this.clearAllNonAnchors());
+
+          // Canvas pointer events
+          this.canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+          window.addEventListener('pointermove', (e) => this.onPointerMove(e));
+          window.addEventListener('pointerup', (e) => this.onPointerUp(e));
+          this.canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            this.onRightClick(e);
+          });
+
+          // Keyboard shortcuts
+          window.addEventListener('keydown', (e) => this.onKeyDown(e));
+          window.addEventListener('resize', () => this.updateSize());
+        }
+
+        setTool(tool) {
+          this.activeTool = tool;
+          this.selectedNodeIdx = -1;
+          document.querySelectorAll('.mat-btn').forEach((b) => {
+            b.classList.toggle('active', b.dataset.tool === tool);
+          });
+          this.canvas.style.cursor = tool === 'erase' ? 'not-allowed' : tool === 'inspect' ? 'pointer' : 'crosshair';
+        }
+
+        loadFromHashOrDefault() {
+          if (window.location.hash.startsWith('#bp=')) {
+            try {
+              const decoded = decodeBlueprintHash(window.location.hash);
+              if (decoded) {
+                const idx = decoded.levelId === 'sandbox'
+                  ? 'sandbox'
+                  : LEVELS.findIndex((lv) => lv.id === decoded.levelId);
+                if (idx !== -1) {
+                  this.loadLevel(idx, decoded);
+                  this.showToast('Loaded shared blueprint from URL');
+                  return;
+                }
+              }
+            } catch {}
+          }
+          this.loadLevel(0);
+        }
+
+        loadLevel(idx, customImport = null) {
+          this.stopTestLoad(true);
+          this.currentLevelIdx = idx;
+          if (idx === 'sandbox') {
+            this.level = buildSandboxLevel(this.sandboxCfg.span, this.sandboxCfg.pier, this.sandboxCfg.vehicle);
+          } else {
+            this.level = LEVELS[idx];
+          }
+
+          this.nodes = [];
+          this.members = [];
+          this.undoStack = [];
+          this.redoStack = [];
+          this.selectedNodeIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.hoveredMemberIdx = -1;
+
+          if (customImport) {
+            this.nodes = customImport.nodes.map((n) => ({ ...n }));
+            this.members = customImport.members.map((m) => ({ ...m }));
+          } else {
+            for (const a of this.level.anchors) {
+              this.nodes.push({ x: a.x, y: a.y, pinX: !!a.pinX, pinY: !!a.pinY, entry: !!a.entry, exit: !!a.exit });
+            }
+            for (const sn of this.level.seedNodes) {
+              this.ensureNode(sn.x, sn.y);
+            }
+            for (const sm of this.level.seedMembers) {
+              const ia = this.ensureNode(sm.x1, sm.y1);
+              const ib = this.ensureNode(sm.x2, sm.y2);
+              this.members.push({ a: ia, b: ib, mat: sm.mat, broken: false });
+            }
+          }
+
+          this.el.sandboxControls.classList.toggle('visible', idx === 'sandbox');
+          this.el.btnLoadSolution.style.display = idx === 'sandbox' ? 'none' : '';
+          this.updateSize();
+          this.recomputeStaticFEM();
+          this.renderLevelButtons();
+          this.updateHUD();
+        }
+
+        renderLevelButtons() {
+          const grid = this.el.levelGrid;
+          grid.innerHTML = '';
+          let totalStars = 0;
+
+          LEVELS.forEach((lv, i) => {
+            const best = this.bestRecords[String(lv.id)];
+            const sCount = best ? best.stars : 0;
+            totalStars += sCount;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'lvl-btn' + (this.currentLevelIdx === i ? ' active' : '');
+            const starsStr = '★'.repeat(sCount) + '☆'.repeat(3 - sCount);
+            btn.innerHTML = `<span class="lvl-btn-top"><span>${lv.code}</span><span class="lvl-stars">${starsStr}</span></span><span class="lvl-btn-name">${lv.name}</span>`;
+            btn.addEventListener('click', () => {
+              this.sfx.ensureContext();
+              this.loadLevel(i);
+              this.el.sidebar.classList.remove('open');
+            });
+            grid.appendChild(btn);
+          });
+
+          const sbBtn = document.createElement('button');
+          sbBtn.type = 'button';
+          sbBtn.className = 'lvl-btn' + (this.currentLevelIdx === 'sandbox' ? ' active' : '');
+          sbBtn.innerHTML = `<span class="lvl-btn-top"><span>TC-SB</span><span class="lvl-stars">∞</span></span><span class="lvl-btn-name">Sandbox</span>`;
+          sbBtn.addEventListener('click', () => {
+            this.sfx.ensureContext();
+            this.loadLevel('sandbox');
+            this.el.sidebar.classList.remove('open');
+          });
+          grid.appendChild(sbBtn);
+
+          this.el.totalStarsLabel.textContent = `${totalStars} / ${LEVELS.length * 3} ★`;
+        }
+
+        /* ====================================================================
+         * 7B. GRAPH & UNDO MANAGEMENT
+         * ==================================================================*/
+        snapshotState() {
+          return {
+            nodes: this.nodes.map((n) => ({ ...n })),
+            members: this.members.map((m) => ({ ...m }))
+          };
+        }
+
+        pushUndo() {
+          this.undoStack.push(this.snapshotState());
+          if (this.undoStack.length > 60) this.undoStack.shift();
+          this.redoStack.length = 0;
+        }
+
+        undo() {
+          if (this.mode !== 'edit') this.stopTestLoad();
+          if (this.undoStack.length === 0) return;
+          this.redoStack.push(this.snapshotState());
+          const snap = this.undoStack.pop();
+          this.nodes = snap.nodes;
+          this.members = snap.members;
+          this.selectedNodeIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.sfx.playErase();
+          this.recomputeStaticFEM();
+          this.updateHUD();
+        }
+
+        redo() {
+          if (this.mode !== 'edit') this.stopTestLoad();
+          if (this.redoStack.length === 0) return;
+          this.undoStack.push(this.snapshotState());
+          const snap = this.redoStack.pop();
+          this.nodes = snap.nodes;
+          this.members = snap.members;
+          this.selectedNodeIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.sfx.playPlace('timber');
+          this.recomputeStaticFEM();
+          this.updateHUD();
+        }
+
+        resetBridge() {
+          if (this.mode !== 'edit') {
+            this.stopTestLoad();
+            return;
+          }
+          this.pushUndo();
+          this.loadLevel(this.currentLevelIdx);
+          this.showToast('Reset to valley template');
+        }
+
+        clearAllNonAnchors() {
+          if (this.mode !== 'edit') this.stopTestLoad();
+          this.pushUndo();
+          this.nodes = this.nodes.filter((n) => n.pinX || n.pinY);
+          this.members = [];
+          this.selectedNodeIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.sfx.playErase();
+          this.recomputeStaticFEM();
+          this.updateHUD();
+        }
+
+        applyHintSolution() {
+          if (this.mode !== 'edit') this.stopTestLoad();
+          if (!this.level.hintSolution || this.level.hintSolution.length === 0) return;
+          this.pushUndo();
+          this.nodes = this.level.anchors.map((a) => ({
+            x: a.x, y: a.y, pinX: !!a.pinX, pinY: !!a.pinY, entry: !!a.entry, exit: !!a.exit
+          }));
+          this.members = [];
+          for (const sm of this.level.hintSolution) {
+            const ia = this.ensureNode(sm.x1, sm.y1);
+            const ib = this.ensureNode(sm.x2, sm.y2);
+            this.members.push({ a: ia, b: ib, mat: sm.mat, broken: false });
+          }
+          this.selectedNodeIdx = -1;
+          this.selectedMemberIdx = -1;
+          this.sfx.playPlace('steel');
+          this.recomputeStaticFEM();
+          this.updateHUD();
+          this.showToast('Loaded reference engineering blueprint');
+        }
+
+        findNodeAt(x, y) {
+          for (let i = 0; i < this.nodes.length; i++) {
+            if (Math.abs(this.nodes[i].x - x) < 0.01 && Math.abs(this.nodes[i].y - y) < 0.01) return i;
+          }
+          return -1;
+        }
+
+        ensureNode(x, y) {
+          const existing = this.findNodeAt(x, y);
+          if (existing !== -1) return existing;
+          this.nodes.push({ x, y, pinX: false, pinY: false, entry: false, exit: false });
+          return this.nodes.length - 1;
+        }
+
+        pruneOrphanNodes() {
+          const used = new Uint8Array(this.nodes.length);
+          for (const m of this.members) {
+            used[m.a] = 1;
+            used[m.b] = 1;
+          }
+          const remap = new Int32Array(this.nodes.length).fill(-1);
+          const kept = [];
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            if (n.pinX || n.pinY || used[i]) {
+              remap[i] = kept.length;
+              kept.push(n);
+            }
+          }
+          this.nodes = kept;
+          for (const m of this.members) {
+            m.a = remap[m.a];
+            m.b = remap[m.b];
+          }
+        }
+
+        isPointInTerrain(gx, gy) {
+          // Allow anchor coordinates, prohibit burying non-anchor nodes deep below ground slope
+          if (this.findNodeAt(gx, gy) !== -1) return false;
+          if (gy < this.level.valleyDepth - 0.5 || gy > 9) return true;
+          if (gx < 0 || gx > this.level.worldWidth) return true;
+          if (gy < 0 && (gx < this.level.leftX - 0.01 || gx > this.level.rightX + 0.01)) return true;
+          return false;
+        }
+
+        addOrReplaceMember(p1, p2, matId) {
+          if (p1.x === p2.x && p1.y === p2.y) return false;
+          const L = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const mat = MATERIALS[matId];
+          if (L > mat.maxLen + 0.02) {
+            this.showToast(`${mat.name} max span is ${mat.maxLen}m (drawn ${L.toFixed(1)}m)`);
+            return false;
+          }
+          if (matId === 'deck' && Math.abs(p2.y - p1.y) > Math.abs(p2.x - p1.x) * 1.01) {
+            this.showToast('Road Deck slope cannot exceed 45°');
+            return false;
+          }
+          if (this.isPointInTerrain(p1.x, p1.y) || this.isPointInTerrain(p2.x, p2.y)) {
+            this.showToast('Cannot place joint underground or outside grid');
+            return false;
+          }
+
+          const ia0 = this.findNodeAt(p1.x, p1.y);
+          const ib0 = this.findNodeAt(p2.x, p2.y);
+          if (ia0 !== -1 && ib0 !== -1) {
+            const existingIdx = this.members.findIndex(
+              (m) => (m.a === ia0 && m.b === ib0) || (m.a === ib0 && m.b === ia0)
+            );
+            if (existingIdx !== -1) {
+              if (this.members[existingIdx].mat === matId) return false;
+              this.pushUndo();
+              this.members[existingIdx].mat = matId;
+              this.sfx.playPlace(matId);
+              this.recomputeStaticFEM();
+              this.updateHUD();
+              return true;
+            }
+          }
+
+          this.pushUndo();
+          const ia = this.ensureNode(p1.x, p1.y);
+          const ib = this.ensureNode(p2.x, p2.y);
+          this.members.push({ a: ia, b: ib, mat: matId, broken: false });
+          this.sfx.playPlace(matId);
+          this.recomputeStaticFEM();
+          this.updateHUD();
+          return true;
+        }
+
+        deleteMemberAt(idx) {
+          if (idx < 0 || idx >= this.members.length) return;
+          this.pushUndo();
+          this.members.splice(idx, 1);
+          this.pruneOrphanNodes();
+          this.selectedMemberIdx = -1;
+          this.hoveredMemberIdx = -1;
+          this.selectedNodeIdx = -1;
+          this.sfx.playErase();
+          this.recomputeStaticFEM();
+          this.updateHUD();
+        }
+
+        computeTotalCost() {
+          let total = 0;
+          for (const m of this.members) {
+            const a = this.nodes[m.a];
+            const b = this.nodes[m.b];
+            const L = Math.hypot(b.x - a.x, b.y - a.y);
+            total += L * MATERIALS[m.mat].costPerM;
+          }
+          return Math.round(total);
+        }
+
+        recomputeStaticFEM() {
+          this.staticFEM = solveTrussFEM(this.nodes, this.members, null, null);
+        }
+
+        /* ====================================================================
+         * 7C. DYNAMIC TEST LOAD SIMULATION
+         * ====================================================================*/
+        startTestLoad() {
+          if (this.mode !== 'edit') return;
+          this.el.resultOverlay.classList.remove('open');
+
+          const entryIdx = this.nodes.findIndex((n) => n.entry);
+          const exitIdx = this.nodes.findIndex((n) => n.exit);
+          const route = findDeckRoute(this.nodes, this.members, entryIdx, exitIdx);
+
+          if (route.segs.length === 0) {
+            this.showToast('Place Road Deck starting from the left abutment!');
+            return;
+          }
+
+          this.mode = 'testing';
+          this.el.btnTest.textContent = '■ Stop & Edit';
+          this.el.btnTest.classList.add('running');
+          this.selectedNodeIdx = -1;
+
+          // Reset member broken flags
+          for (const m of this.members) m.broken = false;
+
+          const veh = VEHICLES[this.level.vehicle];
+          const approachLen = 3.6;
+          this.sim = {
+            veh,
+            route,
+            approachLen,
+            s: -0.6, // front axle position along route (0 = entry abutment)
+            exitS: route.totalLen + 4.4,
+            peakUtil: 0,
+            peakDeflectMm: 0,
+            snappedCount: 0,
+            failReason: '',
+            collapseTimer: 0,
+            slackSet: new Uint8Array(this.members.length),
+            fem: null,
+            // Dynamic node physics for collapse tumble
+            dynPos: this.nodes.map((n) => ({ x: n.x, y: n.y, vx: 0, vy: 0 })),
+            vehFalling: false,
+            vehX: this.level.leftX - 0.6,
+            vehY: 0,
+            vehVx: veh.speed,
+            vehVy: 0,
+            vehAngle: 0
+          };
+          this.particles = [];
+          this.stepSimulation(0.016);
+          this.updateHUD();
+        }
+
+        stopTestLoad(silent = false) {
+          this.mode = 'edit';
+          this.sim = null;
+          this.particles = [];
+          for (const m of this.members) m.broken = false;
+          this.el.resultOverlay.classList.remove('open');
+          this.el.btnTest.textContent = '▶ Test Load';
+          this.el.btnTest.classList.remove('running');
+          if (!silent) {
+            this.recomputeStaticFEM();
+            this.updateHUD();
+          }
+        }
+
+        sampleRoutePosition(route, s, disp = null) {
+          const entryNode = this.nodes[this.nodes.findIndex((n) => n.entry)];
+          if (s <= 0) {
+            return { x: entryNode.x + s, y: entryNode.y, angle: 0, seg: null, t: 0 };
+          }
+          if (s >= route.totalLen) {
+            if (route.complete) {
+              const exitNode = this.nodes[this.nodes.findIndex((n) => n.exit)];
+              return { x: exitNode.x + (s - route.totalLen), y: exitNode.y, angle: 0, seg: null, t: 1 };
+            }
+            return { x: null, y: null, offEnd: true };
+          }
+          for (const seg of route.segs) {
+            if (s <= seg.s1 + 1e-6) {
+              const t = Math.max(0, Math.min(1, (s - seg.s0) / seg.len));
+              const na = this.nodes[seg.a];
+              const nb = this.nodes[seg.b];
+              const ax = na.x + (disp ? disp[seg.a * 2] : 0);
+              const ay = na.y + (disp ? disp[seg.a * 2 + 1] : 0);
+              const bx = nb.x + (disp ? disp[seg.b * 2] : 0);
+              const by = nb.y + (disp ? disp[seg.b * 2 + 1] : 0);
+              return {
+                x: ax + (bx - ax) * t,
+                y: ay + (by - ay) * t,
+                angle: Math.atan2(by - ay, bx - ax),
+                seg,
+                t
+              };
+            }
+          }
+          return { x: null, y: null, offEnd: true };
+        }
+
+        stepSimulation(dt) {
+          const sim = this.sim;
+          if (!sim) return;
+
+          // Update particles
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.vy -= 14 * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) this.particles.splice(i, 1);
+          }
+
+          if (this.mode === 'collapsed') {
+            sim.collapseTimer += dt;
+            // Animate falling nodes & vehicle
+            for (let i = 0; i < this.nodes.length; i++) {
+              if (this.nodes[i].pinX || this.nodes[i].pinY) continue;
+              const dp = sim.dynPos[i];
+              dp.vy -= 12.5 * dt;
+              dp.x += dp.vx * dt;
+              dp.y += dp.vy * dt;
+              if (dp.y < this.level.valleyDepth) {
+                dp.y = this.level.valleyDepth;
+                dp.vy *= -0.25;
+                dp.vx *= 0.8;
+              }
+            }
+            if (sim.vehFalling) {
+              sim.vehVy -= 12.5 * dt;
+              sim.vehX += sim.vehVx * dt;
+              sim.vehY += sim.vehVy * dt;
+              sim.vehAngle -= 0.75 * dt;
+            }
+            if (sim.collapseTimer >= 1.15 && !this.el.resultOverlay.classList.contains('open')) {
+              this.showResultModal(false);
+            }
+            return;
+          }
+
+          if (this.mode !== 'testing') return;
+
+          // Advance vehicle along route
+          sim.s += sim.veh.speed * dt;
+
+          // Check if deck path under vehicle is still intact
+          const entryIdx = this.nodes.findIndex((n) => n.entry);
+          const exitIdx = this.nodes.findIndex((n) => n.exit);
+          sim.route = findDeckRoute(this.nodes, this.members, entryIdx, exitIdx);
+
+          const frontPose = this.sampleRoutePosition(sim.route, sim.s, sim.fem ? sim.fem.displacements : null);
+          if (frontPose.offEnd) {
+            this.triggerCollapse('Bridge road deck ends before reaching the right abutment!', frontPose);
+            return;
+          }
+
+          // Assemble axle point loads onto deck nodes
+          const N = this.nodes.length;
+          const extraF = new Float64Array(N * 2);
+          for (const axle of sim.veh.axles) {
+            const as = sim.s + axle.offset;
+            const pose = this.sampleRoutePosition(sim.route, as);
+            if (pose.offEnd) {
+              this.triggerCollapse('Road deck collapsed beneath vehicle axles!', pose);
+              return;
+            }
+            if (pose.seg) {
+              extraF[pose.seg.a * 2 + 1] -= (1 - pose.t) * axle.load;
+              extraF[pose.seg.b * 2 + 1] -= pose.t * axle.load;
+            }
+          }
+
+          const fem = solveTrussFEM(this.nodes, this.members, extraF, sim.slackSet);
+          sim.fem = fem;
+          sim.slackSet = fem.memberSlack;
+
+          if (!fem.ok && fem.status !== 'OVERSTRESS') {
+            this.triggerCollapse(fem.reason || 'Structural mechanism instability!');
+            return;
+          }
+
+          if (fem.maxUtil > sim.peakUtil) sim.peakUtil = fem.maxUtil;
+          if (fem.maxDeflectMm > sim.peakDeflectMm) sim.peakDeflectMm = fem.maxDeflectMm;
+
+          if (fem.maxUtil > 0.75 && fem.maxUtil < 1.0) {
+            this.sfx.playCreak(fem.maxUtil);
+          }
+
+          // Check snapping members (>100% utilization)
+          let snappedNow = false;
+          let worstReason = '';
+          let worstUtil = 0;
+          for (let m = 0; m < this.members.length; m++) {
+            const bar = this.members[m];
+            if (bar.broken) continue;
+            const u = fem.memberUtils[m];
+            if (u >= 1.0) {
+              bar.broken = true;
+              snappedNow = true;
+              sim.snappedCount++;
+              const na = this.nodes[bar.a];
+              const nb = this.nodes[bar.b];
+              const mx = (na.x + nb.x) * 0.5;
+              const my = (na.y + nb.y) * 0.5;
+              this.spawnFractureParticles(mx, my, fem.memberForces[m] >= 0 ? '#4cc9ff' : '#ff4d5a');
+              if (u > worstUtil) {
+                worstUtil = u;
+                const modeLabel = fem.memberForces[m] >= 0 ? 'Tension rupture' : 'Compression buckling';
+                worstReason = `${modeLabel} in ${MATERIALS[bar.mat].name} #${m + 1} (${Math.round(u * 100)}%)`;
+              }
+            }
+          }
+
+          if (snappedNow) {
+            this.sfx.playSnap();
+            // Re-solve immediately after snap to see if redundant truss catches load or collapses!
+            const femAfter = solveTrussFEM(this.nodes, this.members, extraF, sim.slackSet);
+            sim.fem = femAfter;
+            if (!femAfter.ok || femAfter.status === 'MECHANISM' || !findDeckRoute(this.nodes, this.members, entryIdx, exitIdx).complete) {
+              this.triggerCollapse(worstReason || 'Cascade failure after member snap!');
+              return;
+            }
+          }
+
+          // Track smooth vehicle world coordinates
+          const dispPose = this.sampleRoutePosition(sim.route, sim.s, fem.displacements);
+          if (!dispPose.offEnd) {
+            sim.vehX = dispPose.x;
+            sim.vehY = dispPose.y;
+            sim.vehAngle = dispPose.angle;
+          }
+
+          // Check pass completion (last axle cleared exit abutment)
+          const rearS = sim.s + sim.veh.axles[sim.veh.axles.length - 1].offset;
+          if (sim.route.complete && rearS >= sim.route.totalLen + 0.6) {
+            this.mode = 'passed';
+            const cost = this.computeTotalCost();
+            let stars = 1;
+            if (this.level.id !== 'sandbox') {
+              if (cost <= this.level.star3) stars = 3;
+              else if (cost <= this.level.star2) stars = 2;
+              else if (cost <= this.level.budgetMax) stars = 1;
+              else stars = 1;
+              this.saveBest(this.level.id, stars, cost, sim.peakUtil);
+              this.renderLevelButtons();
+            } else {
+              stars = 3;
+            }
+            this.sfx.playFanfare();
+            this.showResultModal(true, stars);
+          }
+
+          this.updateHUD();
+        }
+
+        triggerCollapse(reason, pose = null) {
+          if (!this.sim || this.mode === 'collapsed') return;
+          this.mode = 'collapsed';
+          this.sim.failReason = reason;
+          this.sim.collapseTimer = 0;
+          this.sim.vehFalling = true;
+
+          const disp = this.sim.fem ? this.sim.fem.displacements : null;
+          for (let i = 0; i < this.nodes.length; i++) {
+            const dx = disp ? disp[i * 2] : 0;
+            const dy = disp ? disp[i * 2 + 1] : 0;
+            this.sim.dynPos[i] = {
+              x: this.nodes[i].x + dx,
+              y: this.nodes[i].y + dy,
+              vx: (Math.random() - 0.5) * 1.1,
+              vy: -0.6 - Math.random() * 1.2
+            };
+          }
+          if (pose && pose.x !== null) {
+            this.sim.vehX = pose.x;
+            this.sim.vehY = pose.y;
+          }
+          this.sfx.playCollapse();
+          this.updateHUD();
+        }
+
+        spawnFractureParticles(wx, wy, color) {
+          for (let i = 0; i < 14; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const spd = 1.5 + Math.random() * 4.5;
+            this.particles.push({
+              x: wx,
+              y: wy,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd + 1.5,
+              life: 0.45 + Math.random() * 0.4,
+              color: i % 3 === 0 ? '#ff9f1c' : color
+            });
+          }
+        }
+
+        showResultModal(passed, stars = 0) {
+          const overlay = this.el.resultOverlay;
+          const card = this.el.resultCard;
+          const cost = this.computeTotalCost();
+          const overBudget = this.level.budgetMax !== Infinity && cost > this.level.budgetMax;
+
+          card.classList.toggle('collapsed', !passed);
+          this.el.resultStamp.textContent = passed ? (overBudget ? 'PASSED · OVER BUDGET' : 'CERTIFIED PASS') : 'STRUCTURAL COLLAPSE';
+          this.el.resultHeading.textContent = passed
+            ? (overBudget ? 'Span Crossed — Trim Budget!' : `${this.level.name} Cleared`)
+            : 'Bridge Failure Detected';
+
+          if (passed) {
+            this.el.resultSub.textContent = overBudget
+              ? `Vehicle crossed safely, but cost $${cost} exceeds the $${this.level.budgetMax} target. Swap Steel for Timber or Cables to earn stars!`
+              : `Multi-axle load crossed safely within budget!`;
+          } else {
+            this.el.resultSub.textContent = this.sim?.failReason || 'Structure could not support dynamic vehicle loads.';
+          }
+
+          const finalStars = passed ? (overBudget ? 1 : stars) : 0;
+          [this.el.star1, this.el.star2, this.el.star3].forEach((el, idx) => {
+            el.classList.toggle('lit', idx < finalStars);
+          });
+          this.el.starsNote.textContent = passed
+            ? (this.level.id === 'sandbox' ? 'SANDBOX CERTIFIED' : (finalStars === 3 ? '3-STAR EFFICIENCY' : finalStars === 2 ? `Target ≤ $${this.level.star3} for 3★` : `Target ≤ $${this.level.star2} for 2★`))
+            : '0★ — REVISE DESIGN';
+
+          this.el.resCost.textContent = `$${cost}`;
+          this.el.resStress.textContent = `${Math.round((this.sim?.peakUtil || 0) * 100)}%`;
+          this.el.resDeflect.textContent = `${(this.sim?.peakDeflectMm || 0).toFixed(1)} mm`;
+
+          this.el.btnNextLevel.style.display = passed ? '' : 'none';
+          this.el.btnNextLevel.textContent = this.currentLevelIdx === LEVELS.length - 1 ? 'Open Sandbox →' : 'Next Valley →';
+          overlay.classList.add('open');
+        }
+
+        /* ====================================================================
+         * 7D. UI TELEMETRY & HUD UPDATES
+         * ====================================================================*/
+        updateHUD() {
+          const lv = this.level;
+          const veh = VEHICLES[lv.vehicle];
+          const cost = this.computeTotalCost();
+          const hasBudget = Number.isFinite(lv.budgetMax);
+          const over = hasBudget && cost > lv.budgetMax;
+
+          this.el.topLevelCode.textContent = lv.code;
+          this.el.topBudgetVal.textContent = `$${cost}`;
+          this.el.topBudgetMax.textContent = hasBudget ? `/ $${lv.budgetMax}` : '/ ∞';
+          this.el.topBudgetPill.classList.toggle('overbudget', over);
+          this.el.topBudgetPill.classList.toggle('withinbudget', !over);
+
+          this.el.hudCode.textContent = `DWG NO. ${lv.code}`;
+          this.el.hudSpan.textContent = `SPAN ${lv.rightX - lv.leftX}m`;
+          this.el.hudLoad.textContent = `${veh.totalKN} kN`;
+          this.el.hudTitle.textContent = lv.name;
+          this.el.hudHint.textContent = lv.hint;
+
+          // Budget sidebar
+          this.el.sideCostVal.textContent = `$${cost}`;
+          this.el.sideBudgetMax.textContent = hasBudget ? `/ $${lv.budgetMax}` : '/ Unlimited';
+          if (hasBudget) {
+            const pct = Math.min(100, (cost / lv.budgetMax) * 100);
+            this.el.budgetProgress.style.width = `${pct}%`;
+            this.el.budgetProgress.classList.toggle('over', cost > lv.budgetMax);
+            this.el.budgetProgress.classList.toggle('warn', cost > lv.star3 && cost <= lv.budgetMax);
+            this.el.starTargets.innerHTML = `<span>★★★ &le;$${lv.star3}</span><span>★★ &le;$${lv.star2}</span><span>★ &le;$${lv.budgetMax}</span>`;
+          } else {
+            this.el.budgetProgress.style.width = '25%';
+            this.el.budgetProgress.className = 'progress-fill';
+            this.el.starTargets.innerHTML = `<span>SANDBOX MODE · NO BUDGET CAP</span>`;
+          }
+
+          const best = this.bestRecords[String(lv.id)];
+          this.el.bestBadge.textContent = best ? `BEST: $${best.cost} (${'★'.repeat(best.stars)})` : 'BEST: –';
+
+          // Telemetry from active FEM (live sim or static edit)
+          const fem = (this.mode !== 'edit' && this.sim?.fem) ? this.sim.fem : this.staticFEM;
+          const freeNodes = this.nodes.filter((n) => !n.pinX || !n.pinY).length;
+          this.el.teleDof.textContent = `${freeNodes * 2} DOF · ${this.members.length} BARS`;
+
+          if (fem) {
+            const utilPct = Math.round(fem.maxUtil * 100);
+            this.el.hudPeakUtil.textContent = `${utilPct}%`;
+            this.el.teleTension.textContent = `${fem.maxTension.toFixed(1)} kN`;
+            this.el.teleCompress.textContent = `${fem.maxCompression.toFixed(1)} kN`;
+            this.el.teleDeflect.textContent = `${fem.maxDeflectMm.toFixed(1)} mm`;
+            this.el.teleWeight.textContent = `${Math.round(fem.deadWeightKN)} / ${Math.round(fem.liveLoadKN)} kN`;
+
+            this.el.peakStressBadge.classList.remove('warn', 'danger');
+            if (utilPct >= 95) this.el.peakStressBadge.classList.add('danger');
+            else if (utilPct >= 75) this.el.peakStressBadge.classList.add('warn');
+
+            this.el.solverBadge.classList.remove('warn', 'danger', 'testing');
+            if (this.mode === 'testing') {
+              this.el.solverBadge.classList.add('testing');
+              const pct = Math.min(100, Math.max(0, Math.round((this.sim.s / Math.max(1, this.sim.route.totalLen)) * 100)));
+              this.el.solverStatusText.textContent = `TESTING · ${pct}%`;
+            } else if (this.mode === 'collapsed') {
+              this.el.solverBadge.classList.add('danger');
+              this.el.solverStatusText.textContent = 'COLLAPSED';
+            } else if (this.mode === 'passed') {
+              this.el.solverStatusText.textContent = 'CERTIFIED PASS';
+            } else if (fem.status === 'MECHANISM' || fem.status === 'DISCONNECTED') {
+              this.el.solverBadge.classList.add('warn');
+              this.el.solverStatusText.textContent = fem.status;
+            } else if (fem.status === 'OVERSTRESS') {
+              this.el.solverBadge.classList.add('danger');
+              this.el.solverStatusText.textContent = 'STATIC OVERSTRESS';
+            } else {
+              this.el.solverStatusText.textContent = fem.status === 'EMPTY' ? 'DRAFT READY' : 'FEM STABLE';
+            }
+          }
+
+          this.updateInspector(fem);
+        }
+
+        updateInspector(fem) {
+          const idx = this.selectedMemberIdx !== -1 ? this.selectedMemberIdx : this.hoveredMemberIdx;
+          if (idx < 0 || idx >= this.members.length) {
+            this.el.inspId.textContent = 'NONE';
+            this.el.inspectorBody.innerHTML = `<div class="inspector-empty">Hover or tap any member with <strong>Inspect (I)</strong> to inspect axial force (kN), Euler buckling capacity, and utilization %.</div>`;
+            return;
+          }
+
+          const bar = this.members[idx];
+          const na = this.nodes[bar.a];
+          const nb = this.nodes[bar.b];
+          const L = Math.hypot(nb.x - na.x, nb.y - na.y);
+          const mat = MATERIALS[bar.mat];
+          const cost = Math.round(L * mat.costPerM);
+          const force = fem ? fem.memberForces[idx] : 0;
+          const util = fem ? fem.memberUtils[idx] : 0;
+          const slack = fem ? !!fem.memberSlack[idx] : false;
+          const cap = fem ? fem.memberCapacity[idx] : mat.Tmax;
+
+          let stateText = 'NEUTRAL';
+          let stateColor = 'var(--bp-muted)';
+          if (bar.broken) {
+            stateText = 'FRACTURED';
+            stateColor = 'var(--bp-compression)';
+          } else if (slack) {
+            stateText = 'SLACK (0 kN)';
+            stateColor = 'var(--bp-cable)';
+          } else if (force > 0.5) {
+            stateText = `+${force.toFixed(1)} kN TENSION`;
+            stateColor = 'var(--bp-tension)';
+          } else if (force < -0.5) {
+            stateText = `${force.toFixed(1)} kN COMP`;
+            stateColor = 'var(--bp-compression)';
+          }
+
+          this.el.inspId.textContent = `#${idx + 1} · ${mat.name.toUpperCase()}`;
+          this.el.inspectorBody.innerHTML = `
+            <div class="inspector-rows">
+              <div class="insp-row"><span class="insp-key">Length / Cost</span><span class="insp-val">${L.toFixed(2)} m · $${cost}</span></div>
+              <div class="insp-row"><span class="insp-key">Axial Force</span><span class="insp-val" style="color:${stateColor}">${stateText}</span></div>
+              <div class="insp-row"><span class="insp-key">Limit Capacity</span><span class="insp-val">${cap.toFixed(0)} kN</span></div>
+              <div class="insp-row"><span class="insp-key">Utilization</span><span class="insp-val">${Math.round(util * 100)}%</span></div>
+            </div>
+            <div class="insp-actions">
+              <button type="button" class="small-btn" id="inspCycleMat">Upgrade / Swap</button>
+              <button type="button" class="small-btn danger" id="inspDeleteBar">Delete Bar</button>
+            </div>
+          `;
+          const delBtn = document.getElementById('inspDeleteBar');
+          const swapBtn = document.getElementById('inspCycleMat');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => {
+              this.sfx.ensureContext();
+              this.deleteMemberAt(idx);
+            });
+          }
+          if (swapBtn) {
+            swapBtn.addEventListener('click', () => {
+              this.sfx.ensureContext();
+              if (this.mode !== 'edit') return;
+              const order = ['timber', 'steel', 'cable', 'deck'];
+              const nextMat = order[(order.indexOf(bar.mat) + 1) % order.length];
+              this.pushUndo();
+              bar.mat = nextMat;
+              this.sfx.playPlace(nextMat);
+              this.recomputeStaticFEM();
+              this.updateHUD();
+            });
+          }
+        }
+
+        /* ====================================================================
+         * 7E. POINTER & KEYBOARD INPUT
+         * ====================================================================*/
+        updateSize() {
+          const rect = this.wrap.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+          this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Fit level comfortably inside viewport leaving headroom for HUD
+          const w = rect.width;
+          const h = rect.height;
+          const worldW = this.level.worldWidth + 2;
+          const worldH = 13.5; // y from -6.2 to +7.3
+          const padX = w < 600 ? 16 : 44;
+          const padTop = w < 600 ? 78 : 88;
+          const padBot = 36;
+          const scale = Math.max(14, Math.min((w - padX * 2) / worldW, (h - padTop - padBot) / worldH));
+          const ox = (w - this.level.worldWidth * scale) * 0.5;
+          const oy = padTop + (h - padTop - padBot) * 0.55; // y=0 slightly below midpoint
+          this.cam = { scale, ox, oy, w, h };
+        }
+
+        worldToScreen(wx, wy) {
+          return {
+            x: this.cam.ox + wx * this.cam.scale,
+            y: this.cam.oy - wy * this.cam.scale
+          };
+        }
+
+        screenToWorld(sx, sy) {
+          return {
+            x: (sx - this.cam.ox) / this.cam.scale,
+            y: (this.cam.oy - sy) / this.cam.scale
+          };
+        }
+
+        snapGrid(sx, sy) {
+          const w = this.screenToWorld(sx, sy);
+          const gx = Math.round(w.x);
+          const gy = Math.round(w.y);
+          return {
+            x: Math.max(0, Math.min(this.level.worldWidth, gx)),
+            y: Math.max(-5, Math.min(7, gy))
+          };
+        }
+
+        getLocalPos(e) {
+          const rect = this.canvas.getBoundingClientRect();
+          return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        hitTestMember(sx, sy) {
+          const threshold = 13;
+          let bestIdx = -1;
+          let bestDist = threshold;
+          for (let i = 0; i < this.members.length; i++) {
+            const bar = this.members[i];
+            const p1 = this.worldToScreen(this.nodes[bar.a].x, this.nodes[bar.a].y);
+            const p2 = this.worldToScreen(this.nodes[bar.b].x, this.nodes[bar.b].y);
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const len2 = dx * dx + dy * dy;
+            if (len2 < 1e-4) continue;
+            const t = Math.max(0, Math.min(1, ((sx - p1.x) * dx + (sy - p1.y) * dy) / len2));
+            const px = p1.x + t * dx;
+            const py = p1.y + t * dy;
+            const d = Math.hypot(sx - px, sy - py);
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = i;
+            }
+          }
+          return bestIdx;
+        }
+
+        onPointerDown(e) {
+          if (e.button === 2) return;
+          this.sfx.ensureContext();
+          const pos = this.getLocalPos(e);
+          const g = this.snapGrid(pos.x, pos.y);
+          this.hoverGrid = g;
+
+          if (this.mode !== 'edit') {
+            this.hoveredMemberIdx = this.hitTestMember(pos.x, pos.y);
+            this.selectedMemberIdx = this.hoveredMemberIdx;
+            this.updateHUD();
+            return;
+          }
+
+          if (this.activeTool === 'erase') {
+            const hit = this.hitTestMember(pos.x, pos.y);
+            if (hit !== -1) this.deleteMemberAt(hit);
+            this.pointerDown = true;
+            return;
+          }
+
+          if (this.activeTool === 'inspect') {
+            const hit = this.hitTestMember(pos.x, pos.y);
+            this.selectedMemberIdx = hit;
+            this.hoveredMemberIdx = hit;
+            this.updateHUD();
+            return;
+          }
+
+          // Building tool: support both drag-to-connect and tap-two-nodes chaining
+          this.pointerDown = true;
+          this.dragStartGrid = g;
+          this.dragCurrentGrid = g;
+          this.dragMoved = false;
+          this.dragStartPx = pos;
+        }
+
+        onPointerMove(e) {
+          const pos = this.getLocalPos(e);
+          const inside = pos.x >= 0 && pos.y >= 0 && pos.x <= this.cam.w && pos.y <= this.cam.h;
+          if (!inside && !this.pointerDown) return;
+
+          const g = this.snapGrid(pos.x, pos.y);
+          this.hoverGrid = g;
+          this.el.coordReadout.textContent = `GRID 1.0m · (${g.x}m, ${g.y}m)`;
+
+          const prevHover = this.hoveredMemberIdx;
+          this.hoveredMemberIdx = this.hitTestMember(pos.x, pos.y);
+          if (prevHover !== this.hoveredMemberIdx && this.selectedMemberIdx === -1) {
+            this.updateInspector(this.mode !== 'edit' && this.sim?.fem ? this.sim.fem : this.staticFEM);
+          }
+
+          if (this.pointerDown && this.mode === 'edit') {
+            if (this.activeTool === 'erase') {
+              if (this.hoveredMemberIdx !== -1) this.deleteMemberAt(this.hoveredMemberIdx);
+              return;
+            }
+            if (this.dragStartPx && Math.hypot(pos.x - this.dragStartPx.x, pos.y - this.dragStartPx.y) > 12) {
+              this.dragMoved = true;
+            }
+            this.dragCurrentGrid = g;
+          }
+        }
+
+        onPointerUp(e) {
+          if (!this.pointerDown) return;
+          this.pointerDown = false;
+          if (this.mode !== 'edit') return;
+
+          if (this.activeTool === 'erase' || this.activeTool === 'inspect') return;
+
+          const pos = this.getLocalPos(e);
+          const endGrid = this.snapGrid(pos.x, pos.y);
+
+          if (this.dragMoved && this.dragStartGrid) {
+            if (endGrid.x !== this.dragStartGrid.x || endGrid.y !== this.dragStartGrid.y) {
+              this.addOrReplaceMember(this.dragStartGrid, endGrid, this.activeTool);
+              this.selectedNodeIdx = -1;
+            }
+          } else {
+            // Click / tap behavior: chain node-to-node smoothly
+            if (this.selectedNodeIdx === -1) {
+              if (this.isPointInTerrain(endGrid.x, endGrid.y)) {
+                this.showToast('Select a grid point above valley floor or on a rock anchor');
+              } else {
+                const existing = this.findNodeAt(endGrid.x, endGrid.y);
+                if (existing !== -1) {
+                  this.selectedNodeIdx = existing;
+                } else {
+                  this.pendingStartCoord = endGrid;
+                  this.selectedNodeIdx = -2; // virtual pending grid point
+                }
+              }
+            } else {
+              const p1 = this.selectedNodeIdx >= 0 ? this.nodes[this.selectedNodeIdx] : this.pendingStartCoord;
+              if (p1.x === endGrid.x && p1.y === endGrid.y) {
+                // Tapping same node ends chain
+                this.selectedNodeIdx = -1;
+              } else {
+                const ok = this.addOrReplaceMember({ x: p1.x, y: p1.y }, endGrid, this.activeTool);
+                if (ok) {
+                  this.selectedNodeIdx = this.findNodeAt(endGrid.x, endGrid.y);
+                } else {
+                  this.selectedNodeIdx = -1;
+                }
+              }
+            }
+          }
+          this.dragStartGrid = null;
+          this.dragMoved = false;
+        }
+
+        onRightClick(e) {
+          this.sfx.ensureContext();
+          if (this.mode !== 'edit') return;
+          if (this.selectedNodeIdx !== -1) {
+            this.selectedNodeIdx = -1;
+            return;
+          }
+          const pos = this.getLocalPos(e);
+          const hit = this.hitTestMember(pos.x, pos.y);
+          if (hit !== -1) {
+            this.deleteMemberAt(hit);
+          }
+        }
+
+        onKeyDown(e) {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+          this.sfx.ensureContext();
+          const key = e.key.toLowerCase();
+
+          if (key === '1') this.setTool('deck');
+          else if (key === '2') this.setTool('timber');
+          else if (key === '3') this.setTool('steel');
+          else if (key === '4') this.setTool('cable');
+          else if (key === '5' || key === 'e') this.setTool('erase');
+          else if (key === '6' || key === 'i') this.setTool('inspect');
+          else if (key === ' ') {
+            e.preventDefault();
+            if (this.mode === 'edit') this.startTestLoad();
+            else this.stopTestLoad();
+          } else if (key === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            this.undo();
+          } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+            e.preventDefault();
+            this.redo();
+          } else if (key === 'r') {
+            e.preventDefault();
+            this.resetBridge();
+          } else if (key === 'escape') {
+            this.selectedNodeIdx = -1;
+            this.selectedMemberIdx = -1;
+            this.el.helpModal.classList.remove('open');
+            this.el.sidebar.classList.remove('open');
+          }
+        }
+
+        showToast(msg) {
+          const el = this.el.toastBanner;
+          el.textContent = msg;
+          el.classList.add('visible');
+          clearTimeout(this.toastTimer);
+          this.toastTimer = setTimeout(() => el.classList.remove('visible'), 2600);
+        }
+
+        shareBlueprintUrl() {
+          const encoded = encodeBlueprintHash(this.level.id, this.nodes, this.members);
+          const hash = `#bp=${encoded}`;
+          try {
+            window.history.replaceState(null, '', hash);
+          } catch {}
+          const fullUrl = window.location.href;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(fullUrl)
+              .then(() => this.showToast('Shareable #bp URL copied to clipboard!'))
+              .catch(() => this.showToast('Updated URL hash (#bp=...) — copy from address bar'));
+          } else {
+            this.showToast('Updated URL hash (#bp=...) — copy from address bar');
+          }
+        }
+
+        exportSVG() {
+          const fem = (this.mode !== 'edit' && this.sim?.fem) ? this.sim.fem : this.staticFEM;
+          const svg = generateBlueprintSVG(this.level, this.nodes, this.members, fem, this.computeTotalCost());
+          const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `truss-craft-${this.level.code.toLowerCase()}.svg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          this.showToast(`Exported ${this.level.code} vector blueprint SVG`);
+        }
+
+        /* ====================================================================
+         * 7F. CANVAS BLUEPRINT RENDERER
+         * ====================================================================*/
+        startLoop() {
+          const frame = (ts) => {
+            const dt = this.lastFrameTs ? Math.min(0.033, (ts - this.lastFrameTs) / 1000) : 0.016;
+            this.lastFrameTs = ts;
+            this.waterPhase += dt;
+            if (this.mode === 'testing' || this.mode === 'collapsed') {
+              this.stepSimulation(dt);
+            }
+            this.render(ts / 1000);
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        }
+
+        getMemberStrokeColor(util, force, matId, isSlack) {
+          if (isSlack) return '#6a97cc';
+          const baseHex = MATERIALS[matId].color;
+          if (util < 0.04) return baseHex;
+          if (util >= 0.88) return '#ff9f1c';
+          const t = Math.min(1, util / 0.88);
+          if (force >= 0) {
+            return lerpHex(baseHex, '#4cc9ff', t);
+          }
+          return lerpHex(baseHex, '#ff4d5a', t);
+        }
+
+        render(timeSec) {
+          const ctx = this.ctx;
+          const { w, h, scale } = this.cam;
+          ctx.clearRect(0, 0, w, h);
+
+          // 1. Deep Prussian Blueprint Background
+          const grad = ctx.createRadialGradient(w * 0.48, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+          grad.addColorStop(0, '#122b50');
+          grad.addColorStop(1, '#091830');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+
+          // 2. Drafting Grid & Coordinate Ticks
+          this.drawGridAndRulers(ctx);
+
+          // 3. Water Level & Canyon Terrain with 45° Blueprint Rock Hatching
+          this.drawWaterAndTerrain(ctx, timeSec);
+
+          // 4. Span Dimension Callout
+          this.drawDimensionLine(ctx);
+
+          // 5. Level 1 Ghost Hints (if incomplete)
+          if (this.mode === 'edit' && this.level.ghostMembers && this.level.ghostMembers.length > 0) {
+            this.drawGhostHints(ctx, timeSec);
+          }
+
+          // 6. Undeformed Phantom Overlay during testing
+          const activeFEM = (this.mode !== 'edit' && this.sim?.fem) ? this.sim.fem : this.staticFEM;
+          const disp = (this.mode === 'testing' && activeFEM) ? activeFEM.displacements : null;
+
+          if (disp) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(143, 178, 217, 0.22)';
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([4, 4]);
+            for (const bar of this.members) {
+              if (bar.broken) continue;
+              const p1 = this.worldToScreen(this.nodes[bar.a].x, this.nodes[bar.a].y);
+              const p2 = this.worldToScreen(this.nodes[bar.b].x, this.nodes[bar.b].y);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // 7. Render Structural Members (Deformed / Tumble / Static Stress Mapped)
+          this.drawMembers(ctx, activeFEM, disp);
+
+          // 8. Render Nodes & Support Anchor Symbols
+          this.drawNodesAndSupports(ctx, activeFEM, disp, timeSec);
+
+          // 9. Rolling Multi-Axle Vehicle + Live Axle Point Load Arrows
+          this.drawVehicle(ctx, disp);
+
+          // 10. Fracture Particles
+          for (const p of this.particles) {
+            const sp = this.worldToScreen(p.x, p.y);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+            ctx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
+          }
+          ctx.globalAlpha = 1;
+
+          // 11. Interactive Drafting Preview (Hover Crosshair + Drag Rubber-Band)
+          if (this.mode === 'edit') {
+            this.drawDraftingPreview(ctx, scale);
+          }
+        }
+
+        drawGridAndRulers(ctx) {
+          const { w, h, scale } = this.cam;
+          const xMin = Math.floor(this.screenToWorld(0, 0).x) - 1;
+          const xMax = Math.ceil(this.screenToWorld(w, 0).x) + 1;
+          const yMax = Math.ceil(this.screenToWorld(0, 0).y) + 1;
+          const yMin = Math.floor(this.screenToWorld(0, h).y) - 1;
+
+          for (let gx = xMin; gx <= xMax; gx++) {
+            const sx = this.worldToScreen(gx, 0).x;
+            const isMajor = gx % 2 === 0;
+            ctx.strokeStyle = isMajor ? 'rgba(36, 77, 134, 0.72)' : 'rgba(23, 51, 92, 0.55)';
+            ctx.lineWidth = isMajor ? 1 : 0.75;
+            ctx.beginPath();
+            ctx.moveTo(sx, 0);
+            ctx.lineTo(sx, h);
+            ctx.stroke();
+
+            if (isMajor && gx >= 0 && gx <= this.level.worldWidth && scale >= 16) {
+              ctx.fillStyle = 'rgba(143, 178, 217, 0.55)';
+              ctx.font = '10px ui-monospace, Menlo, monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`${gx}m`, sx, h - 12);
+            }
+          }
+
+          for (let gy = yMin; gy <= yMax; gy++) {
+            const sy = this.worldToScreen(0, gy).y;
+            const isMajor = gy % 2 === 0;
+            ctx.strokeStyle = gy === 0 ? 'rgba(233, 185, 73, 0.25)' : isMajor ? 'rgba(36, 77, 134, 0.72)' : 'rgba(23, 51, 92, 0.55)';
+            ctx.lineWidth = gy === 0 ? 1.2 : (isMajor ? 1 : 0.75);
+            ctx.beginPath();
+            ctx.moveTo(0, sy);
+            ctx.lineTo(w, sy);
+            ctx.stroke();
+
+            if (isMajor && gy >= -6 && gy <= 8) {
+              ctx.fillStyle = 'rgba(143, 178, 217, 0.5)';
+              ctx.font = '10px ui-monospace, Menlo, monospace';
+              ctx.textAlign = 'left';
+              ctx.fillText(`${gy}m`, 8, sy - 3);
+            }
+          }
+
+          // Blueprint margin border
+          ctx.strokeStyle = 'rgba(60, 112, 181, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(6, 6, w - 12, h - 12);
+        }
+
+        drawWaterAndTerrain(ctx, timeSec) {
+          const lv = this.level;
+          const { w, h, scale } = this.cam;
+
+          // Water layer in valley
+          if (lv.waterY !== null) {
+            const wy = this.worldToScreen(0, lv.waterY).y;
+            const botY = this.worldToScreen(0, lv.valleyDepth - 1).y;
+            const lx = this.worldToScreen(lv.leftX, 0).x;
+            const rx = this.worldToScreen(lv.rightX, 0).x;
+
+            const wGrad = ctx.createLinearGradient(0, wy, 0, botY);
+            wGrad.addColorStop(0, 'rgba(30, 96, 152, 0.32)');
+            wGrad.addColorStop(1, 'rgba(10, 32, 62, 0.65)');
+            ctx.fillStyle = wGrad;
+            ctx.fillRect(lx - scale, wy, rx - lx + scale * 2, botY - wy + 40);
+
+            ctx.strokeStyle = 'rgba(76, 201, 255, 0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(lx - scale, wy);
+            ctx.lineTo(rx + scale, wy);
+            ctx.stroke();
+
+            // Subtle blueprint ripple lines
+            ctx.strokeStyle = 'rgba(76, 201, 255, 0.25)';
+            ctx.lineWidth = 1;
+            const drift = (timeSec * 14) % 44;
+            for (let row = 1; row <= 3; row++) {
+              const ry = wy + row * 12;
+              for (let x = lx - 20 + drift; x < rx + 20; x += 44) {
+                ctx.beginPath();
+                ctx.moveTo(x, ry);
+                ctx.lineTo(x + 18, ry);
+                ctx.stroke();
+              }
+            }
+          }
+
+          // Terrain Polygon
+          ctx.save();
+          ctx.beginPath();
+          lv.terrain.forEach((pt, idx) => {
+            const sp = this.worldToScreen(pt[0], pt[1]);
+            if (idx === 0) ctx.moveTo(sp.x, sp.y);
+            else ctx.lineTo(sp.x, sp.y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = '#071428';
+          ctx.fill();
+
+          // Clipped 45-degree rock cross-hatching
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(35, 76, 133, 0.45)';
+          ctx.lineWidth = 1;
+          const step = 14;
+          for (let x = -h; x < w + h; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x + h, h);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Cliff surface contour
+          ctx.strokeStyle = '#7aa4d6';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+
+          // Approach Road Decks on Left & Right Plateaus
+          const leftEdge = this.worldToScreen(lv.leftX, 0);
+          const rightEdge = this.worldToScreen(lv.rightX, 0);
+          ctx.fillStyle = '#244a7d';
+          ctx.fillRect(0, leftEdge.y - 3, leftEdge.x, 7);
+          ctx.fillRect(rightEdge.x, rightEdge.y - 3, w - rightEdge.x, 7);
+
+          ctx.strokeStyle = '#eef5ff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, leftEdge.y - 3);
+          ctx.lineTo(leftEdge.x, leftEdge.y - 3);
+          ctx.moveTo(rightEdge.x, rightEdge.y - 3);
+          ctx.lineTo(w, rightEdge.y - 3);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(233, 185, 73, 0.7)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([8, 7]);
+          ctx.beginPath();
+          ctx.moveTo(0, leftEdge.y);
+          ctx.lineTo(leftEdge.x - 4, leftEdge.y);
+          ctx.moveTo(rightEdge.x + 4, rightEdge.y);
+          ctx.lineTo(w, rightEdge.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        drawDimensionLine(ctx) {
+          const lv = this.level;
+          const lx = this.worldToScreen(lv.leftX, 0).x;
+          const rx = this.worldToScreen(lv.rightX, 0).x;
+          const dy = this.worldToScreen(0, lv.valleyDepth + 0.55).y;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(233, 185, 73, 0.65)';
+          ctx.fillStyle = '#e9b949';
+          ctx.lineWidth = 1.2;
+
+          ctx.beginPath();
+          ctx.moveTo(lx, dy - 7);
+          ctx.lineTo(lx, dy + 7);
+          ctx.moveTo(rx, dy - 7);
+          ctx.lineTo(rx, dy + 7);
+          ctx.moveTo(lx, dy);
+          ctx.lineTo(rx, dy);
+          ctx.stroke();
+
+          // Arrowheads
+          ctx.beginPath();
+          ctx.moveTo(lx, dy); ctx.lineTo(lx + 7, dy - 3.5); ctx.lineTo(lx + 7, dy + 3.5); ctx.closePath();
+          ctx.moveTo(rx, dy); ctx.lineTo(rx - 7, dy - 3.5); ctx.lineTo(rx - 7, dy + 3.5); ctx.closePath();
+          ctx.fill();
+
+          const label = `CLEAR SPAN ${lv.rightX - lv.leftX}.0 m`;
+          ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+          const tw = ctx.measureText(label).width + 14;
+          ctx.fillStyle = '#08162c';
+          ctx.fillRect((lx + rx) * 0.5 - tw * 0.5, dy - 9, tw, 18);
+          ctx.fillStyle = '#e9b949';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, (lx + rx) * 0.5, dy);
+          ctx.restore();
+        }
+
+        drawGhostHints(ctx, timeSec) {
+          const pulse = 0.45 + 0.45 * Math.sin(timeSec * 3.8);
+          ctx.save();
+          for (const g of this.level.ghostMembers) {
+            const ia = this.findNodeAt(g.x1, g.y1);
+            const ib = this.findNodeAt(g.x2, g.y2);
+            if (ia !== -1 && ib !== -1) {
+              const already = this.members.some((m) => (m.a === ia && m.b === ib) || (m.a === ib && m.b === ia));
+              if (already) continue;
+            }
+            const p1 = this.worldToScreen(g.x1, g.y1);
+            const p2 = this.worldToScreen(g.x2, g.y2);
+            ctx.strokeStyle = `rgba(233, 185, 73, ${0.45 + pulse * 0.48})`;
+            ctx.lineWidth = 3.2;
+            ctx.setLineDash([7, 6]);
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+
+            if (this.cam.scale >= 28) {
+              const mx = (p1.x + p2.x) * 0.5;
+              const my = (p1.y + p2.y) * 0.5;
+              ctx.setLineDash([]);
+              ctx.fillStyle = '#08162c';
+              ctx.fillRect(mx - 22, my - 8, 44, 15);
+              ctx.strokeStyle = 'rgba(233, 185, 73, 0.85)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(mx - 22, my - 8, 44, 15);
+              ctx.fillStyle = '#e9b949';
+              ctx.font = 'bold 9px ui-monospace, Menlo, monospace';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText('TIMBER', mx, my);
+            }
+          }
+          ctx.restore();
+        }
+
+        getNodeRenderWorld(idx, disp) {
+          if (this.mode === 'collapsed' && this.sim?.dynPos[idx]) {
+            return this.sim.dynPos[idx];
+          }
+          const n = this.nodes[idx];
+          if (!disp) return { x: n.x, y: n.y };
+          const ex = this.exaggeration;
+          // Clamp visual exaggeration softly so extreme deflections stay readable
+          const dx = Math.max(-1.6, Math.min(1.6, disp[idx * 2] * ex));
+          const dy = Math.max(-1.6, Math.min(1.6, disp[idx * 2 + 1] * ex));
+          return { x: n.x + dx, y: n.y + dy };
+        }
+
+        drawMembers(ctx, fem, disp) {
+          for (let i = 0; i < this.members.length; i++) {
+            const bar = this.members[i];
+            const wa = this.getNodeRenderWorld(bar.a, disp);
+            const wb = this.getNodeRenderWorld(bar.b, disp);
+            const p1 = this.worldToScreen(wa.x, wa.y);
+            const p2 = this.worldToScreen(wb.x, wb.y);
+
+            const isSelected = i === this.selectedMemberIdx || i === this.hoveredMemberIdx;
+            const util = fem ? fem.memberUtils[i] : 0;
+            const force = fem ? fem.memberForces[i] : 0;
+            const slack = fem ? !!fem.memberSlack[i] : false;
+
+            if (bar.broken) {
+              // Draw fractured dangling halves
+              ctx.save();
+              ctx.strokeStyle = 'rgba(255, 77, 90, 0.72)';
+              ctx.lineWidth = 3;
+              const mx = (p1.x + p2.x) * 0.5;
+              const my = (p1.y + p2.y) * 0.5 + 14;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(mx - 6, my);
+              ctx.moveTo(p2.x, p2.y);
+              ctx.lineTo(mx + 6, my + 4);
+              ctx.stroke();
+              ctx.restore();
+              continue;
+            }
+
+            const color = this.getMemberStrokeColor(util, force, bar.mat, slack);
+            ctx.save();
+            ctx.lineCap = 'round';
+
+            if (isSelected) {
+              ctx.strokeStyle = 'rgba(233, 185, 73, 0.45)';
+              ctx.lineWidth = 11;
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              ctx.lineTo(p2.x, p2.y);
+              ctx.stroke();
+            }
+
+            if (util > 0.65 && this.mode === 'testing') {
+              ctx.shadowColor = color;
+              ctx.shadowBlur = 10;
+            }
+
+            if (bar.mat === 'cable') {
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 2.4;
+              ctx.setLineDash(slack ? [5, 5] : [8, 3]);
+              ctx.beginPath();
+              ctx.moveTo(p1.x, p1.y);
+              if (slack) {
+                const lenPx = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                const sag = Math.min(26, lenPx * 0.14);
+                ctx.quadraticCurveTo((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5 + sag, p2.x, p2.y);
+              } else {
+                ctx.lineTo(p2.x, p2.y);
+              }
+              ctx.stroke();
+              ctx.setLineDash([]);
+            } else {
+              // Subtle Euler buckling lateral bow when rigid bar > 68% compression!
+              const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const lenPx = Math.hypot(dx, dy) || 1;
+              const nx = -dy / lenPx;
+              const ny = dx / lenPx;
+              const bow = (force < -1 && util > 0.68) ? Math.min(12, (util - 0.68) * 32) : 0;
+
+              if (bar.mat === 'deck') {
+                // Road deck double flange look
+                ctx.strokeStyle = '#183663';
+                ctx.lineWidth = 9;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 5.2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#e9b949';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y - 2);
+                ctx.lineTo(p2.x, p2.y - 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+              } else {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = bar.mat === 'steel' ? 5.6 : 4.2;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                if (bow > 0.4) {
+                  ctx.quadraticCurveTo((p1.x + p2.x) * 0.5 + nx * bow, (p1.y + p2.y) * 0.5 + ny * bow, p2.x, p2.y);
+                } else {
+                  ctx.lineTo(p2.x, p2.y);
+                }
+                ctx.stroke();
+
+                if (bar.mat === 'steel') {
+                  ctx.strokeStyle = 'rgba(8, 22, 44, 0.55)';
+                  ctx.lineWidth = 1.4;
+                  ctx.beginPath();
+                  ctx.moveTo(p1.x, p1.y);
+                  if (bow > 0.4) {
+                    ctx.quadraticCurveTo((p1.x + p2.x) * 0.5 + nx * bow, (p1.y + p2.y) * 0.5 + ny * bow, p2.x, p2.y);
+                  } else {
+                    ctx.lineTo(p2.x, p2.y);
+                  }
+                  ctx.stroke();
+                }
+              }
+            }
+            ctx.restore();
+
+            // Inline force / utilization label
+            const showLabel =
+              this.forceOverlayMode === 'all' ||
+              (this.forceOverlayMode === 'auto' && (isSelected || (this.mode === 'testing' && util > 0.45)));
+
+            if (showLabel && fem && (util > 0.02 || isSelected)) {
+              const mx = (p1.x + p2.x) * 0.5;
+              const my = (p1.y + p2.y) * 0.5;
+              const txt = slack ? 'SLACK' : `${Math.round(util * 100)}%`;
+              ctx.save();
+              ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
+              const tw = ctx.measureText(txt).width + 8;
+              ctx.fillStyle = 'rgba(8, 22, 44, 0.88)';
+              ctx.fillRect(mx - tw * 0.5, my - 8, tw, 15);
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(mx - tw * 0.5, my - 8, tw, 15);
+              ctx.fillStyle = color;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(txt, mx, my);
+              ctx.restore();
+            }
+          }
+        }
+
+        drawNodesAndSupports(ctx, fem, disp, timeSec) {
+          for (let i = 0; i < this.nodes.length; i++) {
+            const n = this.nodes[i];
+            const wn = this.getNodeRenderWorld(i, disp);
+            const sp = this.worldToScreen(wn.x, wn.y);
+
+            // Fixed Pin Support symbol underneath anchors
+            if (n.pinX || n.pinY) {
+              ctx.save();
+              ctx.fillStyle = '#153462';
+              ctx.strokeStyle = '#e9b949';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(sp.x, sp.y + 3);
+              ctx.lineTo(sp.x - 10, sp.y + 17);
+              ctx.lineTo(sp.x + 10, sp.y + 17);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+
+              ctx.strokeStyle = '#8fb2d9';
+              ctx.beginPath();
+              ctx.moveTo(sp.x - 13, sp.y + 17);
+              ctx.lineTo(sp.x + 13, sp.y + 17);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Highlight mechanism singular joint
+            if (fem && !fem.ok && fem.singularNodeIdx === i && this.mode === 'edit') {
+              const pulse = 9 + Math.sin(timeSec * 6) * 3;
+              ctx.save();
+              ctx.strokeStyle = 'rgba(255, 159, 28, 0.85)';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(sp.x, sp.y, pulse, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            const isSelected = this.selectedNodeIdx === i;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, (n.pinX || n.pinY) ? 6 : 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = (n.pinX || n.pinY) ? '#e9b949' : '#0d2240';
+            ctx.fill();
+            ctx.lineWidth = isSelected ? 2.5 : 1.8;
+            ctx.strokeStyle = isSelected ? '#4cc9ff' : ((n.pinX || n.pinY) ? '#eef5ff' : '#8fb2d9');
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Virtual pending start node before second tap
+          if (this.selectedNodeIdx === -2 && this.pendingStartCoord) {
+            const sp = this.worldToScreen(this.pendingStartCoord.x, this.pendingStartCoord.y);
+            ctx.save();
+            ctx.strokeStyle = '#4cc9ff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 7, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        drawVehicle(ctx, disp) {
+          const lv = this.level;
+          const veh = VEHICLES[lv.vehicle];
+          const scale = this.cam.scale;
+
+          let cx, cy, angle;
+          let axleWorldPts = [];
+
+          if (this.mode === 'testing' || this.mode === 'collapsed') {
+            if (!this.sim) return;
+            cx = this.sim.vehX;
+            cy = this.sim.vehY;
+            angle = this.sim.vehAngle;
+            if (this.mode === 'testing') {
+              for (const ax of veh.axles) {
+                const p = this.sampleRoutePosition(this.sim.route, this.sim.s + ax.offset, disp);
+                if (!p.offEnd) axleWorldPts.push({ x: p.x, y: p.y, load: ax.load });
+              }
+            }
+          } else {
+            // Parked preview truck waiting on left approach!
+            cx = lv.leftX - 0.6;
+            cy = 0;
+            angle = 0;
+            for (const ax of veh.axles) {
+              axleWorldPts.push({ x: cx + ax.offset, y: 0, load: ax.load });
+            }
+          }
+
+          const sp = this.worldToScreen(cx, cy);
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          ctx.rotate(-angle);
+
+          const lenPx = veh.length * scale;
+          const hPx = veh.height * scale;
+          const wheelR = Math.max(4, 0.24 * scale);
+
+          // Vehicle blueprint chassis silhouette (origin = front axle contact at x=0, y=0)
+          const rearX = -lenPx + 0.55 * scale;
+          const frontX = 0.6 * scale;
+          const bodyW = frontX - rearX;
+
+          ctx.fillStyle = 'rgba(233, 185, 73, 0.16)';
+          ctx.strokeStyle = '#e9b949';
+          ctx.lineWidth = 1.8;
+
+          if (veh.style === 'train') {
+            // Heavy locomotive / twin convoy car
+            ctx.fillRect(rearX, -hPx, bodyW, hPx - wheelR * 1.15);
+            ctx.strokeRect(rearX, -hPx, bodyW, hPx - wheelR * 1.15);
+            // Cab window & roof rib
+            ctx.fillStyle = 'rgba(76, 201, 255, 0.35)';
+            ctx.fillRect(frontX - 0.9 * scale, -hPx * 0.85, 0.68 * scale, hPx * 0.36);
+            ctx.strokeRect(rearX + 0.2 * scale, -hPx * 1.12, 0.9 * scale, hPx * 0.12);
+          } else if (veh.style === 'crane') {
+            ctx.fillRect(rearX, -hPx * 0.62, bodyW, hPx * 0.62 - wheelR * 1.15);
+            ctx.strokeRect(rearX, -hPx * 0.62, bodyW, hPx * 0.62 - wheelR * 1.15);
+            // Crane boom
+            ctx.beginPath();
+            ctx.moveTo(rearX + 0.6 * scale, -hPx * 0.62);
+            ctx.lineTo(frontX + 0.35 * scale, -hPx * 1.15);
+            ctx.lineTo(frontX + 0.45 * scale, -hPx * 1.02);
+            ctx.lineTo(rearX + 0.95 * scale, -hPx * 0.62);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // Utility / Freight truck cab + cargo bay
+            const cabW = 1.1 * scale;
+            const cargoW = bodyW - cabW - 3;
+            ctx.fillRect(rearX, -hPx, cargoW, hPx - wheelR * 1.15);
+            ctx.strokeRect(rearX, -hPx, cargoW, hPx - wheelR * 1.15);
+            ctx.fillRect(frontX - cabW, -hPx * 0.78, cabW, hPx * 0.78 - wheelR * 1.15);
+            ctx.strokeRect(frontX - cabW, -hPx * 0.78, cabW, hPx * 0.78 - wheelR * 1.15);
+            ctx.fillStyle = 'rgba(76, 201, 255, 0.35)';
+            ctx.fillRect(frontX - cabW * 0.58, -hPx * 0.68, cabW * 0.45, hPx * 0.3);
+          }
+
+          // Wheels at axle offsets
+          for (const ax of veh.axles) {
+            const wx = ax.offset * scale;
+            const wy = -wheelR;
+            ctx.beginPath();
+            ctx.arc(wx, wy, wheelR, 0, Math.PI * 2);
+            ctx.fillStyle = '#091830';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#eef5ff';
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(wx, wy, wheelR * 0.35, 0, Math.PI * 2);
+            ctx.fillStyle = '#e9b949';
+            ctx.fill();
+          }
+
+          // Weight tag above vehicle
+          const wtLabel = `${veh.totalKN} kN`;
+          const wtX = (rearX + frontX) * 0.5;
+          const wtY = -hPx - 12;
+          ctx.font = 'bold 10px ui-monospace, Menlo, monospace';
+          const wtW = ctx.measureText(wtLabel).width + 10;
+          ctx.fillStyle = 'rgba(8, 22, 44, 0.86)';
+          ctx.fillRect(wtX - wtW * 0.5, wtY - 7, wtW, 14);
+          ctx.fillStyle = '#eef5ff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(wtLabel, wtX, wtY);
+          ctx.restore();
+
+          // Live downward force vectors beneath each axle during testing
+          if (this.mode === 'testing') {
+            ctx.save();
+            ctx.strokeStyle = '#ff9f1c';
+            ctx.fillStyle = '#ff9f1c';
+            ctx.lineWidth = 1.6;
+            for (const ap of axleWorldPts) {
+              const p = this.worldToScreen(ap.x, ap.y);
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y + 4);
+              ctx.lineTo(p.x, p.y + 22);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y + 24);
+              ctx.lineTo(p.x - 4, p.y + 17);
+              ctx.lineTo(p.x + 4, p.y + 17);
+              ctx.closePath();
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+
+        drawDraftingPreview(ctx, scale) {
+          if (!this.hoverGrid) return;
+          const hg = this.hoverGrid;
+          const hs = this.worldToScreen(hg.x, hg.y);
+
+          // Crosshair at snapped grid point
+          ctx.save();
+          ctx.strokeStyle = 'rgba(233, 185, 73, 0.72)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hs.x - 10, hs.y);
+          ctx.lineTo(hs.x + 10, hs.y);
+          ctx.moveTo(hs.x, hs.y - 10);
+          ctx.lineTo(hs.x, hs.y + 10);
+          ctx.stroke();
+
+          // Rubber-band line from drag start OR tapped chain node
+          let startPt = null;
+          if (this.pointerDown && this.dragMoved && this.dragStartGrid) {
+            startPt = this.dragStartGrid;
+          } else if (this.selectedNodeIdx >= 0) {
+            startPt = this.nodes[this.selectedNodeIdx];
+          } else if (this.selectedNodeIdx === -2 && this.pendingStartCoord) {
+            startPt = this.pendingStartCoord;
+          }
+
+          if (startPt && MATERIALS[this.activeTool]) {
+            const sp = this.worldToScreen(startPt.x, startPt.y);
+            const L = Math.hypot(hg.x - startPt.x, hg.y - startPt.y);
+            const mat = MATERIALS[this.activeTool];
+            const badLen = L > mat.maxLen + 0.02;
+            const badSlope = this.activeTool === 'deck' && Math.abs(hg.y - startPt.y) > Math.abs(hg.x - startPt.x) * 1.01;
+            const invalid = L < 0.1 || badLen || badSlope || this.isPointInTerrain(hg.x, hg.y);
+
+            ctx.strokeStyle = invalid ? '#ff4d5a' : '#4cc9ff';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(sp.x, sp.y);
+            ctx.lineTo(hs.x, hs.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (L > 0.1) {
+              const mx = (sp.x + hs.x) * 0.5;
+              const my = (sp.y + hs.y) * 0.5 - 14;
+              const cost = Math.round(L * mat.costPerM);
+              const msg = badLen
+                ? `MAX ${mat.maxLen}m (${L.toFixed(1)}m)`
+                : badSlope
+                  ? `SLOPE >45°`
+                  : `${L.toFixed(1)}m · $${cost}`;
+              ctx.font = 'bold 11px ui-monospace, Menlo, monospace';
+              const tw = ctx.measureText(msg).width + 12;
+              ctx.fillStyle = 'rgba(8, 22, 44, 0.92)';
+              ctx.fillRect(mx - tw * 0.5, my - 9, tw, 18);
+              ctx.strokeStyle = invalid ? '#ff4d5a' : '#4cc9ff';
+              ctx.strokeRect(mx - tw * 0.5, my - 9, tw, 18);
+              ctx.fillStyle = invalid ? '#ff9ba3' : '#eef5ff';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(msg, mx, my);
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      function lerpHex(hexA, hexB, t) {
+        const a = parseInt(hexA.slice(1), 16);
+        const b = parseInt(hexB.slice(1), 16);
+        const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+        const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+        const r = Math.round(ar + (br - ar) * t);
+        const g = Math.round(ag + (bg - ag) * t);
+        const bl = Math.round(ab + (bb - ab) * t);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      // Boot immediately into alive pre-seeded Level 1 (or #bp=... URL)
+      window.trussCraft = new TrussCraftApp();
+    })();
+  </script>
+</body>
+</html>

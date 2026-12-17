@@ -1,0 +1,3458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poincaré Atelier — Hyperbolic Geometry Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f7f3e8'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23efe8d4' stroke='%23191816' stroke-width='2'/%3E%3Cpath d='M16 5a11 11 0 0 0 0 22M5 16a11 11 0 0 0 22 0' fill='none' stroke='%23204d8a' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --paper: #f7f3e8;
+      --paper-elev: #fbf8f0;
+      --desk: #ede6d6;
+      --panel: #f4eee0;
+      --ink: #191816;
+      --ink-muted: #5c564a;
+      --ink-soft: #857d6e;
+      --rule: #cfc6b2;
+      --rule-strong: #b4a992;
+      --cobalt: #204d8a;
+      --ochre: #c78428;
+      --crimson: #b83227;
+      --chalk: #fbf8f0;
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --radius: 6px;
+      --shadow-sm: 0 1px 2px rgba(25, 24, 22, 0.06);
+      --shadow-md: 0 6px 22px rgba(25, 24, 22, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 2px solid var(--cobalt);
+      outline-offset: 2px;
+    }
+
+    /* Top Shell Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .topbar-home {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .topbar-home:hover {
+      background: var(--desk);
+      color: var(--ink);
+    }
+
+    .topbar-sep {
+      color: var(--rule-strong);
+      user-select: none;
+    }
+
+    .topbar-crumb {
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .topbar-crumb:hover {
+      color: var(--ink);
+      background: var(--desk);
+    }
+
+    .topbar-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .topbar-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--desk);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 3px 10px;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cobalt);
+    }
+
+    .btn-mini {
+      background: var(--paper-elev);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      color: var(--ink);
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--ink-muted);
+      background: var(--paper);
+    }
+
+    /* Main Atelier Workspace */
+    .studio {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 348px;
+      gap: 14px;
+      padding: 12px 16px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+
+    /* Primary Canvas Stage */
+    .stage-panel {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      min-height: 520px;
+      overflow: hidden;
+    }
+
+    .stage-corner {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--rule-strong);
+      pointer-events: none;
+    }
+
+    .stage-corner.tl { top: 10px; left: 10px; border-top: 1.5px solid; border-left: 1.5px solid; }
+    .stage-corner.tr { top: 10px; right: 10px; border-top: 1.5px solid; border-right: 1.5px solid; }
+    .stage-corner.bl { bottom: 10px; left: 10px; border-bottom: 1.5px solid; border-left: 1.5px solid; }
+    .stage-corner.br { bottom: 10px; right: 10px; border-bottom: 1.5px solid; border-right: 1.5px solid; }
+
+    .stage-header-badge {
+      position: absolute;
+      top: 12px;
+      left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .plate-mark {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: min(720px, calc(100vh - 175px));
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #poincareCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 50%;
+    }
+
+    #poincareCanvas[data-tool="pan"] {
+      cursor: grab;
+    }
+
+    #poincareCanvas[data-tool="pan"].is-dragging {
+      cursor: grabbing;
+    }
+
+    .stage-hud {
+      position: absolute;
+      bottom: 12px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .hud-chip {
+      background: rgba(247, 243, 232, 0.9);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 3px 8px;
+      pointer-events: auto;
+      white-space: nowrap;
+    }
+
+    .stage-toast {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 4px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 180ms ease, transform 180ms ease;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .stage-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Mobile Quick Dock (hidden on desktop) */
+    .mobile-dock {
+      display: none;
+    }
+
+    /* Right Control Ledger */
+    .inspector {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .inspector-tabs {
+      display: none;
+      border-bottom: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .inspector-scroll {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+      max-height: calc(100vh - 116px);
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: 0.01em;
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+
+    /* Tiling Selector Grid */
+    .tiling-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tiling-btn {
+      background: var(--paper-elev);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 6px 6px 5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .tiling-btn:hover {
+      border-color: var(--ink-muted);
+      background: var(--desk);
+    }
+
+    .tiling-btn[aria-pressed="true"] {
+      background: var(--cobalt);
+      color: var(--paper-elev);
+      border-color: var(--cobalt);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    .tiling-sym {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+
+    .tiling-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      opacity: 0.82;
+    }
+
+    /* Tools Grid */
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .tool-btn {
+      background: var(--paper-elev);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 7px 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .tool-btn svg {
+      width: 15px;
+      height: 15px;
+      flex: 0 0 auto;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tool-btn:hover {
+      background: var(--desk);
+      border-color: var(--ink-muted);
+    }
+
+    .tool-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--paper-elev);
+      border-color: var(--ink);
+    }
+
+    .stamp-subrow {
+      display: none;
+      gap: 5px;
+      background: var(--desk);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 5px;
+    }
+
+    .stamp-subrow.is-active {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .stamp-pill {
+      background: var(--paper-elev);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      color: var(--ink-muted);
+    }
+
+    .stamp-pill[aria-pressed="true"] {
+      background: var(--ochre);
+      border-color: var(--ochre);
+      color: var(--paper-elev);
+      font-weight: 600;
+    }
+
+    /* Palette Swatches & Brush Width */
+    .palette-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .swatch-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--rule-strong);
+      cursor: pointer;
+      position: relative;
+      padding: 0;
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    .swatch-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .swatch-btn[aria-pressed="true"] {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+    }
+
+    .active-ink-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      text-align: right;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row label {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cobalt);
+      cursor: pointer;
+      height: 4px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      width: 34px;
+      text-align: right;
+      color: var(--ink);
+    }
+
+    /* Display Toggles */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      border: none;
+      padding: 2px 0;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .toggle-box {
+      width: 32px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--rule);
+      border: 1px solid var(--rule-strong);
+      position: relative;
+      transition: background-color 140ms ease, border-color 140ms ease;
+      flex: 0 0 auto;
+    }
+
+    .toggle-box::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--paper-elev);
+      transition: transform 140ms ease;
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-box {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+    }
+
+    .toggle-btn[aria-pressed="true"] .toggle-box::after {
+      transform: translateX(14px);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--desk);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      color: var(--ink-muted);
+    }
+
+    .seg-btn[aria-pressed="true"] {
+      background: var(--paper-elev);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Action Buttons */
+    .action-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .action-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .btn-action {
+      background: var(--paper-elev);
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      background: var(--desk);
+      border-color: var(--ink-muted);
+    }
+
+    .btn-action:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-action.primary {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: var(--paper-elev);
+    }
+
+    .btn-action.primary:hover:not(:disabled) {
+      background: #1a3f72;
+      border-color: #1a3f72;
+    }
+
+    .btn-action.seal {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: var(--paper-elev);
+    }
+
+    .btn-action.seal:hover:not(:disabled) {
+      background: #98281f;
+      border-color: #98281f;
+    }
+
+    /* Atelier Saved Strip */
+    .atelier-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .atelier-empty {
+      grid-column: 1 / -1;
+      border: 1px dashed var(--rule-strong);
+      border-radius: 5px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      text-align: center;
+      background: var(--panel);
+    }
+
+    .plate-card {
+      position: relative;
+      border: 1px solid var(--rule);
+      border-radius: 5px;
+      background: var(--paper-elev);
+      padding: 3px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      transition: border-color 120ms ease, transform 120ms ease;
+    }
+
+    .plate-card:hover {
+      border-color: var(--cobalt);
+      transform: translateY(-1px);
+    }
+
+    .plate-thumb {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 3px;
+      object-fit: cover;
+      background: var(--paper);
+      display: block;
+    }
+
+    .plate-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .plate-del {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(25, 24, 22, 0.72);
+      color: var(--paper);
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .plate-del:hover {
+      background: var(--crimson);
+    }
+
+    /* Footer */
+    .footer {
+      padding: 9px 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--rule);
+      background: var(--paper);
+    }
+
+    .footer a {
+      color: var(--cobalt);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    /* Mobile / Narrow Layout (390x844 verified) */
+    @media (max-width: 960px) {
+      .topbar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+
+      .topbar-title {
+        font-size: 15px;
+      }
+
+      .studio {
+        grid-template-columns: 1fr;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .stage-panel {
+        padding: 28px 8px 36px;
+        min-height: 0;
+      }
+
+      .stage-header-badge {
+        top: 8px;
+        left: 14px;
+        right: 14px;
+      }
+
+      .plate-mark {
+        font-size: 11.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .canvas-wrap {
+        max-width: min(344px, calc(100vw - 44px));
+      }
+
+      .stage-hud {
+        bottom: 7px;
+        left: 8px;
+        right: 8px;
+        font-size: 10px;
+      }
+
+      .mobile-dock {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: var(--radius);
+        padding: 6px 8px;
+        flex-wrap: wrap;
+      }
+
+      .mobile-dock-group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      .dock-btn {
+        background: var(--paper-elev);
+        border: 1px solid var(--rule);
+        border-radius: 4px;
+        padding: 5px 7px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+
+      .dock-btn[aria-pressed="true"] {
+        background: var(--ink);
+        color: var(--paper-elev);
+        border-color: var(--ink);
+      }
+
+      .inspector-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .tab-btn {
+        background: transparent;
+        border: none;
+        border-bottom: 2px solid transparent;
+        padding: 8px 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--ink-muted);
+        cursor: pointer;
+      }
+
+      .tab-btn[aria-selected="true"] {
+        color: var(--cobalt);
+        border-bottom-color: var(--cobalt);
+        background: var(--paper);
+      }
+
+      .inspector-scroll {
+        max-height: none;
+        overflow: visible;
+        padding: 10px 12px;
+      }
+
+      .section[data-tab-panel] {
+        display: none;
+      }
+
+      .section[data-tab-panel].is-tab-active {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 640px) {
+      #hudHint {
+        display: none;
+      }
+
+      .stage-hud {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav" aria-label="Breadcrumb navigation">
+      <a class="topbar-home" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <a class="topbar-crumb" href="../">Showcase</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <span class="topbar-title">Poincaré Atelier</span>
+    </nav>
+    <div class="topbar-status">
+      <span class="status-pill" id="topTilingReadout">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="topTilingText">{7, 3} · 480 tiles</span>
+      </span>
+      <button type="button" class="btn-mini" id="btnTopResetView" title="Re-center Poincaré disk">Center</button>
+    </div>
+  </header>
+
+  <main class="studio">
+    <section class="stage-panel" aria-label="Poincaré Disk Drawing Stage">
+      <div class="stage-corner tl" aria-hidden="true"></div>
+      <div class="stage-corner tr" aria-hidden="true"></div>
+      <div class="stage-corner bl" aria-hidden="true"></div>
+      <div class="stage-corner br" aria-hidden="true"></div>
+
+      <div class="stage-header-badge">
+        <span class="plate-mark" id="plateSignature">Plate I · Schwarz Triangle Group (7, 3, 2)</span>
+      </div>
+
+      <div class="stage-toast" id="stageToast" role="status" aria-live="polite"></div>
+
+      <div class="canvas-wrap">
+        <canvas id="poincareCanvas" width="900" height="900" data-tool="brush" aria-label="Interactive hyperbolic Poincaré disk canvas"></canvas>
+      </div>
+
+      <div class="stage-hud">
+        <span class="hud-chip" id="hudCoords">z = 0.00 + 0.00i · Δ₀</span>
+        <span class="hud-chip" id="hudHint">Drag inside any tile to mirror infinitely</span>
+      </div>
+    </section>
+
+    <div class="mobile-dock" aria-label="Quick drawing bar">
+      <div class="mobile-dock-group">
+        <button type="button" class="dock-btn" data-quick-tool="brush" aria-pressed="true">Brush</button>
+        <button type="button" class="dock-btn" data-quick-tool="geodesic" aria-pressed="false">Geodesic</button>
+        <button type="button" class="dock-btn" data-quick-tool="stamp" aria-pressed="false">Stamp</button>
+        <button type="button" class="dock-btn" data-quick-tool="pan" aria-pressed="false">Pan</button>
+      </div>
+      <div class="mobile-dock-group">
+        <button type="button" class="dock-btn" id="btnMobileUndo">Undo</button>
+        <button type="button" class="dock-btn" id="btnMobileRedo">Redo</button>
+      </div>
+    </div>
+
+    <aside class="inspector" aria-label="Atelier Controls">
+      <div class="inspector-tabs" role="tablist" aria-label="Control sections">
+        <button type="button" class="tab-btn" role="tab" data-tab-target="draw" aria-selected="true">Tools &amp; Ink</button>
+        <button type="button" class="tab-btn" role="tab" data-tab-target="symmetry" aria-selected="false">Symmetry</button>
+        <button type="button" class="tab-btn" role="tab" data-tab-target="export" aria-selected="false">Print &amp; Strip</button>
+      </div>
+
+      <div class="inspector-scroll">
+        <!-- Symmetry Group -->
+        <section class="section" data-tab-panel="symmetry">
+          <div class="section-head">
+            <h2 class="section-title">Hyperbolic Tiling {p, q}</h2>
+            <span class="section-meta" id="curvatureMeta">(p−2)(q−2) = 5</span>
+          </div>
+          <div class="tiling-grid" id="tilingGrid" role="group" aria-label="Select hyperbolic tiling">
+            <button type="button" class="tiling-btn" data-p="7" data-q="3" aria-pressed="true">
+              <span class="tiling-sym">{7, 3}</span>
+              <span class="tiling-sub">Escher Klein</span>
+            </button>
+            <button type="button" class="tiling-btn" data-p="5" data-q="4" aria-pressed="false">
+              <span class="tiling-sym">{5, 4}</span>
+              <span class="tiling-sub">Right Pent</span>
+            </button>
+            <button type="button" class="tiling-btn" data-p="6" data-q="4" aria-pressed="false">
+              <span class="tiling-sym">{6, 4}</span>
+              <span class="tiling-sub">Limit IV</span>
+            </button>
+            <button type="button" class="tiling-btn" data-p="8" data-q="3" aria-pressed="false">
+              <span class="tiling-sym">{8, 3}</span>
+              <span class="tiling-sub">Bolza Oct</span>
+            </button>
+            <button type="button" class="tiling-btn" data-p="4" data-q="5" aria-pressed="false">
+              <span class="tiling-sym">{4, 5}</span>
+              <span class="tiling-sub">Order-5 Sq</span>
+            </button>
+            <button type="button" class="tiling-btn" data-p="5" data-q="5" aria-pressed="false">
+              <span class="tiling-sym">{5, 5}</span>
+              <span class="tiling-sub">Self-Dual</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Drawing & Pan Tools -->
+        <section class="section is-tab-active" data-tab-panel="draw">
+          <div class="section-head">
+            <h2 class="section-title">Studio Instrument</h2>
+            <span class="section-meta" id="toolMeta">Pullback Brush</span>
+          </div>
+          <div class="tool-grid" role="group" aria-label="Drawing tools">
+            <button type="button" class="tool-btn" data-tool="brush" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.37 2.63 14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3Z"/><path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/></svg>
+              <span>Brush</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="geodesic" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19C6 10 12 6 20 5"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>
+              <span>Geodesic</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="stamp" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 2 7 6 6 11-4-1-8 1-11 4-1-5 1-11 5-15Z"/><path d="M7 18c2-3 4-6 6-9"/></svg>
+              <span>Stamp</span>
+            </button>
+            <button type="button" class="tool-btn" data-tool="pan" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20"/><path d="m12 2-3 3m3-3 3 3M12 22l-3-3m3 3 3-3M2 12l3-3m-3 3 3 3M22 12l-3-3m3 3-3 3"/></svg>
+              <span>Möbius Pan</span>
+            </button>
+          </div>
+          <div class="stamp-subrow" id="stampSubrow" role="group" aria-label="Stamp motif choice">
+            <button type="button" class="stamp-pill" data-stamp="fin" aria-pressed="true">Escher Fin</button>
+            <button type="button" class="stamp-pill" data-stamp="leaf" aria-pressed="false">Botanical</button>
+            <button type="button" class="stamp-pill" data-stamp="rosette" aria-pressed="false">Rosette</button>
+          </div>
+        </section>
+
+        <!-- Ink Palette & Brush Width -->
+        <section class="section is-tab-active" data-tab-panel="draw">
+          <div class="section-head">
+            <h2 class="section-title">Woodblock Ink</h2>
+            <span class="active-ink-name" id="activeInkName">Delft Cobalt</span>
+          </div>
+          <div class="palette-row">
+            <div class="swatch-group" id="swatchGroup" role="group" aria-label="Ink palette">
+              <button type="button" class="swatch-btn" data-color="0" style="background:#204d8a" aria-label="Delft Cobalt" aria-pressed="true"></button>
+              <button type="button" class="swatch-btn" data-color="1" style="background:#c78428" aria-label="Ochre Gold" aria-pressed="false"></button>
+              <button type="button" class="swatch-btn" data-color="2" style="background:#b83227" aria-label="Crimson Seal" aria-pressed="false"></button>
+              <button type="button" class="swatch-btn" data-color="3" style="background:#191816" aria-label="Woodblock Ink" aria-pressed="false"></button>
+              <button type="button" class="swatch-btn" data-color="4" style="background:#fbf8f0" aria-label="Chalk Highlight" aria-pressed="false"></button>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label for="brushWidthRange">Nib Width</label>
+            <input type="range" id="brushWidthRange" min="1" max="14" step="0.5" value="4.5">
+            <span class="slider-val" id="brushWidthVal">4.5px</span>
+          </div>
+        </section>
+
+        <!-- Display & Parity Options -->
+        <section class="section" data-tab-panel="symmetry">
+          <div class="section-head">
+            <h2 class="section-title">Tessellation Overlay</h2>
+            <span class="section-meta" id="panMeta">Origin (0, 0)</span>
+          </div>
+          <div class="toggle-list">
+            <div class="toggle-row">
+              <button type="button" class="toggle-btn" id="toggleParity" aria-pressed="true">
+                <span class="toggle-box" aria-hidden="true"></span>
+                <span>Escher Parity Fill</span>
+              </button>
+              <div class="segmented" role="group" aria-label="Parity tone mode">
+                <button type="button" class="seg-btn" data-tone="2" aria-pressed="true">2-Tone</button>
+                <button type="button" class="seg-btn" data-tone="3" aria-pressed="false">3-Tone</button>
+              </div>
+            </div>
+            <div class="toggle-row">
+              <button type="button" class="toggle-btn" id="toggleGrid" aria-pressed="true">
+                <span class="toggle-box" aria-hidden="true"></span>
+                <span>Fundamental Grid (Δ₀)</span>
+              </button>
+              <button type="button" class="btn-mini" id="btnRecenterPanel">Center Disk</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- History & Actions -->
+        <section class="section is-tab-active" data-tab-panel="draw">
+          <div class="section-head">
+            <h2 class="section-title">Canvas Ledger</h2>
+            <span class="section-meta" id="strokeCountMeta">7 curves</span>
+          </div>
+          <div class="action-grid-4">
+            <button type="button" class="btn-action" id="btnUndo" title="Undo stroke">Undo</button>
+            <button type="button" class="btn-action" id="btnRedo" title="Redo stroke">Redo</button>
+            <button type="button" class="btn-action" id="btnClear" title="Clear artwork">Clear</button>
+            <button type="button" class="btn-action" id="btnReseed" title="Restore Escher seed">Re-seed</button>
+          </div>
+        </section>
+
+        <!-- Exports & Atelier Strip -->
+        <section class="section" data-tab-panel="export">
+          <div class="section-head">
+            <h2 class="section-title">Print &amp; Archive</h2>
+            <span class="section-meta">Vector &amp; Woodblock</span>
+          </div>
+          <div class="action-grid-2">
+            <button type="button" class="btn-action primary" id="btnExportSvg">Download .svg</button>
+            <button type="button" class="btn-action" id="btnExportPng">Download .png</button>
+            <button type="button" class="btn-action seal" id="btnSaveAtelier">Save to Atelier</button>
+            <button type="button" class="btn-action" id="btnCopyShare">Copy Share URL</button>
+          </div>
+        </section>
+
+        <section class="section" data-tab-panel="export">
+          <div class="section-head">
+            <h2 class="section-title">Atelier Strip</h2>
+            <span class="section-meta" id="atelierCount">0 saved</span>
+          </div>
+          <div class="atelier-strip" id="atelierStrip">
+            <div class="atelier-empty">Save a print to pin it to your local Atelier Strip.</div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+  </footer>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const STORAGE_KEY = 'orchestrator-neon:poincare-atelier:gallery';
+    const PALETTE = [
+      { name: 'Delft Cobalt', hex: '#204d8a' },
+      { name: 'Ochre Gold', hex: '#c78428' },
+      { name: 'Crimson Seal', hex: '#b83227' },
+      { name: 'Woodblock Ink', hex: '#191816' },
+      { name: 'Chalk Highlight', hex: '#fbf8f0' }
+    ];
+
+    const TILING_META = {
+      '7,3': { label: 'Plate I · Klein-Escher Heptagonal (7, 3, 2)', maxTiles: 480 },
+      '5,4': { label: 'Plate II · Pentagonal Right-Angle (5, 4, 2)', maxTiles: 460 },
+      '6,4': { label: 'Plate III · Circle Limit IV Family (6, 4, 2)', maxTiles: 480 },
+      '8,3': { label: 'Plate IV · Bolza Octagonal (8, 3, 2)', maxTiles: 480 },
+      '4,5': { label: 'Plate V · Hyperbolic Order-5 Square (4, 5, 2)', maxTiles: 460 },
+      '5,5': { label: 'Plate VI · Self-Dual Pentagonal (5, 5, 2)', maxTiles: 460 }
+    };
+
+    const STATE = {
+      p: 7,
+      q: 3,
+      tool: 'brush',
+      stampType: 'fin',
+      colorIndex: 0,
+      brushWidth: 4.5,
+      showParity: true,
+      toneMode: 2,
+      showGrid: true,
+      hasUserEdits: false,
+      strokes: [],
+      undoStack: [],
+      redoStack: [],
+      viewMobius: { aRe: 1, aIm: 0, bRe: 0, bIm: 0, conj: false },
+      geom: null,
+      tiles: [],
+      worldCacheKey: '',
+      worldTiles: [],
+      gallery: []
+    };
+
+    const canvas = document.getElementById('poincareCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Offscreen layers for crisp 60fps interaction
+    const committedCanvas = document.createElement('canvas');
+    const committedCtx = committedCanvas.getContext('2d');
+    const paperPatternCanvas = document.createElement('canvas');
+    let paperPattern = null;
+
+    let displaySize = 900;
+    let dpr = 1;
+    let diskCx = 450;
+    let diskCy = 450;
+    let diskRadius = 420;
+
+    // Live interaction state
+    let isPointerDown = false;
+    let activePointerId = null;
+    let dragStartView = null;
+    let dragStartDisk = null;
+    let lastWorldPt = null;
+    let activeStrokeGroup = null;
+    let geodesicStartDisk = null;
+    let geodesicCurrDisk = null;
+    let hoverDiskPt = null;
+    let stampPreviewDisk = null;
+    let stampPreviewAngle = 0;
+    let needsCommittedRedraw = true;
+    let hashDebounceTimer = null;
+    let toastTimer = null;
+
+    /* ============================================================
+     * 1. EXACT HYPERBOLIC SU(1,1) MÖBIUS & SCHWARZ TRIANGLE ENGINE
+     * ============================================================ */
+
+    function createIdentity() {
+      return { aRe: 1, aIm: 0, bRe: 0, bIm: 0, conj: false };
+    }
+
+    function applyMobius(m, x, y) {
+      const zx = x;
+      const zy = m.conj ? -y : y;
+      // Numerator: alpha * z + beta
+      const nRe = m.aRe * zx - m.aIm * zy + m.bRe;
+      const nIm = m.aRe * zy + m.aIm * zx + m.bIm;
+      // Denominator: conj(beta) * z + conj(alpha)
+      const dRe = m.bRe * zx + m.bIm * zy + m.aRe;
+      const dIm = m.bRe * zy - m.bIm * zx - m.aIm;
+      const denom = dRe * dRe + dIm * dIm;
+      if (denom < 1e-18) return { x: 0, y: 0 };
+      return {
+        x: (nRe * dRe + nIm * dIm) / denom,
+        y: (nIm * dRe - nRe * dIm) / denom
+      };
+    }
+
+    // Compose m2(m1(z))
+    function composeMobius(m2, m1) {
+      let aRe, aIm, bRe, bIm;
+      if (!m2.conj) {
+        // M2 * M1
+        aRe = m2.aRe * m1.aRe - m2.aIm * m1.aIm + m2.bRe * m1.bRe + m2.bIm * m1.bIm;
+        aIm = m2.aRe * m1.aIm + m2.aIm * m1.aRe + m2.bRe * (-m1.bIm) + m2.bIm * m1.bRe;
+        bRe = m2.aRe * m1.bRe - m2.aIm * m1.bIm + m2.bRe * m1.aRe + m2.bIm * m1.aIm;
+        bIm = m2.aRe * m1.bIm + m2.aIm * m1.bRe + m2.bRe * (-m1.aIm) + m2.bIm * m1.aRe;
+      } else {
+        // M2 * conj(M1)
+        aRe = m2.aRe * m1.aRe + m2.aIm * m1.aIm + m2.bRe * m1.bRe - m2.bIm * m1.bIm;
+        aIm = m2.aRe * (-m1.aIm) + m2.aIm * m1.aRe + m2.bRe * m1.bIm + m2.bIm * m1.bRe;
+        bRe = m2.aRe * m1.bRe + m2.aIm * m1.bIm + m2.bRe * m1.aRe - m2.bIm * m1.aIm;
+        bIm = m2.aRe * (-m1.bIm) + m2.aIm * m1.bRe + m2.bRe * m1.aIm + m2.bIm * m1.aRe;
+      }
+      // Re-normalize SU(1,1) invariant |a|^2 - |b|^2 = 1 to eliminate drift
+      const det = aRe * aRe + aIm * aIm - (bRe * bRe + bIm * bIm);
+      const invSqrt = det > 1e-12 ? 1 / Math.sqrt(det) : 1;
+      return {
+        aRe: aRe * invSqrt,
+        aIm: aIm * invSqrt,
+        bRe: bRe * invSqrt,
+        bIm: bIm * invSqrt,
+        conj: m2.conj !== m1.conj
+      };
+    }
+
+    function invertMobius(m) {
+      if (!m.conj) {
+        return {
+          aRe: m.aRe,
+          aIm: -m.aIm,
+          bRe: -m.bRe,
+          bIm: -m.bIm,
+          conj: false
+        };
+      }
+      return {
+        aRe: m.aRe,
+        aIm: m.aIm,
+        bRe: -m.bRe,
+        bIm: m.bIm,
+        conj: true
+      };
+    }
+
+    // Pure hyperbolic translation mapping a -> 0 (dir = -1) or 0 -> a (dir = +1)
+    function makeTranslation(ax, ay, toOrigin) {
+      const r2 = ax * ax + ay * ay;
+      const clamped = r2 >= 0.96 ? Math.sqrt(0.96 / r2) : 1;
+      const x = ax * clamped;
+      const y = ay * clamped;
+      const det = Math.max(0.02, 1 - (x * x + y * y));
+      const g = 1 / Math.sqrt(det);
+      const s = toOrigin ? -1 : 1;
+      return {
+        aRe: g,
+        aIm: 0,
+        bRe: s * g * x,
+        bIm: s * g * y,
+        conj: false
+      };
+    }
+
+    function buildSchwarzGeometry(p, q) {
+      const alpha = Math.PI / p;
+      const beta = Math.PI / q;
+      const cosA = Math.cos(alpha);
+      const sinA = Math.sin(alpha);
+      const cosB = Math.cos(beta);
+      const sinB = Math.sin(beta);
+
+      // Hyperbolic law of cosines for right-angled triangle (alpha, beta, pi/2)
+      const coshAB = (cosA / sinA) * (cosB / sinB);
+      const coshAC = cosB / sinA;
+
+      const rB = Math.sqrt((coshAB - 1) / (coshAB + 1));
+      const rC = Math.sqrt((coshAC - 1) / (coshAC + 1));
+
+      const A = { x: 0, y: 0 };
+      const B = { x: rB, y: 0 };
+      const C = { x: rC * cosA, y: rC * sinA };
+
+      // Circle K_BC orthogonal to unit circle & AC
+      const D = (1 + rC * rC) / (2 * rC);
+      const cx = D * cosA;
+      const cy = D * sinA;
+      const R = Math.sqrt(D * D - 1);
+
+      // Interior point strictly inside Delta_0 (weighted centroid)
+      const pin = {
+        x: (0.28 * A.x + 0.36 * B.x + 0.36 * C.x),
+        y: (0.28 * A.y + 0.36 * B.y + 0.36 * C.y)
+      };
+
+      // Three fundamental reflections:
+      // R0: across AB (y = 0) -> conj(z)
+      const R0 = { aRe: 1, aIm: 0, bRe: 0, bIm: 0, conj: true };
+      // R1: across AC (angle alpha) -> e^(2i*alpha) * conj(z)
+      const R1 = { aRe: cosA, aIm: sinA, bRe: 0, bIm: 0, conj: true };
+      // R2: inversion in orthogonal circle (cx, cy, R): alpha = i*c/R, beta = -i/R
+      const R2 = {
+        aRe: -cy / R,
+        aIm: cx / R,
+        bRe: 0,
+        bIm: -1 / R,
+        conj: true
+      };
+
+      return {
+        p, q, alpha, beta, cosA, sinA,
+        rB, rC, A, B, C,
+        cx, cy, R, R2sq: R * R,
+        pin,
+        generators: [R0, R1, R2]
+      };
+    }
+
+    // Fold any disk point w into fundamental domain Delta_0
+    function pullbackPoint(w, geom) {
+      let x = w.x;
+      let y = w.y;
+      const r2 = x * x + y * y;
+      if (r2 >= 0.999998) {
+        const s = 0.99999 / Math.sqrt(r2);
+        x *= s;
+        y *= s;
+      }
+
+      let T = createIdentity();
+      let parity = 0;
+      const eps = 1e-11;
+
+      for (let iter = 0; iter < 85; iter++) {
+        // Wall 0: y >= 0
+        if (y < -eps) {
+          y = -y;
+          T = composeMobius(T, geom.generators[0]);
+          parity ^= 1;
+          continue;
+        }
+        // Wall 1: x * sinA - y * cosA >= 0
+        const d1 = x * geom.sinA - y * geom.cosA;
+        if (d1 < -eps) {
+          const cos2 = geom.cosA * geom.cosA - geom.sinA * geom.sinA;
+          const sin2 = 2 * geom.sinA * geom.cosA;
+          const nx = cos2 * x + sin2 * y;
+          const ny = sin2 * x - cos2 * y;
+          x = nx;
+          y = ny;
+          T = composeMobius(T, geom.generators[1]);
+          parity ^= 1;
+          continue;
+        }
+        // Wall 2: outside circle (cx, cy, R)
+        const dx = x - geom.cx;
+        const dy = y - geom.cy;
+        const distSq = dx * dx + dy * dy;
+        if (distSq < geom.R2sq - eps) {
+          const scale = geom.R2sq / Math.max(1e-14, distSq);
+          x = geom.cx + dx * scale;
+          y = geom.cy + dy * scale;
+          T = composeMobius(T, geom.generators[2]);
+          parity ^= 1;
+          continue;
+        }
+        break;
+      }
+
+      return { z0: { x, y }, T, parity };
+    }
+
+    function sameTileTransform(tA, tB, geom) {
+      const pA = applyMobius(tA, geom.pin.x, geom.pin.y);
+      const pB = applyMobius(tB, geom.pin.x, geom.pin.y);
+      const dx = pA.x - pB.x;
+      const dy = pA.y - pB.y;
+      return (dx * dx + dy * dy) < 1e-9;
+    }
+
+    /* ============================================================
+     * 2. PRIORITY BFS SYMMETRY TILE GENERATOR (450-550 TILES)
+     * ============================================================ */
+
+    class MinHeap {
+      constructor() { this.arr = []; }
+      get size() { return this.arr.length; }
+      push(item) {
+        const a = this.arr;
+        a.push(item);
+        let i = a.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (a[p].priority <= a[i].priority) break;
+          const tmp = a[p]; a[p] = a[i]; a[i] = tmp;
+          i = p;
+        }
+      }
+      pop() {
+        const a = this.arr;
+        const top = a[0];
+        const last = a.pop();
+        if (a.length > 0) {
+          a[0] = last;
+          let i = 0;
+          const n = a.length;
+          while (true) {
+            let l = (i << 1) + 1;
+            let r = l + 1;
+            let s = i;
+            if (l < n && a[l].priority < a[s].priority) s = l;
+            if (r < n && a[r].priority < a[s].priority) s = r;
+            if (s === i) break;
+            const tmp = a[i]; a[i] = a[s]; a[s] = tmp;
+            i = s;
+          }
+        }
+        return top;
+      }
+    }
+
+    // Spatial hash map in local frame around center tile for exact deduplication
+    function makeTileDeduper(centerInv, geom) {
+      const buckets = new Map();
+      const scale = 1000;
+      return {
+        tryAdd(m, parity) {
+          const rel = composeMobius(centerInv, m);
+          const pt = applyMobius(rel, geom.pin.x, geom.pin.y);
+          const bx = Math.round(pt.x * scale);
+          const by = Math.round(pt.y * scale);
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+              const key = ((bx + ox) << 16) ^ ((by + oy) & 0xffff);
+              const list = buckets.get(key);
+              if (!list) continue;
+              for (let i = 0; i < list.length; i++) {
+                const e = list[i];
+                if (e.parity !== parity) continue;
+                const dx = e.x - pt.x;
+                const dy = e.y - pt.y;
+                if (dx * dx + dy * dy < 1e-8) return false;
+              }
+            }
+          }
+          const homeKey = (bx << 16) ^ (by & 0xffff);
+          let home = buckets.get(homeKey);
+          if (!home) { home = []; buckets.set(homeKey, home); }
+          home.push({ x: pt.x, y: pt.y, parity });
+          return true;
+        }
+      };
+    }
+
+    // Compute pan-invariant world depth cache up to 1100 tiles around origin
+    function ensureWorldDepthMap(geom) {
+      const key = `${geom.p},${geom.q}`;
+      if (STATE.worldCacheKey === key && STATE.worldTiles.length > 0) return;
+
+      const deduper = makeTileDeduper(createIdentity(), geom);
+      const queue = new MinHeap();
+      const id = createIdentity();
+      deduper.tryAdd(id, 0);
+      const p0 = applyMobius(id, geom.pin.x, geom.pin.y);
+      queue.push({ m: id, parity: 0, depth: 0, priority: p0.x * p0.x + p0.y * p0.y });
+
+      const map = new Map();
+      const scale = 1000;
+      const limit = 1050;
+      const worldList = [];
+
+      while (queue.size > 0 && worldList.length < limit) {
+        const cur = queue.pop();
+        const pt = applyMobius(cur.m, geom.pin.x, geom.pin.y);
+        const bx = Math.round(pt.x * scale);
+        const by = Math.round(pt.y * scale);
+        const bKey = (bx << 16) ^ (by & 0xffff);
+        let bucket = map.get(bKey);
+        if (!bucket) { bucket = []; map.set(bKey, bucket); }
+        bucket.push({ x: pt.x, y: pt.y, parity: cur.parity, depth: cur.depth });
+        worldList.push(cur);
+
+        for (let g = 0; g < 3; g++) {
+          const nm = composeMobius(cur.m, geom.generators[g]);
+          const nParity = cur.parity ^ 1;
+          if (!deduper.tryAdd(nm, nParity)) continue;
+          const npt = applyMobius(nm, geom.pin.x, geom.pin.y);
+          queue.push({
+            m: nm,
+            parity: nParity,
+            depth: cur.depth + 1,
+            priority: npt.x * npt.x + npt.y * npt.y
+          });
+        }
+      }
+
+      STATE.worldCacheKey = key;
+      STATE.worldTiles = { map, scale, list: worldList };
+    }
+
+    function lookupWorldDepth(worldM, parity, geom) {
+      ensureWorldDepthMap(geom);
+      const cache = STATE.worldTiles;
+      const pt = applyMobius(worldM, geom.pin.x, geom.pin.y);
+      const bx = Math.round(pt.x * cache.scale);
+      const by = Math.round(pt.y * cache.scale);
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          const bucket = cache.map.get(((bx + ox) << 16) ^ ((by + oy) & 0xffff));
+          if (!bucket) continue;
+          for (let i = 0; i < bucket.length; i++) {
+            const e = bucket[i];
+            if (e.parity !== parity) continue;
+            const dx = e.x - pt.x;
+            const dy = e.y - pt.y;
+            if (dx * dx + dy * dy < 1e-8) return e.depth;
+          }
+        }
+      }
+      return -1;
+    }
+
+    function generateVisibleTiles() {
+      const geom = STATE.geom;
+      const view = STATE.viewMobius;
+      const viewInv = invertMobius(view);
+      const meta = TILING_META[`${geom.p},${geom.q}`] || { maxTiles: 480 };
+      const maxTiles = meta.maxTiles;
+
+      // Find exact tile currently sitting at screen center (0,0)
+      const worldCenter = applyMobius(viewInv, 0, 0);
+      const centerFold = pullbackPoint(worldCenter, geom);
+      const rootWorldM = centerFold.T;
+      const rootParity = centerFold.parity;
+      const rootInv = invertMobius(rootWorldM);
+
+      const deduper = makeTileDeduper(rootInv, geom);
+      const queue = new MinHeap();
+      const rootDepth = lookupWorldDepth(rootWorldM, rootParity, geom);
+      const rootScreen = composeMobius(view, rootWorldM);
+      const rootScreenPin = applyMobius(rootScreen, geom.pin.x, geom.pin.y);
+
+      deduper.tryAdd(rootWorldM, rootParity);
+      queue.push({
+        worldM: rootWorldM,
+        screenM: rootScreen,
+        parity: rootParity,
+        depth: rootDepth >= 0 ? rootDepth : 0,
+        priority: rootScreenPin.x * rootScreenPin.x + rootScreenPin.y * rootScreenPin.y
+      });
+
+      const tiles = [];
+
+      while (queue.size > 0 && tiles.length < maxTiles) {
+        const cur = queue.pop();
+        const scrPin = applyMobius(cur.screenM, geom.pin.x, geom.pin.y);
+        const r2Pin = scrPin.x * scrPin.x + scrPin.y * scrPin.y;
+        if (r2Pin > 0.996 && tiles.length > 260) continue;
+
+        const A = applyMobius(cur.screenM, geom.A.x, geom.A.y);
+        const B = applyMobius(cur.screenM, geom.B.x, geom.B.y);
+        const C = applyMobius(cur.screenM, geom.C.x, geom.C.y);
+
+        // Conformal derivative scale at triangle interior
+        const c0r2 = geom.pin.x * geom.pin.x + geom.pin.y * geom.pin.y;
+        const scale = Math.max(0.01, (1 - r2Pin) / (1 - c0r2));
+
+        tiles.push({
+          worldM: cur.worldM,
+          screenM: cur.screenM,
+          parity: cur.parity,
+          tone3: ((cur.depth % 3) + 3) % 3,
+          A, B, C,
+          pin: scrPin,
+          scale,
+          isFundamental: sameTileTransform(cur.worldM, createIdentity(), geom)
+        });
+
+        for (let g = 0; g < 3; g++) {
+          const nw = composeMobius(cur.worldM, geom.generators[g]);
+          const nParity = cur.parity ^ 1;
+          if (!deduper.tryAdd(nw, nParity)) continue;
+          const ns = composeMobius(view, nw);
+          const nPin = applyMobius(ns, geom.pin.x, geom.pin.y);
+          const nr2 = nPin.x * nPin.x + nPin.y * nPin.y;
+          if (nr2 > 0.9985) continue;
+          const cachedDepth = lookupWorldDepth(nw, nParity, geom);
+          queue.push({
+            worldM: nw,
+            screenM: ns,
+            parity: nParity,
+            depth: cachedDepth >= 0 ? cachedDepth : cur.depth + 1,
+            priority: nr2
+          });
+        }
+      }
+
+      STATE.tiles = tiles;
+      updateTilingStatusUI();
+    }
+
+    /* ============================================================
+     * 3. EXACT GEODESIC GEOMETRY & WALL-SPLITTING PULLBACK
+     * ============================================================ */
+
+    // Compute orthogonal circle parameters between P1 and P2 in math disk coords
+    function computeGeodesicArc(p1, p2) {
+      const det = p1.x * p2.y - p1.y * p2.x;
+      if (Math.abs(det) < 1e-6) {
+        return { isLine: true, p1, p2 };
+      }
+      const s1 = 0.5 * (1 + p1.x * p1.x + p1.y * p1.y);
+      const s2 = 0.5 * (1 + p2.x * p2.x + p2.y * p2.y);
+      const cx = (s1 * p2.y - s2 * p1.y) / det;
+      const cy = (p1.x * s2 - p2.x * s1) / det;
+      const rSq = cx * cx + cy * cy - 1;
+      if (rSq <= 1e-10) {
+        return { isLine: true, p1, p2 };
+      }
+      const r = Math.sqrt(rSq);
+      return { isLine: false, p1, p2, cx, cy, r };
+    }
+
+    function traceGeodesicOnCanvas(targetCtx, p1, p2, mapX, mapY, scaleR, moveFirst) {
+      const g = computeGeodesicArc(p1, p2);
+      if (moveFirst) targetCtx.moveTo(mapX(p1.x), mapY(p1.y));
+      if (g.isLine) {
+        targetCtx.lineTo(mapX(p2.x), mapY(p2.y));
+        return;
+      }
+      const scx = mapX(g.cx);
+      const scy = mapY(g.cy);
+      const sx1 = mapX(p1.x);
+      const sy1 = mapY(p1.y);
+      const sx2 = mapX(p2.x);
+      const sy2 = mapY(p2.y);
+      const a1 = Math.atan2(sy1 - scy, sx1 - scx);
+      const a2 = Math.atan2(sy2 - scy, sx2 - scx);
+      let diff = a2 - a1;
+      while (diff <= -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      targetCtx.arc(scx, scy, g.r * scaleR, a1, a2, diff < 0);
+    }
+
+    function geodesicSvgSegment(p1, p2, mapX, mapY, scaleR) {
+      const g = computeGeodesicArc(p1, p2);
+      const x2 = mapX(p2.x).toFixed(2);
+      const y2 = mapY(p2.y).toFixed(2);
+      if (g.isLine) {
+        return `L ${x2} ${y2}`;
+      }
+      const scx = mapX(g.cx);
+      const scy = mapY(g.cy);
+      const a1 = Math.atan2(mapY(p1.y) - scy, mapX(p1.x) - scx);
+      const a2 = Math.atan2(mapY(p2.y) - scy, mapX(p2.x) - scx);
+      let diff = a2 - a1;
+      while (diff <= -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      const sweep = diff >= 0 ? 1 : 0;
+      const sr = (g.r * scaleR).toFixed(2);
+      return `A ${sr} ${sr} 0 0 ${sweep} ${x2} ${y2}`;
+    }
+
+    // Sample points along geodesic segment p1 -> p2 in world disk
+    function sampleGeodesicPoints(p1, p2, maxStep) {
+      const g = computeGeodesicArc(p1, p2);
+      const pts = [];
+      if (g.isLine) {
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy);
+        const steps = Math.max(2, Math.ceil(dist / maxStep));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          pts.push({ x: p1.x + dx * t, y: p1.y + dy * t });
+        }
+        return pts;
+      }
+      const a1 = Math.atan2(p1.y - g.cy, p1.x - g.cx);
+      const a2 = Math.atan2(p2.y - g.cy, p2.x - g.cx);
+      let diff = a2 - a1;
+      while (diff <= -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      const arcLen = Math.abs(diff) * g.r;
+      const steps = Math.max(3, Math.ceil(arcLen / maxStep));
+      for (let i = 0; i <= steps; i++) {
+        const ang = a1 + diff * (i / steps);
+        pts.push({
+          x: g.cx + g.r * Math.cos(ang),
+          y: g.cy + g.r * Math.sin(ang)
+        });
+      }
+      return pts;
+    }
+
+    // Pull a continuous sequence of world disk points into clean Delta_0 polylines,
+    // splitting seamlessly at mirror walls via binary search
+    function foldWorldPathIntoDelta0(worldPts, geom) {
+      if (!worldPts || worldPts.length === 0) return [];
+      const segments = [];
+      let currSeg = [];
+      let prevW = worldPts[0];
+      let prevFold = pullbackPoint(prevW, geom);
+      currSeg.push(prevFold.z0);
+
+      for (let i = 1; i < worldPts.length; i++) {
+        const targetW = worldPts[i];
+        const dist = Math.hypot(targetW.x - prevW.x, targetW.y - prevW.y);
+        const subCount = Math.max(1, Math.ceil(dist / 0.008));
+        for (let s = 1; s <= subCount; s++) {
+          const frac = s / subCount;
+          const w = {
+            x: prevW.x + (targetW.x - prevW.x) * frac,
+            y: prevW.y + (targetW.y - prevW.y) * frac
+          };
+          const fold = pullbackPoint(w, geom);
+          if (sameTileTransform(fold.T, prevFold.T, geom)) {
+            currSeg.push(fold.z0);
+          } else {
+            // Binary search for exact mirror boundary crossing
+            const wStart = {
+              x: prevW.x + (targetW.x - prevW.x) * ((s - 1) / subCount),
+              y: prevW.y + (targetW.y - prevW.y) * ((s - 1) / subCount)
+            };
+            let lo = 0, hi = 1;
+            let loFold = prevFold;
+            let hiFold = fold;
+            for (let b = 0; b < 9; b++) {
+              const mid = 0.5 * (lo + hi);
+              const mw = {
+                x: wStart.x + (w.x - wStart.x) * mid,
+                y: wStart.y + (w.y - wStart.y) * mid
+              };
+              const mFold = pullbackPoint(mw, geom);
+              if (sameTileTransform(mFold.T, prevFold.T, geom)) {
+                lo = mid;
+                loFold = mFold;
+              } else {
+                hi = mid;
+                hiFold = mFold;
+              }
+            }
+            // Close outgoing segment on wall (using prevFold.T inverse at midpoint)
+            const wallW = {
+              x: wStart.x + (w.x - wStart.x) * (0.5 * (lo + hi)),
+              y: wStart.y + (w.y - wStart.y) * (0.5 * (lo + hi))
+            };
+            const invPrevT = invertMobius(prevFold.T);
+            const wallEnd = applyMobius(invPrevT, wallW.x, wallW.y);
+            currSeg.push(wallEnd);
+            if (currSeg.length >= 2) segments.push(currSeg);
+
+            const invNextT = invertMobius(hiFold.T);
+            const wallStart = applyMobius(invNextT, wallW.x, wallW.y);
+            currSeg = [wallStart, fold.z0];
+          }
+          prevFold = fold;
+        }
+        prevW = targetW;
+      }
+
+      if (currSeg.length >= 1) segments.push(currSeg);
+      return segments;
+    }
+
+    /* ============================================================
+     * 4. PRE-SEEDED ESCHER MOTIF & BOTANICAL / FIN STAMPS
+     * ============================================================ */
+
+    function sampleCubicBezier(p0, p1, p2, p3, steps) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const u = 1 - t;
+        const u2 = u * u;
+        const t2 = t * t;
+        pts.push({
+          x: u2 * u * p0.x + 3 * u2 * t * p1.x + 3 * u * t2 * p2.x + t2 * t * p3.x,
+          y: u2 * u * p0.y + 3 * u2 * t * p1.y + 3 * u * t2 * p2.y + t2 * t * p3.y
+        });
+      }
+      return pts;
+    }
+
+    function lerpPt(a, b, t) {
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+
+    // Barycentric helper inside fundamental triangle (A, B, C)
+    function triPt(geom, uB, uC) {
+      return {
+        x: geom.A.x + uB * geom.B.x + uC * geom.C.x,
+        y: geom.A.y + uB * geom.B.y + uC * geom.C.y
+      };
+    }
+
+    function buildSeededMotif(geom) {
+      const strokes = [];
+
+      // 1. Bold Delft Cobalt primary wing sweep (meets AB perpendicularly -> continuous fin)
+      const fin1 = sampleCubicBezier(
+        triPt(geom, 0.54, 0.00),
+        triPt(geom, 0.54, 0.24),
+        triPt(geom, 0.25, 0.44),
+        triPt(geom, 0.16, 0.62),
+        24
+      );
+      strokes.push({
+        colorIndex: 0,
+        width: 7.5,
+        segments: foldWorldPathIntoDelta0(fin1, geom)
+      });
+
+      // 2. Secondary Delft Cobalt tail-blade sweep toward B vortex
+      const fin2 = sampleCubicBezier(
+        triPt(geom, 0.78, 0.04),
+        triPt(geom, 0.68, 0.22),
+        triPt(geom, 0.42, 0.24),
+        triPt(geom, 0.30, 0.14),
+        20
+      );
+      strokes.push({
+        colorIndex: 0,
+        width: 5.5,
+        segments: foldWorldPathIntoDelta0(fin2, geom)
+      });
+
+      // 3. Chalk Highlight woodblock gouge line inside primary Delft fin
+      const chalk1 = sampleCubicBezier(
+        triPt(geom, 0.54, 0.02),
+        triPt(geom, 0.53, 0.23),
+        triPt(geom, 0.26, 0.42),
+        triPt(geom, 0.18, 0.58),
+        20
+      );
+      strokes.push({
+        colorIndex: 4,
+        width: 2.0,
+        segments: foldWorldPathIntoDelta0(chalk1, geom)
+      });
+
+      // 4. Woodblock Ink structural contour crossing edge BC cleanly at right angle
+      const inkSpine = sampleCubicBezier(
+        triPt(geom, 0.08, 0.76),
+        triPt(geom, 0.24, 0.62),
+        triPt(geom, 0.44, 0.48),
+        lerpPt(geom.B, geom.C, 0.62),
+        24
+      );
+      strokes.push({
+        colorIndex: 3,
+        width: 2.8,
+        segments: foldWorldPathIntoDelta0(inkSpine, geom)
+      });
+
+      // 5. Woodblock Ink delicate rib arc anchoring into AB
+      const inkRib = sampleCubicBezier(
+        triPt(geom, 0.24, 0.00),
+        triPt(geom, 0.24, 0.14),
+        triPt(geom, 0.36, 0.34),
+        triPt(geom, 0.58, 0.26),
+        20
+      );
+      strokes.push({
+        colorIndex: 3,
+        width: 1.9,
+        segments: foldWorldPathIntoDelta0(inkRib, geom)
+      });
+
+      // 6. Ochre Gold central p-gon compass mandala arc around A
+      const ochreArc = sampleCubicBezier(
+        triPt(geom, 0.22, 0.00),
+        triPt(geom, 0.21, 0.11),
+        triPt(geom, 0.11, 0.20),
+        triPt(geom, 0.00, 0.22),
+        18
+      );
+      strokes.push({
+        colorIndex: 1,
+        width: 3.2,
+        segments: foldWorldPathIntoDelta0(ochreArc, geom)
+      });
+
+      // 7. Ochre Gold swirl around vertex B
+      const ochreCurl = sampleCubicBezier(
+        triPt(geom, 0.74, 0.00),
+        triPt(geom, 0.72, 0.12),
+        triPt(geom, 0.80, 0.17),
+        lerpPt(geom.B, geom.C, 0.24),
+        18
+      );
+      strokes.push({
+        colorIndex: 1,
+        width: 2.6,
+        segments: foldWorldPathIntoDelta0(ochreCurl, geom)
+      });
+
+      // 8. Crimson Seal jewel dot & short crescent near heart of Delta_0
+      const jewelCenter = triPt(geom, 0.39, 0.29);
+      const jewelPts = [];
+      const jr = 0.014;
+      for (let i = 0; i <= 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        jewelPts.push({ x: jewelCenter.x + Math.cos(a) * jr, y: jewelCenter.y + Math.sin(a) * jr });
+      }
+      strokes.push({
+        colorIndex: 2,
+        width: 3.6,
+        segments: foldWorldPathIntoDelta0(jewelPts, geom)
+      });
+
+      return strokes;
+    }
+
+    // Build stamp curve paths in world disk coordinates centered at wCenter
+    function buildStampWorldPaths(stampType, wCenter, radiusDisk, angleRad) {
+      const cos = Math.cos(angleRad);
+      const sin = Math.sin(angleRad);
+      const rot = (lx, ly) => ({
+        x: wCenter.x + (lx * cos - ly * sin) * radiusDisk,
+        y: wCenter.y + (lx * sin + ly * cos) * radiusDisk
+      });
+
+      if (stampType === 'fin') {
+        const outer = sampleCubicBezier(
+          rot(-0.9, 0.2), rot(-0.2, -0.8), rot(0.5, -0.6), rot(1.0, 0.0), 16
+        );
+        const lower = sampleCubicBezier(
+          rot(1.0, 0.0), rot(0.3, 0.45), rot(-0.3, 0.55), rot(-0.9, 0.2), 14
+        );
+        const rib = sampleCubicBezier(
+          rot(-0.65, 0.15), rot(-0.1, -0.15), rot(0.35, -0.12), rot(0.75, 0.0), 10
+        );
+        return [outer, lower, rib];
+      }
+
+      if (stampType === 'leaf') {
+        const bladeL = sampleCubicBezier(
+          rot(-0.85, 0.0), rot(-0.25, -0.75), rot(0.45, -0.65), rot(0.95, 0.0), 14
+        );
+        const bladeR = sampleCubicBezier(
+          rot(-0.85, 0.0), rot(-0.25, 0.75), rot(0.45, 0.65), rot(0.95, 0.0), 14
+        );
+        const stem = [rot(-1.05, 0.0), rot(0.75, 0.0)];
+        const vein1 = [rot(-0.1, 0.0), rot(0.25, -0.35)];
+        const vein2 = [rot(-0.1, 0.0), rot(0.25, 0.35)];
+        return [bladeL, bladeR, stem, vein1, vein2];
+      }
+
+      // 'rosette'
+      const ring = [];
+      for (let i = 0; i <= 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        const r = 0.75 + 0.22 * Math.cos(5 * a);
+        ring.push(rot(Math.cos(a) * r, Math.sin(a) * r));
+      }
+      const core = [];
+      for (let i = 0; i <= 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        core.push(rot(Math.cos(a) * 0.26, Math.sin(a) * 0.26));
+      }
+      return [ring, core];
+    }
+
+    // Re-map strokes via barycentric coordinates when user switches {p,q} after editing
+    function adaptStrokesToNewGeometry(strokes, oldGeom, newGeom) {
+      const det = oldGeom.B.x * oldGeom.C.y - oldGeom.B.y * oldGeom.C.x;
+      if (Math.abs(det) < 1e-8) return buildSeededMotif(newGeom);
+
+      return strokes.map((st) => {
+        const newSegs = [];
+        for (let s = 0; s < st.segments.length; s++) {
+          const seg = st.segments[s];
+          const mappedWorld = [];
+          for (let i = 0; i < seg.length; i++) {
+            const pt = seg[i];
+            const uB = (pt.x * oldGeom.C.y - pt.y * oldGeom.C.x) / det;
+            const uC = (oldGeom.B.x * pt.y - oldGeom.B.y * pt.x) / det;
+            mappedWorld.push(triPt(newGeom, uB, uC));
+          }
+          const folded = foldWorldPathIntoDelta0(mappedWorld, newGeom);
+          for (let k = 0; k < folded.length; k++) newSegs.push(folded[k]);
+        }
+        return {
+          colorIndex: st.colorIndex,
+          width: st.width,
+          segments: newSegs
+        };
+      });
+    }
+
+    /* ============================================================
+     * 5. WOODBLOCK TEXTURE & HIGH-PERFORMANCE CANVAS RENDERER
+     * ============================================================ */
+
+    function buildPaperPattern() {
+      const size = 96;
+      paperPatternCanvas.width = size;
+      paperPatternCanvas.height = size;
+      const pctx = paperPatternCanvas.getContext('2d');
+      pctx.fillStyle = '#f7f3e8';
+      pctx.fillRect(0, 0, size, size);
+
+      // Subtle deterministic laid-paper lines & rag fibers
+      pctx.strokeStyle = 'rgba(180, 169, 146, 0.14)';
+      pctx.lineWidth = 1;
+      for (let y = 0; y < size; y += 6) {
+        pctx.beginPath();
+        pctx.moveTo(0, y + 0.5);
+        pctx.lineTo(size, y + 0.5);
+        pctx.stroke();
+      }
+      let seed = 1337;
+      const rand = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      for (let i = 0; i < 160; i++) {
+        const x = rand() * size;
+        const y = rand() * size;
+        pctx.fillStyle = rand() > 0.5 ? 'rgba(25, 24, 22, 0.025)' : 'rgba(251, 248, 240, 0.45)';
+        pctx.fillRect(x, y, 1.5, 1.5);
+      }
+      paperPattern = committedCtx.createPattern(paperPatternCanvas, 'repeat');
+    }
+
+    function renderCommittedLayer() {
+      const w = Math.round(displaySize * dpr);
+      const h = Math.round(displaySize * dpr);
+      if (committedCanvas.width !== w || committedCanvas.height !== h) {
+        committedCanvas.width = w;
+        committedCanvas.height = h;
+      }
+
+      committedCtx.save();
+      committedCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      committedCtx.clearRect(0, 0, displaySize, displaySize);
+
+      const mapX = (x) => diskCx + x * diskRadius;
+      const mapY = (y) => diskCy - y * diskRadius;
+
+      // Clip everything inside Poincaré disk
+      committedCtx.save();
+      committedCtx.beginPath();
+      committedCtx.arc(diskCx, diskCy, diskRadius, 0, Math.PI * 2);
+      committedCtx.clip();
+
+      // Base laid archival cream paper
+      committedCtx.fillStyle = paperPattern || '#f7f3e8';
+      committedCtx.fillRect(diskCx - diskRadius, diskCy - diskRadius, diskRadius * 2, diskRadius * 2);
+
+      const tiles = STATE.tiles;
+
+      // 1. Escher Alternating Parity Fill
+      if (STATE.showParity) {
+        if (STATE.toneMode === 2) {
+          committedCtx.fillStyle = 'rgba(32, 77, 138, 0.165)';
+          committedCtx.beginPath();
+          for (let i = 0; i < tiles.length; i++) {
+            const tile = tiles[i];
+            if (tile.parity !== 1) continue;
+            committedCtx.moveTo(mapX(tile.A.x), mapY(tile.A.y));
+            traceGeodesicOnCanvas(committedCtx, tile.A, tile.B, mapX, mapY, diskRadius, false);
+            traceGeodesicOnCanvas(committedCtx, tile.B, tile.C, mapX, mapY, diskRadius, false);
+            traceGeodesicOnCanvas(committedCtx, tile.C, tile.A, mapX, mapY, diskRadius, false);
+          }
+          committedCtx.fill();
+        } else {
+          // 3-Tone Woodblock alternating layer (Tone 0 = Cream base, Tone 1 = Delft wash, Tone 2 = Ochre wash)
+          const toneColors = ['', 'rgba(32, 77, 138, 0.17)', 'rgba(199, 132, 40, 0.18)'];
+          for (let tone = 1; tone <= 2; tone++) {
+            committedCtx.fillStyle = toneColors[tone];
+            committedCtx.strokeStyle = toneColors[tone];
+            committedCtx.lineWidth = 0.45;
+            committedCtx.beginPath();
+            for (let i = 0; i < tiles.length; i++) {
+              const tile = tiles[i];
+              if (tile.tone3 !== tone) continue;
+              committedCtx.moveTo(mapX(tile.A.x), mapY(tile.A.y));
+              traceGeodesicOnCanvas(committedCtx, tile.A, tile.B, mapX, mapY, diskRadius, false);
+              traceGeodesicOnCanvas(committedCtx, tile.B, tile.C, mapX, mapY, diskRadius, false);
+              traceGeodesicOnCanvas(committedCtx, tile.C, tile.A, mapX, mapY, diskRadius, false);
+            }
+            committedCtx.fill();
+            committedCtx.stroke();
+          }
+        }
+      }
+
+      // 2. Fundamental Grid Geodesic Mesh
+      if (STATE.showGrid) {
+        committedCtx.strokeStyle = 'rgba(25, 24, 22, 0.24)';
+        committedCtx.lineWidth = 0.72;
+        committedCtx.beginPath();
+        for (let i = 0; i < tiles.length; i++) {
+          const tile = tiles[i];
+          if (tile.scale < 0.04) continue;
+          traceGeodesicOnCanvas(committedCtx, tile.A, tile.B, mapX, mapY, diskRadius, true);
+          traceGeodesicOnCanvas(committedCtx, tile.B, tile.C, mapX, mapY, diskRadius, true);
+          traceGeodesicOnCanvas(committedCtx, tile.C, tile.A, mapX, mapY, diskRadius, true);
+        }
+        committedCtx.stroke();
+
+        // Highlight Fundamental Domain Delta_0 in Crimson Seal hairline
+        for (let i = 0; i < tiles.length; i++) {
+          const tile = tiles[i];
+          if (!tile.isFundamental) continue;
+          committedCtx.save();
+          committedCtx.strokeStyle = 'rgba(184, 50, 39, 0.78)';
+          committedCtx.lineWidth = 1.65;
+          committedCtx.setLineDash([4, 3]);
+          committedCtx.beginPath();
+          committedCtx.moveTo(mapX(tile.A.x), mapY(tile.A.y));
+          traceGeodesicOnCanvas(committedCtx, tile.A, tile.B, mapX, mapY, diskRadius, false);
+          traceGeodesicOnCanvas(committedCtx, tile.B, tile.C, mapX, mapY, diskRadius, false);
+          traceGeodesicOnCanvas(committedCtx, tile.C, tile.A, mapX, mapY, diskRadius, false);
+          committedCtx.stroke();
+          committedCtx.restore();
+          break;
+        }
+      }
+
+      // 3. Draw All Reflected Strokes across all visible tiles
+      drawStrokeListAcrossTiles(committedCtx, STATE.strokes, tiles, mapX, mapY);
+
+      committedCtx.restore(); // unclip
+
+      // Outer Woodblock Frame Ring + Compass Degree Ticks
+      drawDiskOuterBorder(committedCtx);
+
+      committedCtx.restore();
+      needsCommittedRedraw = false;
+    }
+
+    function drawStrokeListAcrossTiles(targetCtx, strokes, tiles, mapX, mapY) {
+      if (!strokes || strokes.length === 0) return;
+      targetCtx.lineCap = 'round';
+      targetCtx.lineJoin = 'round';
+
+      // Draw tile-by-tile, stroke-by-stroke so layer order (painter's order) is preserved inside every tile!
+      for (let t = 0; t < tiles.length; t++) {
+        const tile = tiles[t];
+        const m = tile.screenM;
+        const scale = tile.scale;
+        if (scale < 0.015) continue;
+
+        const stride = scale < 0.14 ? 3 : (scale < 0.32 ? 2 : 1);
+
+        for (let s = 0; s < strokes.length; s++) {
+          const st = strokes[s];
+          const color = PALETTE[st.colorIndex] ? PALETTE[st.colorIndex].hex : PALETTE[0].hex;
+          const lw = Math.max(0.32, st.width * scale * (diskRadius / 420));
+          targetCtx.strokeStyle = color;
+          targetCtx.fillStyle = color;
+          targetCtx.lineWidth = lw;
+
+          const segs = st.segments;
+          for (let g = 0; g < segs.length; g++) {
+            const seg = segs[g];
+            if (seg.length === 0) continue;
+            if (seg.length === 1) {
+              const p = applyMobius(m, seg[0].x, seg[0].y);
+              targetCtx.beginPath();
+              targetCtx.arc(mapX(p.x), mapY(p.y), lw * 0.5, 0, Math.PI * 2);
+              targetCtx.fill();
+              continue;
+            }
+            targetCtx.beginPath();
+            const p0 = applyMobius(m, seg[0].x, seg[0].y);
+            targetCtx.moveTo(mapX(p0.x), mapY(p0.y));
+            for (let k = stride; k < seg.length; k += stride) {
+              const pk = applyMobius(m, seg[k].x, seg[k].y);
+              targetCtx.lineTo(mapX(pk.x), mapY(pk.y));
+            }
+            if ((seg.length - 1) % stride !== 0) {
+              const pLast = applyMobius(m, seg[seg.length - 1].x, seg[seg.length - 1].y);
+              targetCtx.lineTo(mapX(pLast.x), mapY(pLast.y));
+            }
+            targetCtx.stroke();
+          }
+        }
+      }
+    }
+
+    function drawDiskOuterBorder(targetCtx) {
+      targetCtx.save();
+      // Subtle outer soft shadow
+      targetCtx.strokeStyle = 'rgba(25, 24, 22, 0.14)';
+      targetCtx.lineWidth = 4;
+      targetCtx.beginPath();
+      targetCtx.arc(diskCx, diskCy, diskRadius + 2, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      // Primary crisp woodblock rim
+      targetCtx.strokeStyle = '#191816';
+      targetCtx.lineWidth = 1.8;
+      targetCtx.beginPath();
+      targetCtx.arc(diskCx, diskCy, diskRadius, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      // Outer hairline ring + compass graduation ticks
+      targetCtx.strokeStyle = '#857d6e';
+      targetCtx.lineWidth = 0.85;
+      targetCtx.beginPath();
+      targetCtx.arc(diskCx, diskCy, diskRadius + 7, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      const tickCount = 36;
+      for (let i = 0; i < tickCount; i++) {
+        const a = (i / tickCount) * Math.PI * 2;
+        const major = i % 3 === 0;
+        const rIn = diskRadius + 2;
+        const rOut = diskRadius + (major ? 10 : 6);
+        targetCtx.beginPath();
+        targetCtx.moveTo(diskCx + Math.cos(a) * rIn, diskCy + Math.sin(a) * rIn);
+        targetCtx.lineTo(diskCx + Math.cos(a) * rOut, diskCy + Math.sin(a) * rOut);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+    }
+
+    function renderFrame() {
+      if (needsCommittedRedraw) renderCommittedLayer();
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, displaySize, displaySize);
+      ctx.drawImage(committedCanvas, 0, 0, displaySize, displaySize);
+
+      const mapX = (x) => diskCx + x * diskRadius;
+      const mapY = (y) => diskCy - y * diskRadius;
+
+      // Live overlays clipped to disk
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(diskCx, diskCy, diskRadius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Active freehand brush stroke reflected live across all tiles
+      if (activeStrokeGroup) {
+        drawStrokeListAcrossTiles(ctx, [activeStrokeGroup], STATE.tiles, mapX, mapY);
+      }
+
+      // Live Geodesic preview
+      if (STATE.tool === 'geodesic' && geodesicStartDisk && geodesicCurrDisk) {
+        const viewInv = invertMobius(STATE.viewMobius);
+        const w1 = applyMobius(viewInv, geodesicStartDisk.x, geodesicStartDisk.y);
+        const w2 = applyMobius(viewInv, geodesicCurrDisk.x, geodesicCurrDisk.y);
+        const sampled = sampleGeodesicPoints(w1, w2, 0.01);
+        const segs = foldWorldPathIntoDelta0(sampled, STATE.geom);
+        const previewStroke = {
+          colorIndex: STATE.colorIndex,
+          width: STATE.brushWidth,
+          segments: segs
+        };
+        ctx.save();
+        ctx.globalAlpha = 0.72;
+        drawStrokeListAcrossTiles(ctx, [previewStroke], STATE.tiles, mapX, mapY);
+        ctx.restore();
+
+        // Direct geodesic highlight guide
+        ctx.save();
+        ctx.strokeStyle = PALETTE[STATE.colorIndex].hex;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        traceGeodesicOnCanvas(ctx, geodesicStartDisk, geodesicCurrDisk, mapX, mapY, diskRadius, true);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Live Stamp ghost preview across center / tiles
+      if (STATE.tool === 'stamp' && stampPreviewDisk) {
+        const viewInv = invertMobius(STATE.viewMobius);
+        const wCenter = applyMobius(viewInv, stampPreviewDisk.x, stampPreviewDisk.y);
+        const rWorld = (0.045 + STATE.brushWidth * 0.008) * Math.max(0.2, 1 - (wCenter.x * wCenter.x + wCenter.y * wCenter.y));
+        const stampPaths = buildStampWorldPaths(STATE.stampType, wCenter, rWorld, stampPreviewAngle);
+        const segs = [];
+        for (let i = 0; i < stampPaths.length; i++) {
+          const folded = foldWorldPathIntoDelta0(stampPaths[i], STATE.geom);
+          for (let k = 0; k < folded.length; k++) segs.push(folded[k]);
+        }
+        ctx.save();
+        ctx.globalAlpha = 0.48;
+        drawStrokeListAcrossTiles(ctx, [{
+          colorIndex: STATE.colorIndex,
+          width: Math.max(1.5, STATE.brushWidth * 0.65),
+          segments: segs
+        }], STATE.tiles, mapX, mapY);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    /* ============================================================
+     * 6. POINTER INTERACTION (BRUSH, GEODESIC, STAMP, MÖBIUS PAN)
+     * ============================================================ */
+
+    function clientToDisk(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = ((clientX - rect.left) / rect.width) * displaySize;
+      const sy = ((clientY - rect.top) / rect.height) * displaySize;
+      const x = (sx - diskCx) / diskRadius;
+      const y = -(sy - diskCy) / diskRadius;
+      const r2 = x * x + y * y;
+      return { x, y, inside: r2 < 0.996, r: Math.sqrt(r2) };
+    }
+
+    function clampDiskPt(pt, maxR) {
+      const r = Math.hypot(pt.x, pt.y);
+      if (r <= maxR) return pt;
+      const s = maxR / r;
+      return { x: pt.x * s, y: pt.y * s };
+    }
+
+    function updateCoordsHud(diskPt) {
+      const hud = document.getElementById('hudCoords');
+      if (!diskPt || !diskPt.inside) {
+        hud.textContent = `|z| ≤ 1 · Δ₀ (${STATE.p}, ${STATE.q}, 2)`;
+        return;
+      }
+      const viewInv = invertMobius(STATE.viewMobius);
+      const w = applyMobius(viewInv, diskPt.x, diskPt.y);
+      const fold = pullbackPoint(w, STATE.geom);
+      const sRe = (diskPt.x >= 0 ? ' ' : '') + diskPt.x.toFixed(2);
+      const sIm = (diskPt.y >= 0 ? '+' : '−') + Math.abs(diskPt.y).toFixed(2) + 'i';
+      const par = fold.parity === 0 ? 'even' : 'odd';
+      hud.textContent = `z = ${sRe} ${sIm} · ${par} tile`;
+    }
+
+    function pushUndoSnapshot() {
+      const snapshot = STATE.strokes.map((st) => ({
+        colorIndex: st.colorIndex,
+        width: st.width,
+        segments: st.segments.map((seg) => seg.map((pt) => ({ x: pt.x, y: pt.y })))
+      }));
+      STATE.undoStack.push(snapshot);
+      if (STATE.undoStack.length > 50) STATE.undoStack.shift();
+      STATE.redoStack.length = 0;
+      updateHistoryButtons();
+    }
+
+    function onPointerDown(e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const pt = clientToDisk(e.clientX, e.clientY);
+      if (!pt.inside) return;
+
+      canvas.setPointerCapture(e.pointerId);
+      isPointerDown = true;
+      activePointerId = e.pointerId;
+
+      if (STATE.tool === 'pan') {
+        canvas.classList.add('is-dragging');
+        dragStartView = STATE.viewMobius;
+        dragStartDisk = clampDiskPt(pt, 0.90);
+        return;
+      }
+
+      if (STATE.tool === 'brush') {
+        pushUndoSnapshot();
+        const viewInv = invertMobius(STATE.viewMobius);
+        const w = applyMobius(viewInv, pt.x, pt.y);
+        lastWorldPt = w;
+        const fold = pullbackPoint(w, STATE.geom);
+        activeStrokeGroup = {
+          colorIndex: STATE.colorIndex,
+          width: STATE.brushWidth,
+          segments: [[fold.z0]],
+          lastFold: fold
+        };
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'geodesic') {
+        geodesicStartDisk = clampDiskPt(pt, 0.96);
+        geodesicCurrDisk = geodesicStartDisk;
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'stamp') {
+        stampPreviewDisk = clampDiskPt(pt, 0.94);
+        stampPreviewAngle = Math.atan2(pt.y, pt.x);
+        renderFrame();
+      }
+    }
+
+    function onPointerMove(e) {
+      const pt = clientToDisk(e.clientX, e.clientY);
+      hoverDiskPt = pt;
+      updateCoordsHud(pt);
+
+      if (!isPointerDown) {
+        if (STATE.tool === 'stamp') {
+          stampPreviewDisk = pt.inside ? pt : null;
+          if (pt.inside) stampPreviewAngle = Math.atan2(pt.y, pt.x);
+          renderFrame();
+        }
+        return;
+      }
+
+      if (e.pointerId !== activePointerId) return;
+
+      if (STATE.tool === 'pan') {
+        const curr = clampDiskPt(pt, 0.90);
+        // Exact Möbius translation taking dragStartDisk -> curr
+        const toOrigin = makeTranslation(dragStartDisk.x, dragStartDisk.y, true);
+        const fromOrigin = makeTranslation(curr.x, curr.y, false);
+        const dragM = composeMobius(fromOrigin, toOrigin);
+        let nextView = composeMobius(dragM, dragStartView);
+
+        // Clamp max hyperbolic excursion so matrix entries stay well-conditioned
+        const originImg = applyMobius(nextView, 0, 0);
+        if (Math.hypot(originImg.x, originImg.y) < 0.988) {
+          STATE.viewMobius = nextView;
+          generateVisibleTiles();
+          needsCommittedRedraw = true;
+          updatePanHud();
+          renderFrame();
+        }
+        return;
+      }
+
+      if (STATE.tool === 'brush' && activeStrokeGroup) {
+        const clamped = clampDiskPt(pt, 0.975);
+        const viewInv = invertMobius(STATE.viewMobius);
+        const w = applyMobius(viewInv, clamped.x, clamped.y);
+        if (Math.hypot(w.x - lastWorldPt.x, w.y - lastWorldPt.y) < 0.0025) return;
+
+        const addedSegs = foldWorldPathIntoDelta0([lastWorldPt, w], STATE.geom);
+        if (addedSegs.length > 0) {
+          const prevSeg = activeStrokeGroup.segments[activeStrokeGroup.segments.length - 1];
+          const firstNew = addedSegs[0];
+          const lastPrev = prevSeg[prevSeg.length - 1];
+          if (Math.hypot(lastPrev.x - firstNew[0].x, lastPrev.y - firstNew[0].y) < 0.03) {
+            for (let k = 1; k < firstNew.length; k++) prevSeg.push(firstNew[k]);
+          } else {
+            activeStrokeGroup.segments.push(firstNew);
+          }
+          for (let s = 1; s < addedSegs.length; s++) {
+            activeStrokeGroup.segments.push(addedSegs[s]);
+          }
+        }
+        lastWorldPt = w;
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'geodesic' && geodesicStartDisk) {
+        geodesicCurrDisk = clampDiskPt(pt, 0.97);
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'stamp' && stampPreviewDisk) {
+        const dx = pt.x - stampPreviewDisk.x;
+        const dy = pt.y - stampPreviewDisk.y;
+        if (Math.hypot(dx, dy) > 0.02) {
+          stampPreviewAngle = Math.atan2(dy, dx);
+        }
+        renderFrame();
+      }
+    }
+
+    function finishPointer(e) {
+      if (!isPointerDown || e.pointerId !== activePointerId) return;
+      isPointerDown = false;
+      activePointerId = null;
+      canvas.classList.remove('is-dragging');
+      try { canvas.releasePointerCapture(e.pointerId); } catch {}
+
+      if (STATE.tool === 'brush' && activeStrokeGroup) {
+        STATE.strokes.push({
+          colorIndex: activeStrokeGroup.colorIndex,
+          width: activeStrokeGroup.width,
+          segments: activeStrokeGroup.segments
+        });
+        activeStrokeGroup = null;
+        STATE.hasUserEdits = true;
+        needsCommittedRedraw = true;
+        updateStrokeMeta();
+        scheduleHashUpdate();
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'geodesic' && geodesicStartDisk && geodesicCurrDisk) {
+        if (Math.hypot(geodesicCurrDisk.x - geodesicStartDisk.x, geodesicCurrDisk.y - geodesicStartDisk.y) > 0.01) {
+          pushUndoSnapshot();
+          const viewInv = invertMobius(STATE.viewMobius);
+          const w1 = applyMobius(viewInv, geodesicStartDisk.x, geodesicStartDisk.y);
+          const w2 = applyMobius(viewInv, geodesicCurrDisk.x, geodesicCurrDisk.y);
+          const sampled = sampleGeodesicPoints(w1, w2, 0.008);
+          STATE.strokes.push({
+            colorIndex: STATE.colorIndex,
+            width: STATE.brushWidth,
+            segments: foldWorldPathIntoDelta0(sampled, STATE.geom)
+          });
+          STATE.hasUserEdits = true;
+          needsCommittedRedraw = true;
+          updateStrokeMeta();
+          scheduleHashUpdate();
+        }
+        geodesicStartDisk = null;
+        geodesicCurrDisk = null;
+        renderFrame();
+        return;
+      }
+
+      if (STATE.tool === 'stamp' && stampPreviewDisk) {
+        pushUndoSnapshot();
+        const viewInv = invertMobius(STATE.viewMobius);
+        const wCenter = applyMobius(viewInv, stampPreviewDisk.x, stampPreviewDisk.y);
+        const rWorld = (0.045 + STATE.brushWidth * 0.008) * Math.max(0.2, 1 - (wCenter.x * wCenter.x + wCenter.y * wCenter.y));
+        const stampPaths = buildStampWorldPaths(STATE.stampType, wCenter, rWorld, stampPreviewAngle);
+        const segs = [];
+        for (let i = 0; i < stampPaths.length; i++) {
+          const folded = foldWorldPathIntoDelta0(stampPaths[i], STATE.geom);
+          for (let k = 0; k < folded.length; k++) segs.push(folded[k]);
+        }
+        STATE.strokes.push({
+          colorIndex: STATE.colorIndex,
+          width: Math.max(1.5, STATE.brushWidth * 0.65),
+          segments: segs
+        });
+        STATE.hasUserEdits = true;
+        needsCommittedRedraw = true;
+        updateStrokeMeta();
+        scheduleHashUpdate();
+        renderFrame();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', finishPointer);
+    canvas.addEventListener('pointercancel', finishPointer);
+    canvas.addEventListener('pointerleave', () => {
+      if (!isPointerDown && STATE.tool === 'stamp') {
+        stampPreviewDisk = null;
+        renderFrame();
+      }
+      if (!isPointerDown) updateCoordsHud(null);
+    });
+
+    /* ============================================================
+     * 7. VECTOR .SVG EXPORT & HIGH-RES .PNG EXPORT
+     * ============================================================ */
+
+    function fmtSchlafli(p, q) {
+      return '{' + p + ', ' + q + '}';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportSvg() {
+      const size = 840;
+      const cx = 420;
+      const cy = 420;
+      const r = 376;
+      const mapX = (x) => cx + x * r;
+      const mapY = (y) => cy - y * r;
+
+      const out = [];
+      out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+      out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">`);
+      out.push(`  <title>Poincaré Atelier — ${fmtSchlafli(STATE.p, STATE.q)}</title>`);
+      out.push(`  <defs>`);
+      out.push(`    <clipPath id="poincare-disk"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`);
+      out.push(`  </defs>`);
+      out.push(`  <rect width="${size}" height="${size}" fill="#f7f3e8"/>`);
+      out.push(`  <g clip-path="url(#poincare-disk)">`);
+      out.push(`    <rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" fill="#f7f3e8"/>`);
+
+      const tiles = STATE.tiles;
+
+      // Parity Fill
+      if (STATE.showParity) {
+        if (STATE.toneMode === 2) {
+          let d = '';
+          for (let i = 0; i < tiles.length; i++) {
+            const t = tiles[i];
+            if (t.parity !== 1) continue;
+            d += `M ${mapX(t.A.x).toFixed(2)} ${mapY(t.A.y).toFixed(2)} `;
+            d += geodesicSvgSegment(t.A, t.B, mapX, mapY, r) + ' ';
+            d += geodesicSvgSegment(t.B, t.C, mapX, mapY, r) + ' ';
+            d += geodesicSvgSegment(t.C, t.A, mapX, mapY, r) + ' Z ';
+          }
+          if (d) out.push(`    <path d="${d.trim()}" fill="#204d8a" fill-opacity="0.165"/>`);
+        } else {
+          const fills = ['', '#204d8a', '#c78428'];
+          const alphas = [0, '0.17', '0.18'];
+          for (let tone = 1; tone <= 2; tone++) {
+            let d = '';
+            for (let i = 0; i < tiles.length; i++) {
+              const t = tiles[i];
+              if (t.tone3 !== tone) continue;
+              d += `M ${mapX(t.A.x).toFixed(2)} ${mapY(t.A.y).toFixed(2)} `;
+              d += geodesicSvgSegment(t.A, t.B, mapX, mapY, r) + ' ';
+              d += geodesicSvgSegment(t.B, t.C, mapX, mapY, r) + ' ';
+              d += geodesicSvgSegment(t.C, t.A, mapX, mapY, r) + ' Z ';
+            }
+            if (d) {
+              out.push(`    <path d="${d.trim()}" fill="${fills[tone]}" fill-opacity="${alphas[tone]}" stroke="${fills[tone]}" stroke-opacity="${alphas[tone]}" stroke-width="0.4"/>`);
+            }
+          }
+        }
+      }
+
+      // Fundamental Grid
+      if (STATE.showGrid) {
+        let gridD = '';
+        for (let i = 0; i < tiles.length; i++) {
+          const t = tiles[i];
+          if (t.scale < 0.04) continue;
+          gridD += `M ${mapX(t.A.x).toFixed(2)} ${mapY(t.A.y).toFixed(2)} ${geodesicSvgSegment(t.A, t.B, mapX, mapY, r)} `;
+          gridD += `M ${mapX(t.B.x).toFixed(2)} ${mapY(t.B.y).toFixed(2)} ${geodesicSvgSegment(t.B, t.C, mapX, mapY, r)} `;
+          gridD += `M ${mapX(t.C.x).toFixed(2)} ${mapY(t.C.y).toFixed(2)} ${geodesicSvgSegment(t.C, t.A, mapX, mapY, r)} `;
+        }
+        if (gridD) {
+          out.push(`    <path d="${gridD.trim()}" fill="none" stroke="#191816" stroke-opacity="0.24" stroke-width="0.72"/>`);
+        }
+        for (let i = 0; i < tiles.length; i++) {
+          const t = tiles[i];
+          if (!t.isFundamental) continue;
+          let fd = `M ${mapX(t.A.x).toFixed(2)} ${mapY(t.A.y).toFixed(2)} `;
+          fd += geodesicSvgSegment(t.A, t.B, mapX, mapY, r) + ' ';
+          fd += geodesicSvgSegment(t.B, t.C, mapX, mapY, r) + ' ';
+          fd += geodesicSvgSegment(t.C, t.A, mapX, mapY, r) + ' Z';
+          out.push(`    <path d="${fd}" fill="none" stroke="#b83227" stroke-opacity="0.78" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+          break;
+        }
+      }
+
+      // Reflected Strokes
+      for (let t = 0; t < tiles.length; t++) {
+        const tile = tiles[t];
+        if (tile.scale < 0.018) continue;
+        const m = tile.screenM;
+        const stride = tile.scale < 0.16 ? 3 : (tile.scale < 0.35 ? 2 : 1);
+
+        for (let s = 0; s < STATE.strokes.length; s++) {
+          const st = STATE.strokes[s];
+          const color = PALETTE[st.colorIndex] ? PALETTE[st.colorIndex].hex : PALETTE[0].hex;
+          const lw = Math.max(0.32, st.width * tile.scale * (r / 420)).toFixed(2);
+          let d = '';
+          const dots = [];
+          for (let g = 0; g < st.segments.length; g++) {
+            const seg = st.segments[g];
+            if (seg.length === 0) continue;
+            if (seg.length === 1) {
+              const p = applyMobius(m, seg[0].x, seg[0].y);
+              dots.push(p);
+              continue;
+            }
+            const p0 = applyMobius(m, seg[0].x, seg[0].y);
+            d += `M ${mapX(p0.x).toFixed(2)} ${mapY(p0.y).toFixed(2)} `;
+            for (let k = stride; k < seg.length; k += stride) {
+              const pk = applyMobius(m, seg[k].x, seg[k].y);
+              d += `L ${mapX(pk.x).toFixed(2)} ${mapY(pk.y).toFixed(2)} `;
+            }
+            if ((seg.length - 1) % stride !== 0) {
+              const pLast = applyMobius(m, seg[seg.length - 1].x, seg[seg.length - 1].y);
+              d += `L ${mapX(pLast.x).toFixed(2)} ${mapY(pLast.y).toFixed(2)} `;
+            }
+          }
+          if (d) {
+            out.push(`    <path d="${d.trim()}" fill="none" stroke="${color}" stroke-width="${lw}" stroke-linecap="round" stroke-linejoin="round"/>`);
+          }
+          for (let di = 0; di < dots.length; di++) {
+            out.push(`    <circle cx="${mapX(dots[di].x).toFixed(2)}" cy="${mapY(dots[di].y).toFixed(2)}" r="${(Number(lw) * 0.5).toFixed(2)}" fill="${color}"/>`);
+          }
+        }
+      }
+
+      out.push(`  </g>`);
+      out.push(`  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#191816" stroke-width="1.8"/>`);
+      out.push(`  <circle cx="${cx}" cy="${cy}" r="${r + 7}" fill="none" stroke="#857d6e" stroke-width="0.85"/>`);
+      out.push(`  <text x="${cx}" y="${size - 16}" text-anchor="middle" font-family="Georgia, serif" font-size="12" fill="#5c564a">Poincaré Atelier · ${fmtSchlafli(STATE.p, STATE.q)} Hyperbolic Woodblock Print</text>`);
+      out.push(`</svg>`);
+
+      const blob = new Blob([out.join('\n')], { type: 'image/svg+xml;charset=utf-8' });
+      downloadBlob(blob, `poincare-atelier-${STATE.p}-${STATE.q}.svg`);
+      showToast(`Exported ${fmtSchlafli(STATE.p, STATE.q)} SVG`);
+    }
+
+    function exportPng() {
+      const size = 1800;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = size;
+      outCanvas.height = size;
+      const octx = outCanvas.getContext('2d');
+
+      const oldSize = displaySize;
+      const oldDpr = dpr;
+      const oldCx = diskCx;
+      const oldCy = diskCy;
+      const oldR = diskRadius;
+
+      // Render cleanly at 1800x1800 onto offscreen canvas
+      octx.fillStyle = '#f7f3e8';
+      octx.fillRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = 790;
+      const mapX = (x) => cx + x * r;
+      const mapY = (y) => cy - y * r;
+
+      octx.save();
+      octx.beginPath();
+      octx.arc(cx, cy, r, 0, Math.PI * 2);
+      octx.clip();
+
+      octx.fillStyle = paperPattern || '#f7f3e8';
+      octx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+      const tiles = STATE.tiles;
+      if (STATE.showParity) {
+        if (STATE.toneMode === 2) {
+          octx.fillStyle = 'rgba(32, 77, 138, 0.165)';
+          octx.beginPath();
+          for (let i = 0; i < tiles.length; i++) {
+            const tile = tiles[i];
+            if (tile.parity !== 1) continue;
+            octx.moveTo(mapX(tile.A.x), mapY(tile.A.y));
+            traceGeodesicOnCanvas(octx, tile.A, tile.B, mapX, mapY, r, false);
+            traceGeodesicOnCanvas(octx, tile.B, tile.C, mapX, mapY, r, false);
+            traceGeodesicOnCanvas(octx, tile.C, tile.A, mapX, mapY, r, false);
+          }
+          octx.fill();
+        } else {
+          const toneColors = ['', 'rgba(32, 77, 138, 0.17)', 'rgba(199, 132, 40, 0.18)'];
+          for (let tone = 1; tone <= 2; tone++) {
+            octx.fillStyle = toneColors[tone];
+            octx.beginPath();
+            for (let i = 0; i < tiles.length; i++) {
+              const tile = tiles[i];
+              if (tile.tone3 !== tone) continue;
+              octx.moveTo(mapX(tile.A.x), mapY(tile.A.y));
+              traceGeodesicOnCanvas(octx, tile.A, tile.B, mapX, mapY, r, false);
+              traceGeodesicOnCanvas(octx, tile.B, tile.C, mapX, mapY, r, false);
+              traceGeodesicOnCanvas(octx, tile.C, tile.A, mapX, mapY, r, false);
+            }
+            octx.fill();
+          }
+        }
+      }
+
+      if (STATE.showGrid) {
+        octx.strokeStyle = 'rgba(25, 24, 22, 0.24)';
+        octx.lineWidth = 1.4;
+        octx.beginPath();
+        for (let i = 0; i < tiles.length; i++) {
+          const tile = tiles[i];
+          if (tile.scale < 0.04) continue;
+          traceGeodesicOnCanvas(octx, tile.A, tile.B, mapX, mapY, r, true);
+          traceGeodesicOnCanvas(octx, tile.B, tile.C, mapX, mapY, r, true);
+          traceGeodesicOnCanvas(octx, tile.C, tile.A, mapX, mapY, r, true);
+        }
+        octx.stroke();
+      }
+
+      // Scale stroke widths proportionally for 1800px woodblock plate
+      diskRadius = r;
+      drawStrokeListAcrossTiles(octx, STATE.strokes, tiles, mapX, mapY);
+      diskRadius = oldR;
+
+      octx.restore();
+
+      // Double frame & colophon
+      octx.strokeStyle = '#191816';
+      octx.lineWidth = 3.5;
+      octx.beginPath();
+      octx.arc(cx, cy, r, 0, Math.PI * 2);
+      octx.stroke();
+
+      octx.strokeStyle = '#857d6e';
+      octx.lineWidth = 1.6;
+      octx.beginPath();
+      octx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+      octx.stroke();
+
+      octx.fillStyle = '#5c564a';
+      octx.font = 'italic 24px Georgia, serif';
+      octx.textAlign = 'center';
+      octx.fillText(`Poincaré Atelier · ${fmtSchlafli(STATE.p, STATE.q)} Hyperbolic Print`, cx, size - 34);
+
+      displaySize = oldSize;
+      dpr = oldDpr;
+      diskCx = oldCx;
+      diskCy = oldCy;
+      diskRadius = oldR;
+
+      outCanvas.toBlob((blob) => {
+        if (blob) {
+          downloadBlob(blob, `poincare-atelier-${STATE.p}-${STATE.q}.png`);
+          showToast(`Exported ${fmtSchlafli(STATE.p, STATE.q)} PNG`);
+        }
+      }, 'image/png');
+    }
+
+    /* ============================================================
+     * 8. COMPACT URL HASH & ATELIER GALLERY PERSISTENCE
+     * ============================================================ */
+
+    function encodeShareState() {
+      // Compact string encoding: v1|p|q|parity|tone|grid|stroke1;stroke2...
+      // Each stroke: colorIndex,widthTenths,seg1/seg2... where points are base36 quantized by 10000
+      const parts = [
+        'v1',
+        STATE.p,
+        STATE.q,
+        STATE.showParity ? 1 : 0,
+        STATE.toneMode,
+        STATE.showGrid ? 1 : 0
+      ];
+      const strokeStrs = STATE.strokes.map((st) => {
+        const segStrs = st.segments.map((seg) =>
+          seg.map((pt) => `${Math.round(pt.x * 10000).toString(36)},${Math.round(pt.y * 10000).toString(36)}`).join(':')
+        );
+        return `${st.colorIndex}~${Math.round(st.width * 10)}~${segStrs.join('/')}`;
+      });
+      parts.push(strokeStrs.join(';'));
+      return '#pa=' + parts.join('|');
+    }
+
+    function decodeShareHash(hashStr) {
+      if (!hashStr || !hashStr.startsWith('#pa=v1|')) return null;
+      try {
+        const raw = hashStr.slice(4);
+        const parts = raw.split('|');
+        if (parts.length < 7) return null;
+        const p = parseInt(parts[1], 10);
+        const q = parseInt(parts[2], 10);
+        if (!TILING_META[`${p},${q}`]) return null;
+        const showParity = parts[3] === '1';
+        const toneMode = parts[4] === '3' ? 3 : 2;
+        const showGrid = parts[5] === '1';
+        const strokes = [];
+        if (parts[6]) {
+          const stParts = parts[6].split(';');
+          for (let i = 0; i < stParts.length; i++) {
+            if (!stParts[i]) continue;
+            const [ci, wt, segBlock] = stParts[i].split('~');
+            const colorIndex = Math.max(0, Math.min(PALETTE.length - 1, parseInt(ci, 10) || 0));
+            const width = Math.max(1, Math.min(14, (parseInt(wt, 10) || 40) / 10));
+            const segments = [];
+            if (segBlock) {
+              const segRaw = segBlock.split('/');
+              for (let g = 0; g < segRaw.length; g++) {
+                const pts = [];
+                const ptRaw = segRaw[g].split(':');
+                for (let k = 0; k < ptRaw.length; k++) {
+                  const [xs, ys] = ptRaw[k].split(',');
+                  const x = parseInt(xs, 36) / 10000;
+                  const y = parseInt(ys, 36) / 10000;
+                  if (Number.isFinite(x) && Number.isFinite(y)) {
+                    pts.push({ x, y });
+                  }
+                }
+                if (pts.length > 0) segments.push(pts);
+              }
+            }
+            if (segments.length > 0) {
+              strokes.push({ colorIndex, width, segments });
+            }
+          }
+        }
+        return { p, q, showParity, toneMode, showGrid, strokes };
+      } catch {
+        return null;
+      }
+    }
+
+    function scheduleHashUpdate() {
+      clearTimeout(hashDebounceTimer);
+      hashDebounceTimer = setTimeout(() => {
+        if (!STATE.hasUserEdits) return;
+        try {
+          const encoded = encodeShareState();
+          if (encoded.length < 16000) {
+            history.replaceState(null, '', encoded);
+          }
+        } catch {}
+      }, 320);
+    }
+
+    function loadGalleryFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistGallery() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE.gallery));
+      } catch {}
+    }
+
+    function captureThumbnailDataUrl() {
+      const thumbSize = 148;
+      const tc = document.createElement('canvas');
+      tc.width = thumbSize;
+      tc.height = thumbSize;
+      const tctx = tc.getContext('2d');
+      tctx.fillStyle = '#f7f3e8';
+      tctx.fillRect(0, 0, thumbSize, thumbSize);
+      tctx.drawImage(committedCanvas, 0, 0, thumbSize, thumbSize);
+      return tc.toDataURL('image/png');
+    }
+
+    function renderAtelierStrip() {
+      const strip = document.getElementById('atelierStrip');
+      const countEl = document.getElementById('atelierCount');
+      countEl.textContent = `${STATE.gallery.length} saved`;
+      strip.innerHTML = '';
+
+      if (STATE.gallery.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'atelier-empty';
+        empty.textContent = 'Save a print to pin it to your local Atelier Strip.';
+        strip.appendChild(empty);
+        return;
+      }
+
+      STATE.gallery.forEach((item) => {
+        const card = document.createElement('div');
+        card.className = 'plate-card';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', `Load saved ${fmtSchlafli(item.p, item.q)} print`);
+
+        const img = document.createElement('img');
+        img.className = 'plate-thumb';
+        img.src = item.thumb;
+        img.alt = `${fmtSchlafli(item.p, item.q)} saved print`;
+
+        const label = document.createElement('div');
+        label.className = 'plate-label';
+        label.textContent = '{' + item.p + ',' + item.q + '}';
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'plate-del';
+        del.setAttribute('aria-label', 'Remove saved print');
+        del.textContent = '×';
+        del.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          STATE.gallery = STATE.gallery.filter((g) => g.id !== item.id);
+          persistGallery();
+          renderAtelierStrip();
+        });
+
+        const loadEntry = () => {
+          pushUndoSnapshot();
+          STATE.p = item.p;
+          STATE.q = item.q;
+          STATE.showParity = item.showParity;
+          STATE.toneMode = item.toneMode;
+          STATE.showGrid = item.showGrid;
+          STATE.viewMobius = createIdentity();
+          STATE.geom = buildSchwarzGeometry(STATE.p, STATE.q);
+          STATE.strokes = item.strokes.map((st) => ({
+            colorIndex: st.colorIndex,
+            width: st.width,
+            segments: st.segments.map((seg) => seg.map((pt) => ({ x: pt.x, y: pt.y })))
+          }));
+          STATE.hasUserEdits = true;
+          generateVisibleTiles();
+          needsCommittedRedraw = true;
+          syncAllUI();
+          renderFrame();
+          showToast(`Loaded ${fmtSchlafli(item.p, item.q)} from Atelier`);
+        };
+
+        card.addEventListener('click', loadEntry);
+        card.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            loadEntry();
+          }
+        });
+
+        card.appendChild(img);
+        card.appendChild(label);
+        card.appendChild(del);
+        strip.appendChild(card);
+      });
+    }
+
+    /* ============================================================
+     * 9. UI BINDINGS, RESPONSIVE RESIZE & SYNCHRONIZATION
+     * ============================================================ */
+
+    function showToast(msg) {
+      const toast = document.getElementById('stageToast');
+      toast.textContent = msg;
+      toast.classList.add('is-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+    }
+
+    function updateTilingStatusUI() {
+      const key = `${STATE.p},${STATE.q}`;
+      const meta = TILING_META[key];
+      document.getElementById('topTilingText').textContent = `${fmtSchlafli(STATE.p, STATE.q)} · ${STATE.tiles.length} tiles`;
+      document.getElementById('plateSignature').textContent = meta ? meta.label : fmtSchlafli(STATE.p, STATE.q);
+      document.getElementById('curvatureMeta').textContent = `(p−2)(q−2) = ${(STATE.p - 2) * (STATE.q - 2)}`;
+    }
+
+    function updatePanHud() {
+      const img = applyMobius(STATE.viewMobius, 0, 0);
+      const r = Math.hypot(img.x, img.y);
+      const panEl = document.getElementById('panMeta');
+      if (r < 0.01) {
+        panEl.textContent = 'Origin (0, 0)';
+      } else {
+        const hypD = Math.atanh(Math.min(0.999, r)) * 2;
+        panEl.textContent = `Offset dₕ = ${hypD.toFixed(2)}`;
+      }
+    }
+
+    function updateStrokeMeta() {
+      const n = STATE.strokes.length;
+      document.getElementById('strokeCountMeta').textContent = `${n} ${n === 1 ? 'curve' : 'curves'}`;
+    }
+
+    function updateHistoryButtons() {
+      const hasUndo = STATE.undoStack.length > 0;
+      const hasRedo = STATE.redoStack.length > 0;
+      document.getElementById('btnUndo').disabled = !hasUndo;
+      document.getElementById('btnRedo').disabled = !hasRedo;
+      document.getElementById('btnMobileUndo').disabled = !hasUndo;
+      document.getElementById('btnMobileRedo').disabled = !hasRedo;
+    }
+
+    function setActiveTool(tool) {
+      STATE.tool = tool;
+      canvas.setAttribute('data-tool', tool);
+      document.querySelectorAll('[data-tool]').forEach((btn) => {
+        if (btn.classList.contains('tool-btn')) {
+          btn.setAttribute('aria-pressed', btn.dataset.tool === tool ? 'true' : 'false');
+        }
+      });
+      document.querySelectorAll('[data-quick-tool]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.quickTool === tool ? 'true' : 'false');
+      });
+
+      const subrow = document.getElementById('stampSubrow');
+      subrow.classList.toggle('is-active', tool === 'stamp');
+
+      const labels = {
+        brush: 'Pullback Brush',
+        geodesic: 'Exact Geodesic Arc',
+        stamp: 'Botanical / Fin Stamp',
+        pan: 'Hyperbolic Möbius Pan'
+      };
+      const hints = {
+        brush: 'Drag inside any tile to mirror infinitely',
+        geodesic: 'Drag between two points to etch a true geodesic',
+        stamp: 'Click or drag to place motif across all tiles',
+        pan: 'Drag space via exact Möbius translation'
+      };
+      document.getElementById('toolMeta').textContent = labels[tool] || tool;
+      document.getElementById('hudHint').textContent = hints[tool] || '';
+
+      if (tool !== 'stamp') {
+        stampPreviewDisk = null;
+        renderFrame();
+      }
+    }
+
+    function syncAllUI() {
+      document.querySelectorAll('.tiling-btn').forEach((btn) => {
+        const match = Number(btn.dataset.p) === STATE.p && Number(btn.dataset.q) === STATE.q;
+        btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+      });
+
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.setAttribute('aria-pressed', Number(btn.dataset.color) === STATE.colorIndex ? 'true' : 'false');
+      });
+      document.getElementById('activeInkName').textContent = PALETTE[STATE.colorIndex].name;
+
+      document.getElementById('brushWidthRange').value = STATE.brushWidth;
+      document.getElementById('brushWidthVal').textContent = `${STATE.brushWidth.toFixed(1)}px`;
+
+      document.getElementById('toggleParity').setAttribute('aria-pressed', STATE.showParity ? 'true' : 'false');
+      document.getElementById('toggleGrid').setAttribute('aria-pressed', STATE.showGrid ? 'true' : 'false');
+      document.querySelectorAll('[data-tone]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', Number(btn.dataset.tone) === STATE.toneMode ? 'true' : 'false');
+      });
+
+      document.querySelectorAll('[data-stamp]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', btn.dataset.stamp === STATE.stampType ? 'true' : 'false');
+      });
+
+      setActiveTool(STATE.tool);
+      updateTilingStatusUI();
+      updatePanHud();
+      updateStrokeMeta();
+      updateHistoryButtons();
+    }
+
+    function performUndo() {
+      if (STATE.undoStack.length === 0) return;
+      const redoSnap = STATE.strokes.map((st) => ({
+        colorIndex: st.colorIndex,
+        width: st.width,
+        segments: st.segments.map((seg) => seg.map((pt) => ({ x: pt.x, y: pt.y })))
+      }));
+      STATE.redoStack.push(redoSnap);
+      STATE.strokes = STATE.undoStack.pop();
+      STATE.hasUserEdits = true;
+      needsCommittedRedraw = true;
+      updateHistoryButtons();
+      updateStrokeMeta();
+      scheduleHashUpdate();
+      renderFrame();
+    }
+
+    function performRedo() {
+      if (STATE.redoStack.length === 0) return;
+      const undoSnap = STATE.strokes.map((st) => ({
+        colorIndex: st.colorIndex,
+        width: st.width,
+        segments: st.segments.map((seg) => seg.map((pt) => ({ x: pt.x, y: pt.y })))
+      }));
+      STATE.undoStack.push(undoSnap);
+      STATE.strokes = STATE.redoStack.pop();
+      STATE.hasUserEdits = true;
+      needsCommittedRedraw = true;
+      updateHistoryButtons();
+      updateStrokeMeta();
+      scheduleHashUpdate();
+      renderFrame();
+    }
+
+    function switchTiling(newP, newQ) {
+      if (newP === STATE.p && newQ === STATE.q) return;
+      const oldGeom = STATE.geom;
+      const newGeom = buildSchwarzGeometry(newP, newQ);
+      STATE.p = newP;
+      STATE.q = newQ;
+      STATE.geom = newGeom;
+      STATE.viewMobius = createIdentity();
+
+      if (STATE.hasUserEdits && STATE.strokes.length > 0) {
+        pushUndoSnapshot();
+        STATE.strokes = adaptStrokesToNewGeometry(STATE.strokes, oldGeom, newGeom);
+      } else {
+        STATE.strokes = buildSeededMotif(newGeom);
+      }
+
+      generateVisibleTiles();
+      needsCommittedRedraw = true;
+      syncAllUI();
+      scheduleHashUpdate();
+      renderFrame();
+      showToast(`Tessellation switched to ${fmtSchlafli(newP, newQ)}`);
+    }
+
+    function recenterDisk() {
+      STATE.viewMobius = createIdentity();
+      generateVisibleTiles();
+      needsCommittedRedraw = true;
+      updatePanHud();
+      renderFrame();
+      showToast('Centered on fundamental domain Δ₀');
+    }
+
+    function resizeCanvas() {
+      const wrap = canvas.parentElement;
+      const rect = wrap.getBoundingClientRect();
+      const cssSize = Math.max(260, Math.round(Math.min(rect.width, rect.height || rect.width)));
+      dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      displaySize = cssSize;
+      canvas.width = Math.round(cssSize * dpr);
+      canvas.height = Math.round(cssSize * dpr);
+      diskCx = cssSize / 2;
+      diskCy = cssSize / 2;
+      diskRadius = Math.max(100, cssSize / 2 - 14);
+      needsCommittedRedraw = true;
+      renderFrame();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.tiling-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTiling(Number(btn.dataset.p), Number(btn.dataset.q));
+        });
+      });
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTool(btn.dataset.tool));
+      });
+
+      document.querySelectorAll('[data-quick-tool]').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTool(btn.dataset.quickTool));
+      });
+
+      document.querySelectorAll('[data-stamp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          STATE.stampType = btn.dataset.stamp;
+          document.querySelectorAll('[data-stamp]').forEach((b) => {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+        });
+      });
+
+      document.querySelectorAll('.swatch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          STATE.colorIndex = Number(btn.dataset.color);
+          syncAllUI();
+        });
+      });
+
+      document.getElementById('brushWidthRange').addEventListener('input', (e) => {
+        STATE.brushWidth = Number(e.target.value);
+        document.getElementById('brushWidthVal').textContent = `${STATE.brushWidth.toFixed(1)}px`;
+      });
+
+      document.getElementById('toggleParity').addEventListener('click', () => {
+        STATE.showParity = !STATE.showParity;
+        needsCommittedRedraw = true;
+        syncAllUI();
+        scheduleHashUpdate();
+        renderFrame();
+      });
+
+      document.querySelectorAll('[data-tone]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          STATE.toneMode = Number(btn.dataset.tone);
+          STATE.showParity = true;
+          needsCommittedRedraw = true;
+          syncAllUI();
+          scheduleHashUpdate();
+          renderFrame();
+        });
+      });
+
+      document.getElementById('toggleGrid').addEventListener('click', () => {
+        STATE.showGrid = !STATE.showGrid;
+        needsCommittedRedraw = true;
+        syncAllUI();
+        scheduleHashUpdate();
+        renderFrame();
+      });
+
+      document.getElementById('btnTopResetView').addEventListener('click', recenterDisk);
+      document.getElementById('btnRecenterPanel').addEventListener('click', recenterDisk);
+
+      document.getElementById('btnUndo').addEventListener('click', performUndo);
+      document.getElementById('btnRedo').addEventListener('click', performRedo);
+      document.getElementById('btnMobileUndo').addEventListener('click', performUndo);
+      document.getElementById('btnMobileRedo').addEventListener('click', performRedo);
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        if (STATE.strokes.length === 0) return;
+        pushUndoSnapshot();
+        STATE.strokes = [];
+        STATE.hasUserEdits = true;
+        needsCommittedRedraw = true;
+        updateStrokeMeta();
+        scheduleHashUpdate();
+        renderFrame();
+        showToast('Cleared drawing surface');
+      });
+
+      document.getElementById('btnReseed').addEventListener('click', () => {
+        pushUndoSnapshot();
+        STATE.strokes = buildSeededMotif(STATE.geom);
+        STATE.hasUserEdits = false;
+        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch {}
+        needsCommittedRedraw = true;
+        updateStrokeMeta();
+        renderFrame();
+        showToast(`Re-seeded ${fmtSchlafli(STATE.p, STATE.q)} Escher motif`);
+      });
+
+      document.getElementById('btnExportSvg').addEventListener('click', exportSvg);
+      document.getElementById('btnExportPng').addEventListener('click', exportPng);
+
+      document.getElementById('btnSaveAtelier').addEventListener('click', () => {
+        if (needsCommittedRedraw) renderCommittedLayer();
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          p: STATE.p,
+          q: STATE.q,
+          showParity: STATE.showParity,
+          toneMode: STATE.toneMode,
+          showGrid: STATE.showGrid,
+          thumb: captureThumbnailDataUrl(),
+          strokes: STATE.strokes.map((st) => ({
+            colorIndex: st.colorIndex,
+            width: st.width,
+            segments: st.segments.map((seg) => seg.map((pt) => ({
+              x: Math.round(pt.x * 10000) / 10000,
+              y: Math.round(pt.y * 10000) / 10000
+            })))
+          }))
+        };
+        STATE.gallery.unshift(entry);
+        if (STATE.gallery.length > 12) STATE.gallery.length = 12;
+        persistGallery();
+        renderAtelierStrip();
+        showToast('Pinned print to Atelier Strip');
+      });
+
+      document.getElementById('btnCopyShare').addEventListener('click', async () => {
+        STATE.hasUserEdits = true;
+        const hash = encodeShareState();
+        try {
+          if (hash.length < 24000) history.replaceState(null, '', hash);
+        } catch {}
+        const shareUrl = window.location.href;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+            showToast('Shareable URL copied to clipboard');
+            return;
+          }
+        } catch {}
+        showToast('Shareable URL updated in address bar');
+      });
+
+      // Mobile inspector tabs
+      document.querySelectorAll('.tab-btn').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tabTarget;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.setAttribute('aria-selected', b === tab ? 'true' : 'false');
+          });
+          document.querySelectorAll('.section[data-tab-panel]').forEach((sec) => {
+            sec.classList.toggle('is-tab-active', sec.dataset.tabPanel === target);
+          });
+        });
+      });
+
+      // Keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Y / Shift+Z)
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) performRedo();
+          else performUndo();
+        } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          performRedo();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    function init() {
+      buildPaperPattern();
+      STATE.gallery = loadGalleryFromStorage();
+
+      // Check URL hash for shared composition
+      const decoded = decodeShareHash(window.location.hash);
+      if (decoded) {
+        STATE.p = decoded.p;
+        STATE.q = decoded.q;
+        STATE.showParity = decoded.showParity;
+        STATE.toneMode = decoded.toneMode;
+        STATE.showGrid = decoded.showGrid;
+        STATE.geom = buildSchwarzGeometry(STATE.p, STATE.q);
+        STATE.strokes = decoded.strokes;
+        STATE.hasUserEdits = true;
+      } else {
+        STATE.geom = buildSchwarzGeometry(STATE.p, STATE.q);
+        STATE.strokes = buildSeededMotif(STATE.geom);
+      }
+
+      generateVisibleTiles();
+      bindEvents();
+      syncAllUI();
+      renderAtelierStrip();
+      resizeCanvas();
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>

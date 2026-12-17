@@ -1,0 +1,3770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terra Pulse — Geological Survey Relief Atlas &amp; Live Hazard Telemetry</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e4ecea'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23d9d4c1' stroke='%237a7462' stroke-width='2'/%3E%3Ccircle cx='19' cy='13' r='3' fill='%23d13b27'/%3E%3Ccircle cx='12' cy='19' r='2.5' fill='%231c4f9c'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --sea: #e4ecea;
+      --sea-grid: #d5e2e0;
+      --sea-line: #b9ccc8;
+      --land: #d9d4c1;
+      --land-shade: #cfc8b1;
+      --coast: #7a7462;
+      --paper: #ecebe2;
+      --paper-card: #f4f2e8;
+      --paper-border: #b8b2a2;
+      --paper-rule: #ccc7b8;
+      --ink: #1b2426;
+      --ink-muted: #505b5d;
+      --ink-soft: #6c7576;
+
+      --volcano: #d13b27;
+      --cyclone: #1c4f9c;
+      --wildfire: #d96b1f;
+      --iceberg: #1c8aa3;
+      --flood: #266b5c;
+      --other: #6d5a7a;
+
+      --live-bg: #dbeae3;
+      --live-ink: #17543e;
+      --live-border: #8eb8a6;
+      --sample-bg: #f6e3cb;
+      --sample-ink: #8a3d0a;
+      --sample-border: #d99d66;
+
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-sans: 'Avenir Next', 'Segoe UI', 'Helvetica Neue', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+      --radius: 4px;
+      --shadow-sm: 0 1px 2px rgba(27, 36, 38, 0.06);
+      --shadow-md: 0 6px 18px rgba(27, 36, 38, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.4;
+      min-height: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    a {
+      color: var(--cyclone);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyclone);
+      outline-offset: 2px;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 6px 16px;
+      background: #e6e3d6;
+      border-bottom: 1px solid var(--paper-border);
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .back-link {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      padding: 3px 8px;
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      background: var(--paper-card);
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: #ffffff;
+      text-decoration: none;
+    }
+
+    .crumb-sep {
+      color: var(--coast);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .crumb-link {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .sheet-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--coast);
+      border-left: 1px solid var(--paper-border);
+      padding-left: 8px;
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status-badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .status-badge.is-live {
+      background: var(--live-bg);
+      color: var(--live-ink);
+      border-color: var(--live-border);
+    }
+
+    .status-badge.is-live .dot {
+      background: #1d8a5e;
+      box-shadow: 0 0 0 2px rgba(29, 138, 94, 0.22);
+    }
+
+    .status-badge.is-sample {
+      background: var(--sample-bg);
+      color: var(--sample-ink);
+      border-color: var(--sample-border);
+    }
+
+    .status-badge.is-sample .dot {
+      background: var(--wildfire);
+    }
+
+    .status-badge.is-loading {
+      background: #e2e8ea;
+      color: var(--ink-muted);
+      border-color: #b4c2c5;
+    }
+
+    .status-badge.is-loading .dot {
+      background: var(--cyclone);
+    }
+
+    .top-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      border: 1px solid var(--paper-border);
+      background: var(--paper-card);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .top-btn:hover {
+      background: #ffffff;
+      border-color: var(--coast);
+    }
+
+    .top-btn[aria-pressed="true"] {
+      background: var(--sample-bg);
+      color: var(--sample-ink);
+      border-color: var(--sample-border);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: var(--radius);
+      border: 1px solid var(--paper-border);
+      background: var(--paper-card);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      background: #ffffff;
+      border-color: var(--coast);
+    }
+
+    /* Main Workspace Layout */
+    .atlas-shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 410px;
+      gap: 12px;
+      padding: 12px 16px;
+      min-height: 0;
+      max-width: 1920px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Map Stage */
+    .stage-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      min-height: 540px;
+    }
+
+    .atlas-frame {
+      position: relative;
+      flex: 1;
+      min-height: 460px;
+      background: var(--sea);
+      border: 1px solid var(--coast);
+      box-shadow: inset 0 0 0 3px var(--paper-card), inset 0 0 0 4px var(--paper-border), var(--shadow-sm);
+      border-radius: 2px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    #atlas-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #atlas-canvas.is-dragging {
+      cursor: grabbing;
+    }
+
+    #atlas-canvas.is-hovering {
+      cursor: pointer;
+    }
+
+    /* Map Overlays */
+    .hud-telemetry {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 7px 10px;
+      background: rgba(244, 242, 232, 0.92);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      pointer-events: none;
+      box-shadow: var(--shadow-sm);
+      max-width: calc(100% - 210px);
+    }
+
+    .hud-proj-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--coast);
+    }
+
+    .hud-coords {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-controls {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(244, 242, 232, 0.95);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      padding: 2px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .seg-btn.is-active {
+      background: var(--ink);
+      color: var(--paper-card);
+    }
+
+    .map-tool-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(244, 242, 232, 0.95);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      padding: 3px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tool-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 3px 8px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .tool-btn:hover {
+      background: var(--paper);
+      border-color: var(--paper-border);
+    }
+
+    .tool-btn[aria-pressed="true"] {
+      background: var(--cyclone);
+      color: #ffffff;
+    }
+
+    /* Bottom Legend + Compass */
+    .hud-legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: rgba(244, 242, 232, 0.92);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      max-width: calc(100% - 28px);
+      flex-wrap: wrap;
+    }
+
+    .compass-rose {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      color: var(--coast);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      background: none;
+      border: none;
+      padding: 1px 3px;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+
+    .legend-chip:hover {
+      background: rgba(122, 116, 98, 0.14);
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    /* Map Hover Tooltip */
+    .map-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--ink);
+      color: var(--paper-card);
+      padding: 6px 9px;
+      border-radius: var(--radius);
+      font-size: 11.5px;
+      line-height: 1.35;
+      box-shadow: var(--shadow-md);
+      max-width: 240px;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 90ms ease, transform 90ms ease;
+    }
+
+    .map-tooltip.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .map-tooltip .tt-cat {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #c9d5d2;
+    }
+
+    .map-tooltip .tt-title {
+      font-weight: 600;
+      margin: 1px 0 2px;
+    }
+
+    .map-tooltip .tt-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #b7c8c4;
+    }
+
+    /* Trajectory Scrubber Panel */
+    .scrubber-panel {
+      background: var(--paper-card);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scrubber-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .scrubber-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .scrubber-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 2px;
+      background: #e1dfd2;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .scrubber-event-name {
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scrubber-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .scrubber-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scrub-btn {
+      border: 1px solid var(--paper-border);
+      background: var(--paper);
+      border-radius: var(--radius);
+      padding: 4px 9px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .scrub-btn:hover:not(:disabled) {
+      background: #ffffff;
+      border-color: var(--coast);
+    }
+
+    .scrub-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .scrub-btn.is-playing {
+      background: var(--cyclone);
+      color: #ffffff;
+      border-color: var(--cyclone);
+    }
+
+    .scrub-slider {
+      flex: 1;
+      accent-color: var(--cyclone);
+      min-width: 80px;
+      cursor: pointer;
+    }
+
+    .scrub-slider:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    /* Right Dossier & Ledger Panel */
+    .ledger-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      max-height: calc(100vh - 96px);
+    }
+
+    .dossier-card {
+      background: var(--paper-card);
+      border: 1px solid var(--paper-border);
+      border-top: 3px solid var(--coast);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dossier-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 7px;
+      border-radius: 2px;
+      color: #ffffff;
+    }
+
+    .id-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    .dossier-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .dossier-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border: 1px solid var(--paper-border);
+      background: var(--paper);
+      border-radius: var(--radius);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .action-btn:hover {
+      background: #ffffff;
+      border-color: var(--coast);
+    }
+
+    .action-btn.is-pinned {
+      background: #f5e6c8;
+      border-color: #c4923e;
+      color: #6b4506;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--paper);
+      border: 1px solid var(--paper-rule);
+      border-radius: var(--radius);
+      padding: 7px 9px;
+    }
+
+    .tel-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .tel-label {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+
+    .tel-value {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dossier-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+    }
+
+    .dossier-sample-note {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--sample-ink);
+      background: var(--sample-bg);
+      border: 1px solid var(--sample-border);
+      border-radius: 2px;
+      padding: 3px 7px;
+    }
+
+    /* Filter & Ledger Controls */
+    .filter-box {
+      background: var(--paper-card);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .search-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 6px 28px 6px 10px;
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      background: #faf9f3;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      padding: 2px 4px;
+      display: none;
+    }
+
+    .search-clear.is-visible {
+      display: block;
+    }
+
+    .cat-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border: 1px solid var(--paper-border);
+      border-radius: 999px;
+      background: var(--paper);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--coast);
+      color: var(--ink);
+    }
+
+    .filter-pill.is-active {
+      background: var(--ink);
+      color: var(--paper-card);
+      border-color: var(--ink);
+    }
+
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.8;
+    }
+
+    .ledger-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-top: 1px solid var(--paper-rule);
+      padding-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--paper-border);
+      background: var(--paper);
+      padding: 3px 8px;
+      border-radius: var(--radius);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink-muted);
+    }
+
+    .tab-btn.is-active {
+      background: var(--cyclone);
+      color: #ffffff;
+      border-color: var(--cyclone);
+    }
+
+    .export-group {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--paper-border);
+      background: var(--paper);
+      padding: 3px 7px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .mini-btn:hover {
+      background: #ffffff;
+      border-color: var(--coast);
+    }
+
+    /* Event List */
+    .ledger-list {
+      flex: 1;
+      min-height: 180px;
+      overflow-y: auto;
+      background: var(--paper-card);
+      border: 1px solid var(--paper-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .event-row {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 8px;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--paper-rule);
+      cursor: pointer;
+      transition: background 90ms ease;
+    }
+
+    .event-row:last-child {
+      border-bottom: none;
+    }
+
+    .event-row:hover {
+      background: #ebe8da;
+    }
+
+    .event-row.is-selected {
+      background: #e1e8e6;
+      box-shadow: inset 3px 0 0 var(--cyclone);
+    }
+
+    .row-emblem {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .row-main {
+      min-width: 0;
+    }
+
+    .row-title {
+      font-weight: 600;
+      font-size: 12.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+
+    .track-pill {
+      padding: 0 4px;
+      border-radius: 2px;
+      background: #dce6e9;
+      color: var(--cyclone);
+      font-weight: 600;
+    }
+
+    .pin-icon-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 2px 5px;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      color: var(--ink-soft);
+    }
+
+    .pin-icon-btn:hover {
+      background: rgba(122, 116, 98, 0.14);
+      color: var(--ink);
+    }
+
+    .pin-icon-btn.is-pinned {
+      color: #b57308;
+    }
+
+    .empty-ledger {
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 12.5px;
+    }
+
+    /* Footer */
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 16px;
+      background: #e6e3d6;
+      border-top: 1px solid var(--paper-border);
+      font-size: 12px;
+      color: var(--ink-muted);
+      flex-wrap: wrap;
+    }
+
+    .footer-note {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    /* Mobile & Tablet Responsive */
+    @media (max-width: 1024px) {
+      .atlas-shell {
+        grid-template-columns: 1fr;
+        padding: 10px 12px;
+      }
+
+      .stage-panel {
+        min-height: 0;
+      }
+
+      .atlas-frame {
+        min-height: 360px;
+        height: 52vh;
+        max-height: 460px;
+      }
+
+      .ledger-panel {
+        max-height: none;
+      }
+
+      .ledger-list {
+        max-height: 380px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 6px 10px;
+        gap: 6px;
+      }
+
+      .sheet-tag {
+        display: none;
+      }
+
+      .atlas-shell {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .atlas-frame {
+        min-height: 320px;
+        height: 46vh;
+      }
+
+      .hud-telemetry {
+        top: 8px;
+        left: 8px;
+        padding: 4px 7px;
+        max-width: calc(100% - 175px);
+      }
+
+      .hud-proj-label {
+        font-size: 9px;
+      }
+
+      .hud-coords {
+        font-size: 9.5px;
+      }
+
+      .hud-controls {
+        top: 8px;
+        right: 8px;
+        gap: 4px;
+      }
+
+      .topbar-right {
+        gap: 5px;
+      }
+
+      .status-badge {
+        padding: 3px 8px;
+        font-size: 10.5px;
+      }
+
+      .top-btn {
+        padding: 3px 7px;
+        font-size: 11px;
+      }
+
+      .seg-btn {
+        padding: 3px 7px;
+        font-size: 10.5px;
+      }
+
+      .tool-btn {
+        padding: 2px 5px;
+        font-size: 10px;
+      }
+
+      .hud-legend {
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        max-width: none;
+        padding: 4px 8px;
+        gap: 6px;
+      }
+
+      .compass-rose {
+        width: 20px;
+        height: 20px;
+      }
+
+      .legend-items {
+        gap: 6px;
+      }
+
+      .legend-chip {
+        font-size: 10px;
+      }
+
+      .scrubber-panel {
+        padding: 8px 10px;
+      }
+
+      .scrubber-controls {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .scrub-slider {
+        order: -1;
+        flex: 1 1 100%;
+      }
+
+      .scrub-btn {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+
+      .site-footer {
+        padding: 8px 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <a class="back-link" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <a class="crumb-link" href="../">Showcase</a>
+      <span class="crumb-sep" aria-hidden="true">/</span>
+      <span class="brand-title">Terra Pulse</span>
+      <span class="sheet-tag">SHEET 04 · RELIEF ATLAS</span>
+    </div>
+    <div class="topbar-right">
+      <span id="data-status-badge" class="status-badge is-sample" role="status" aria-live="polite">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="data-status-text">Sample / Simulated data</span>
+      </span>
+      <button id="offline-toggle-btn" class="top-btn" type="button" aria-pressed="false" title="Switch between live NASA EONET telemetry and embedded 22-event survey sample">
+        Offline Sample Mode
+      </button>
+      <button id="refresh-live-btn" class="icon-btn" type="button" aria-label="Refresh live NASA EONET feed" title="Refresh live NASA EONET feed">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13.5 8a5.5 5.5 0 1 1-1.35-3.6"/>
+          <path d="M13.5 2.5v3h-3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="atlas-shell">
+    <section class="stage-panel" aria-label="Interactive Geological Survey Atlas">
+      <div class="atlas-frame">
+        <canvas id="atlas-canvas" aria-label="Interactive world hazard relief map"></canvas>
+
+        <div class="hud-telemetry">
+          <div id="hud-proj-label" class="hud-proj-label">ORTHOGRAPHIC 3D · 1.0×</div>
+          <div id="hud-coords" class="hud-coords">CURSOR — LAT 0.00° / LON 0.00°</div>
+        </div>
+
+        <div class="hud-controls">
+          <div class="segmented" role="group" aria-label="Map projection">
+            <button id="view-globe-btn" class="seg-btn is-active" type="button">Globe</button>
+            <button id="view-map-btn" class="seg-btn" type="button">Flat Map</button>
+          </div>
+          <div class="map-tool-row">
+            <button id="spin-toggle-btn" class="tool-btn" type="button" aria-pressed="true" title="Toggle globe rotation">Spin</button>
+            <button id="zoom-in-btn" class="tool-btn" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+            <button id="zoom-out-btn" class="tool-btn" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+            <button id="reset-view-btn" class="tool-btn" type="button" title="Reset view (R)">Reset</button>
+          </div>
+        </div>
+
+        <div class="hud-legend" aria-label="Survey symbol legend">
+          <svg class="compass-rose" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+            <polygon points="18,3 21,15 18,18 15,15" fill="currentColor"/>
+            <polygon points="18,33 21,21 18,18 15,21" stroke="currentColor" stroke-width="1"/>
+            <polygon points="3,18 15,15 18,18 15,21" stroke="currentColor" stroke-width="1"/>
+            <polygon points="33,18 21,15 18,18 21,21" stroke="currentColor" stroke-width="1"/>
+          </svg>
+          <div class="legend-items">
+            <button class="legend-chip" type="button" data-legend-cat="severeStorms"><span class="legend-swatch" style="background:var(--cyclone)"></span>Cyclones</button>
+            <button class="legend-chip" type="button" data-legend-cat="volcanoes"><span class="legend-swatch" style="background:var(--volcano)"></span>Volcanoes</button>
+            <button class="legend-chip" type="button" data-legend-cat="wildfires"><span class="legend-swatch" style="background:var(--wildfire)"></span>Wildfires</button>
+            <button class="legend-chip" type="button" data-legend-cat="seaLakeIce"><span class="legend-swatch" style="background:var(--iceberg)"></span>Icebergs</button>
+            <button class="legend-chip" type="button" data-legend-cat="floods"><span class="legend-swatch" style="background:var(--flood)"></span>Floods</button>
+          </div>
+        </div>
+
+        <div id="map-tooltip" class="map-tooltip" role="status" aria-hidden="true"></div>
+      </div>
+
+      <section id="scrubber-panel" class="scrubber-panel" aria-label="Multi-Point Track Scrubber">
+        <div class="scrubber-head">
+          <div class="scrubber-title-wrap">
+            <span id="scrubber-kicker" class="scrubber-kicker">TRACK SCRUBBER</span>
+            <span id="scrubber-event-name" class="scrubber-event-name">—</span>
+          </div>
+          <div id="scrubber-readout" class="scrubber-readout">UTC —</div>
+        </div>
+        <div class="scrubber-controls">
+          <button id="scrub-play-btn" class="scrub-btn" type="button" aria-label="Play trajectory">▶ Play</button>
+          <button id="scrub-prev-btn" class="scrub-btn" type="button" aria-label="Previous waypoint">‹ Prev</button>
+          <input id="scrub-range" class="scrub-slider" type="range" min="0" max="0" value="0" aria-label="Trajectory timeline scrubber">
+          <button id="scrub-next-btn" class="scrub-btn" type="button" aria-label="Next waypoint">Next ›</button>
+          <button id="scrub-latest-btn" class="scrub-btn" type="button" title="Jump to latest observation">Latest</button>
+        </div>
+      </section>
+    </section>
+
+    <aside class="ledger-panel" aria-label="Hazard Dossier and Observation Ledger">
+      <section id="event-dossier" class="dossier-card" aria-live="polite">
+        <div class="dossier-meta-row">
+          <span id="dossier-cat-pill" class="cat-pill" style="background:var(--cyclone)">Severe Storms</span>
+          <span id="dossier-id-tag" class="id-tag">—</span>
+        </div>
+        <h1 id="dossier-title" class="dossier-title">Loading hazard telemetry…</h1>
+        <div id="dossier-sample-note" class="dossier-sample-note" hidden>
+          Sample / Simulated survey record (NASA EONET offline snapshot)
+        </div>
+        <div class="telemetry-grid">
+          <div class="tel-cell">
+            <span class="tel-label">Latitude</span>
+            <span id="tel-lat" class="tel-value">—</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Longitude</span>
+            <span id="tel-lon" class="tel-value">—</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Observed (UTC)</span>
+            <span id="tel-utc" class="tel-value">—</span>
+          </div>
+          <div class="tel-cell">
+            <span class="tel-label">Magnitude / Track</span>
+            <span id="tel-mag" class="tel-value">—</span>
+          </div>
+        </div>
+        <p id="dossier-desc" class="dossier-desc">—</p>
+        <div class="dossier-actions">
+          <button id="dossier-pin-btn" class="action-btn" type="button">☆ Pin to Watchlist</button>
+          <button id="dossier-focus-btn" class="action-btn" type="button">Center Atlas</button>
+          <button id="dossier-share-btn" class="action-btn" type="button">Copy Link</button>
+          <a id="dossier-ext-link" class="action-btn" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noopener noreferrer">Source ↗</a>
+        </div>
+      </section>
+
+      <section class="filter-box" aria-label="Search and Category Filters">
+        <div class="search-row">
+          <input id="search-input" class="search-input" type="search" placeholder="Search hazard, ocean, volcano, ID…" aria-label="Search natural hazard events">
+          <button id="search-clear-btn" class="search-clear" type="button" aria-label="Clear search">×</button>
+        </div>
+        <div id="cat-filters" class="cat-filters" role="group" aria-label="Hazard category filters"></div>
+        <div class="ledger-toolbar">
+          <div class="tab-group" role="tablist" aria-label="Ledger mode">
+            <button id="tab-all-btn" class="tab-btn is-active" type="button" role="tab" aria-selected="true">All Feed (0)</button>
+            <button id="tab-watchlist-btn" class="tab-btn" type="button" role="tab" aria-selected="false">Watchlist (0)</button>
+          </div>
+          <div class="export-group">
+            <button id="export-json-btn" class="mini-btn" type="button" title="Download current filtered list as JSON">JSON</button>
+            <button id="export-png-btn" class="mini-btn" type="button" title="Save current map plate as PNG">PNG</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="ledger-list" class="ledger-list" role="region" aria-label="Natural hazard ledger"></div>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div>Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></div>
+    <div class="footer-note">NASA EONET v3 Keyless API · 22-Event Offline Relief Snapshot</div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const EONET_URL = 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=60';
+      const STORAGE_WATCHLIST_KEY = 'orchestrator-neon:wild-earth:watchlist';
+      const DEG2RAD = Math.PI / 180;
+      const RAD2DEG = 180 / Math.PI;
+      const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const CATEGORIES = {
+        all: { id: 'all', label: 'All', color: '#1b2426' },
+        wildfires: { id: 'wildfires', label: 'Wildfires', color: '#d96b1f' },
+        volcanoes: { id: 'volcanoes', label: 'Volcanoes', color: '#d13b27' },
+        severeStorms: { id: 'severeStorms', label: 'Severe Storms', color: '#1c4f9c' },
+        seaLakeIce: { id: 'seaLakeIce', label: 'Icebergs', color: '#1c8aa3' },
+        floods: { id: 'floods', label: 'Floods', color: '#266b5c' }
+      };
+
+      // =========================================================================
+      // COMPACT LOW-POLY VECTOR WORLD CONTINENT OUTLINES ([lon, lat] degrees)
+      // Covers North America, South America, Eurasia (Europe + Asia), Africa,
+      // Australia, Greenland, Antarctica, UK/Ireland, Iceland, Japan, Madagascar,
+      // SE Asia Archipelago, New Zealand, Baffin Island, Cuba/Hispaniola.
+      // =========================================================================
+      const RAW_LANDMASSES = [
+        // North America
+        [
+          [-168.0, 65.5], [-164.0, 67.5], [-156.5, 71.3], [-146.0, 70.2], [-135.0, 69.3],
+          [-128.0, 70.5], [-115.0, 68.5], [-98.0, 69.5], [-85.0, 69.8], [-82.0, 65.5],
+          [-92.0, 62.5], [-94.0, 58.8], [-85.0, 55.2], [-79.5, 51.5], [-77.5, 56.5],
+          [-75.5, 62.2], [-66.0, 59.5], [-64.0, 60.2], [-58.0, 54.5], [-55.5, 52.0],
+          [-53.0, 47.0], [-56.0, 47.0], [-60.0, 46.2], [-65.5, 43.5], [-67.0, 45.0],
+          [-70.0, 42.0], [-74.0, 40.6], [-76.0, 37.0], [-75.5, 35.2], [-80.8, 32.0],
+          [-80.2, 25.8], [-81.5, 24.8], [-82.7, 27.8], [-85.0, 29.7], [-89.5, 29.1],
+          [-94.5, 29.5], [-97.2, 27.8], [-97.8, 22.2], [-96.1, 19.2], [-90.5, 19.8],
+          [-87.1, 21.5], [-88.2, 17.5], [-83.5, 15.0], [-83.7, 11.5], [-78.5, 8.8],
+          [-80.0, 8.4], [-85.5, 10.5], [-92.2, 14.5], [-95.0, 16.0], [-100.0, 16.8],
+          [-105.5, 20.6], [-106.5, 23.2], [-114.2, 31.3], [-109.9, 22.9], [-113.0, 26.5],
+          [-117.1, 32.5], [-120.5, 34.5], [-122.5, 37.8], [-124.4, 40.4], [-124.0, 46.2],
+          [-125.0, 48.5], [-128.0, 51.0], [-132.0, 54.5], [-136.5, 58.2], [-147.0, 60.5],
+          [-151.5, 59.4], [-161.5, 55.2], [-158.0, 58.5], [-165.0, 62.5], [-166.0, 65.0]
+        ],
+        // Greenland
+        [
+          [-44.0, 60.0], [-40.5, 63.2], [-33.0, 68.2], [-22.0, 70.5], [-19.0, 75.0],
+          [-17.5, 79.5], [-22.0, 82.5], [-36.0, 83.5], [-52.0, 82.0], [-66.0, 80.5],
+          [-72.0, 77.0], [-58.0, 74.0], [-52.0, 70.0], [-53.0, 66.0], [-51.0, 62.0]
+        ],
+        // Baffin Island
+        [
+          [-78.0, 72.5], [-68.0, 70.5], [-62.0, 66.5], [-65.5, 62.5], [-74.0, 64.2],
+          [-78.0, 67.2], [-84.0, 70.0], [-84.5, 73.0]
+        ],
+        // Cuba
+        [
+          [-84.9, 21.8], [-82.4, 23.1], [-78.5, 22.2], [-74.2, 20.2], [-77.5, 19.8], [-81.5, 21.9]
+        ],
+        // Hispaniola
+        [
+          [-74.4, 18.5], [-72.8, 19.8], [-69.8, 19.5], [-68.4, 18.5], [-70.5, 18.2], [-73.5, 18.2]
+        ],
+        // South America
+        [
+          [-78.5, 8.8], [-75.5, 10.5], [-71.5, 12.2], [-69.5, 11.0], [-62.0, 10.7],
+          [-58.0, 6.8], [-52.0, 4.5], [-49.0, 0.5], [-43.0, -2.5], [-35.2, -5.8],
+          [-34.8, -8.2], [-38.5, -13.0], [-41.0, -22.0], [-48.5, -26.2], [-53.4, -33.7],
+          [-57.0, -35.5], [-62.0, -40.0], [-65.0, -43.0], [-67.5, -46.5], [-68.5, -52.5],
+          [-66.5, -55.0], [-70.0, -55.5], [-74.5, -52.5], [-75.0, -47.0], [-73.5, -41.5],
+          [-71.6, -33.0], [-70.6, -24.0], [-70.3, -18.4], [-75.5, -15.0], [-77.2, -12.0],
+          [-81.3, -4.7], [-80.0, -2.2], [-81.0, 0.5], [-78.2, 4.0], [-77.5, 7.5]
+        ],
+        // Eurasia (Continuous Europe + Asia)
+        [
+          [-5.5, 36.0], [-9.0, 37.0], [-9.3, 38.7], [-9.3, 43.0], [-3.0, 43.4],
+          [-1.2, 45.6], [-4.7, 48.4], [-1.5, 49.6], [1.8, 51.0], [4.2, 52.0],
+          [8.5, 54.0], [8.4, 55.5], [10.6, 57.7], [10.2, 56.1], [10.2, 54.3],
+          [12.1, 54.1], [18.6, 54.4], [24.1, 57.0], [24.7, 59.4], [30.2, 59.9],
+          [24.9, 60.2], [21.6, 63.1], [25.4, 65.0], [22.1, 65.6], [17.4, 62.4],
+          [18.1, 59.3], [16.4, 56.7], [13.0, 55.6], [11.9, 57.7], [10.7, 59.9],
+          [5.7, 59.0], [5.2, 60.5], [10.0, 64.0], [14.0, 68.0], [25.8, 71.1],
+          [33.0, 69.0], [40.0, 66.0], [44.0, 68.5], [54.0, 68.5], [68.0, 73.0],
+          [73.0, 72.0], [95.0, 76.5], [106.0, 74.0], [126.0, 73.0], [142.0, 72.0],
+          [162.0, 70.0], [179.5, 66.5], [177.0, 64.0], [170.0, 60.0], [156.7, 50.9],
+          [151.0, 59.5], [143.0, 59.3], [138.0, 54.5], [141.3, 52.5], [131.9, 43.1],
+          [127.5, 39.2], [129.1, 35.1], [126.5, 37.5], [121.2, 38.8], [117.7, 39.0],
+          [122.5, 37.4], [121.9, 31.2], [120.7, 28.0], [114.2, 22.3], [110.2, 20.3],
+          [106.8, 20.8], [108.3, 16.0], [105.5, 8.6], [100.5, 13.5], [103.8, 1.3],
+          [100.2, 5.4], [98.5, 10.0], [96.2, 16.5], [91.8, 22.3], [88.3, 21.8],
+          [83.3, 17.7], [80.3, 13.1], [77.5, 8.1], [76.2, 10.0], [72.8, 19.1],
+          [69.0, 22.3], [67.0, 24.8], [56.5, 27.0], [48.1, 29.5], [51.5, 25.3],
+          [54.4, 24.4], [58.6, 23.6], [54.1, 17.0], [45.0, 12.8], [43.4, 12.7],
+          [39.2, 21.5], [32.5, 30.0], [34.4, 31.5], [36.0, 36.6], [30.7, 36.9],
+          [27.1, 38.4], [26.6, 40.0], [29.0, 41.15], [39.7, 41.0], [39.7, 43.6], [39.0, 47.0],
+          [34.0, 44.5], [30.7, 46.5], [27.9, 43.2], [28.6, 41.2], [26.0, 40.4],
+          [22.9, 40.6], [22.5, 36.5], [19.5, 40.5], [16.4, 43.5], [12.4, 45.4],
+          [16.9, 41.1], [15.8, 38.0], [14.2, 40.8], [12.3, 41.9], [8.9, 44.4],
+          [5.4, 43.3], [2.2, 41.4], [-0.3, 39.5], [-4.4, 36.7]
+        ],
+        // Great Britain
+        [
+          [-5.2, 50.1], [-5.0, 51.7], [-3.2, 53.3], [-4.8, 55.0], [-6.2, 56.8],
+          [-5.0, 58.6], [-3.1, 58.6], [-1.8, 57.6], [-2.8, 56.0], [-1.2, 54.6],
+          [0.3, 53.5], [1.7, 52.5], [1.3, 51.2], [-1.3, 50.7]
+        ],
+        // Ireland
+        [
+          [-10.2, 51.8], [-9.8, 53.5], [-8.5, 54.6], [-6.2, 55.2], [-5.5, 54.4],
+          [-6.1, 53.3], [-6.4, 52.2], [-8.5, 51.6]
+        ],
+        // Iceland
+        [
+          [-23.5, 65.5], [-19.5, 66.2], [-14.5, 66.1], [-13.8, 64.8], [-17.5, 63.8],
+          [-22.7, 63.9], [-22.0, 64.5], [-24.2, 65.2]
+        ],
+        // Africa
+        [
+          [-5.8, 35.8], [-9.5, 32.5], [-13.2, 27.0], [-17.1, 21.0], [-17.5, 14.7],
+          [-16.5, 12.0], [-13.3, 8.5], [-7.8, 4.4], [3.4, 6.4], [8.5, 4.5],
+          [9.4, 0.5], [11.8, -4.5], [13.2, -9.0], [12.2, -16.0], [14.5, -23.0],
+          [18.4, -34.4], [20.0, -34.8], [26.0, -33.8], [31.0, -29.8], [35.5, -24.0],
+          [40.6, -15.0], [40.5, -10.5], [39.5, -6.0], [41.5, -1.5], [49.0, 5.0],
+          [51.3, 11.9], [43.2, 11.6], [39.5, 15.6], [37.2, 19.5], [34.5, 25.0],
+          [32.4, 29.9], [31.2, 31.4], [29.9, 31.2], [25.0, 31.6], [20.0, 32.5],
+          [15.0, 31.2], [11.5, 33.0], [10.5, 37.2], [3.0, 36.8], [-2.0, 35.2]
+        ],
+        // Madagascar
+        [
+          [49.3, -12.0], [50.4, -15.5], [47.6, -24.5], [45.1, -25.6], [43.3, -23.3],
+          [44.3, -17.5], [46.5, -15.5]
+        ],
+        // Sri Lanka
+        [
+          [79.8, 9.7], [81.8, 7.8], [81.2, 6.1], [79.8, 6.9]
+        ],
+        // Japan (Honshu / Kyushu)
+        [
+          [130.5, 31.3], [130.0, 33.4], [132.5, 34.8], [136.8, 37.2], [140.2, 41.2],
+          [141.6, 40.5], [140.8, 36.0], [139.5, 35.0], [136.8, 34.3], [134.5, 33.5], [131.6, 32.0]
+        ],
+        // Hokkaido
+        [
+          [140.0, 41.6], [141.8, 45.4], [145.4, 43.3], [143.3, 42.0]
+        ],
+        // Taiwan
+        [
+          [120.2, 22.0], [120.8, 25.1], [121.9, 25.0], [121.5, 22.8]
+        ],
+        // Luzon
+        [
+          [120.0, 14.5], [120.6, 18.5], [122.3, 18.3], [124.0, 13.0], [121.5, 13.7]
+        ],
+        // Mindanao
+        [
+          [122.0, 7.0], [125.5, 9.7], [126.5, 7.0], [124.2, 5.6]
+        ],
+        // Sumatra
+        [
+          [95.3, 5.5], [98.5, 3.6], [104.5, -1.8], [105.8, -5.8], [102.0, -4.0], [97.5, 1.5]
+        ],
+        // Java
+        [
+          [105.4, -6.2], [114.4, -7.8], [114.0, -8.6], [106.5, -7.4]
+        ],
+        // Borneo
+        [
+          [109.0, 1.8], [115.2, 5.8], [118.8, 6.0], [117.8, 1.0], [116.0, -3.6], [111.5, -3.4], [109.5, -0.5]
+        ],
+        // Sulawesi
+        [
+          [119.2, -5.5], [120.0, 1.2], [125.0, 1.5], [123.0, -1.2], [122.8, -4.6]
+        ],
+        // New Guinea
+        [
+          [131.0, -1.5], [136.0, -2.0], [141.0, -2.6], [147.0, -6.6], [150.5, -10.4],
+          [145.0, -8.2], [138.5, -8.3], [133.0, -4.0]
+        ],
+        // Australia
+        [
+          [113.5, -22.5], [122.2, -17.9], [129.0, -14.8], [136.8, -12.2], [136.0, -15.5],
+          [140.8, -17.5], [142.5, -10.7], [145.5, -16.0], [150.5, -22.5], [153.6, -28.2],
+          [150.0, -37.5], [145.0, -38.5], [138.5, -35.5], [135.5, -34.8], [129.0, -31.7],
+          [121.9, -33.9], [115.1, -34.3], [115.7, -31.9]
+        ],
+        // Tasmania
+        [
+          [144.8, -40.8], [148.3, -40.8], [147.8, -43.2], [145.5, -43.0]
+        ],
+        // New Zealand North
+        [
+          [172.7, -34.4], [178.5, -37.7], [175.3, -41.5], [173.8, -39.1]
+        ],
+        // New Zealand South
+        [
+          [174.1, -41.3], [171.2, -44.4], [168.4, -46.6], [166.5, -45.8], [171.4, -42.4]
+        ]
+      ];
+
+      // Antarctica ring ordered +180 -> -180 for CCW spherical orientation on the South Pole
+      const ANTARCTICA_RING = [
+        [180.0, -77.5], [170.0, -71.5], [150.0, -68.0], [135.0, -66.5], [110.0, -66.2],
+        [85.0, -67.0], [72.0, -68.8], [55.0, -66.8], [35.0, -69.2], [10.0, -70.0],
+        [-15.0, -72.5], [-35.0, -77.5], [-58.0, -74.5], [-57.0, -63.3], [-64.0, -64.5],
+        [-75.0, -73.0], [-105.0, -73.5], [-135.0, -74.5], [-160.0, -77.5], [-180.0, -77.5]
+      ];
+
+      // Flat Equirectangular Antarctica polygon closed along the -90° south edge
+      const ANTARCTICA_FLAT = [
+        [-180.0, -90.0],
+        ...ANTARCTICA_RING.slice().reverse(),
+        [180.0, -90.0]
+      ];
+
+      function ringSignedArea(ring) {
+        let sum = 0;
+        for (let i = 0; i < ring.length; i++) {
+          const [x1, y1] = ring[i];
+          const [x2, y2] = ring[(i + 1) % ring.length];
+          sum += (x1 * y2 - x2 * y1);
+        }
+        return sum * 0.5;
+      }
+
+      function toSphereVec(lon, lat) {
+        const l = lon * DEG2RAD;
+        const p = lat * DEG2RAD;
+        const cp = Math.cos(p);
+        return {
+          x: cp * Math.cos(l),
+          y: cp * Math.sin(l),
+          z: Math.sin(p)
+        };
+      }
+
+      function subdivideSphericalRing(ring, maxStepDeg = 4.5, preservePolarClosure = false) {
+        const out = [];
+        const len = ring.length;
+        for (let i = 0; i < len; i++) {
+          const a = ring[i];
+          const b = ring[(i + 1) % len];
+          // Avoid subdividing the closing jump on Antarctica [-180,-77.5] -> [180,-77.5]
+          if (preservePolarClosure && i === len - 1) {
+            out.push(toSphereVec(a[0], a[1]));
+            continue;
+          }
+          const va = toSphereVec(a[0], a[1]);
+          const vb = toSphereVec(b[0], b[1]);
+          const dot = Math.max(-1, Math.min(1, va.x * vb.x + va.y * vb.y + va.z * vb.z));
+          const angleDeg = Math.acos(dot) * RAD2DEG;
+          const steps = Math.max(1, Math.ceil(angleDeg / maxStepDeg));
+          for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            if (t === 0) {
+              out.push(va);
+            } else {
+              const x = va.x + (vb.x - va.x) * t;
+              const y = va.y + (vb.y - va.y) * t;
+              const z = va.z + (vb.z - va.z) * t;
+              const inv = 1 / Math.hypot(x, y, z);
+              out.push({ x: x * inv, y: y * inv, z: z * inv });
+            }
+          }
+        }
+        return out;
+      }
+
+      // Precompute CCW flat polygons and pre-subdivided 3D unit-sphere rings
+      const FLAT_POLYGONS = [
+        ...RAW_LANDMASSES.map((ring) => (ringSignedArea(ring) >= 0 ? ring : ring.slice().reverse())),
+        ANTARCTICA_FLAT
+      ];
+
+      const SPHERE_RINGS = [
+        ...RAW_LANDMASSES.map((ring) => {
+          const ccw = ringSignedArea(ring) >= 0 ? ring : ring.slice().reverse();
+          return subdivideSphericalRing(ccw, 4.5, false);
+        }),
+        subdivideSphericalRing(ANTARCTICA_RING, 4.5, true)
+      ];
+
+      // =========================================================================
+      // 22-EVENT COMPREHENSIVE REALISTIC GLOBAL FALLBACK DATASET
+      // =========================================================================
+      const SAMPLE_EVENTS = [
+        {
+          id: 'SAMPLE_CYC_KESTREL',
+          title: 'Tropical Cyclone Kestrel — Southwest Indian Ocean',
+          category: 'severeStorms',
+          categoryTitle: 'Severe Storms',
+          description: 'Intense Category 4 tropical system tracking southwestward toward the Mascarene basin with rapid eye-wall consolidation.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-10T06:00:00Z', coordinates: [69.5, -10.8], magnitudeValue: 40, magnitudeUnit: 'kts' },
+            { date: '2026-12-10T18:00:00Z', coordinates: [67.8, -11.6], magnitudeValue: 45, magnitudeUnit: 'kts' },
+            { date: '2026-12-11T06:00:00Z', coordinates: [66.0, -12.4], magnitudeValue: 55, magnitudeUnit: 'kts' },
+            { date: '2026-12-11T18:00:00Z', coordinates: [64.3, -13.1], magnitudeValue: 65, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T06:00:00Z', coordinates: [62.5, -13.9], magnitudeValue: 75, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T18:00:00Z', coordinates: [60.8, -14.8], magnitudeValue: 85, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T06:00:00Z', coordinates: [59.1, -15.7], magnitudeValue: 95, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T18:00:00Z', coordinates: [57.6, -16.6], magnitudeValue: 105, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T06:00:00Z', coordinates: [56.2, -17.5], magnitudeValue: 115, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T18:00:00Z', coordinates: [55.1, -18.6], magnitudeValue: 120, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T06:00:00Z', coordinates: [54.4, -19.8], magnitudeValue: 115, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T18:00:00Z', coordinates: [54.2, -21.2], magnitudeValue: 105, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T06:00:00Z', coordinates: [54.7, -22.8], magnitudeValue: 95, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T18:00:00Z', coordinates: [55.8, -24.5], magnitudeValue: 85, magnitudeUnit: 'kts' }
+          ]
+        },
+        {
+          id: 'SAMPLE_TYP_SHANSHAN',
+          title: 'Typhoon Shanshan — Philippine Sea Recurvature',
+          category: 'severeStorms',
+          categoryTitle: 'Severe Storms',
+          description: 'Deep Western Pacific typhoon curving northward past Luzon Strait toward the Ryukyu archipelago.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-09T00:00:00Z', coordinates: [143.2, 12.6], magnitudeValue: 45, magnitudeUnit: 'kts' },
+            { date: '2026-12-09T18:00:00Z', coordinates: [139.8, 13.8], magnitudeValue: 60, magnitudeUnit: 'kts' },
+            { date: '2026-12-10T12:00:00Z', coordinates: [136.4, 15.2], magnitudeValue: 80, magnitudeUnit: 'kts' },
+            { date: '2026-12-11T06:00:00Z', coordinates: [133.1, 16.9], magnitudeValue: 100, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T00:00:00Z', coordinates: [130.2, 18.8], magnitudeValue: 120, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T18:00:00Z', coordinates: [128.0, 21.0], magnitudeValue: 130, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T12:00:00Z', coordinates: [126.9, 23.6], magnitudeValue: 125, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T06:00:00Z', coordinates: [127.1, 26.5], magnitudeValue: 110, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T00:00:00Z', coordinates: [128.6, 29.4], magnitudeValue: 95, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T18:00:00Z', coordinates: [131.0, 32.0], magnitudeValue: 80, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T12:00:00Z', coordinates: [134.5, 34.1], magnitudeValue: 65, magnitudeUnit: 'kts' }
+          ]
+        },
+        {
+          id: 'SAMPLE_HUR_CALYPSO',
+          title: 'Hurricane Calypso — Tropical North Atlantic',
+          category: 'severeStorms',
+          categoryTitle: 'Severe Storms',
+          description: 'Classic Cape Verde major hurricane crossing the main development region into the Lesser Antilles.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-08T12:00:00Z', coordinates: [-31.5, 12.1], magnitudeValue: 40, magnitudeUnit: 'kts' },
+            { date: '2026-12-09T12:00:00Z', coordinates: [-35.8, 12.9], magnitudeValue: 55, magnitudeUnit: 'kts' },
+            { date: '2026-12-10T12:00:00Z', coordinates: [-40.4, 13.8], magnitudeValue: 70, magnitudeUnit: 'kts' },
+            { date: '2026-12-11T12:00:00Z', coordinates: [-45.1, 14.9], magnitudeValue: 90, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T12:00:00Z', coordinates: [-49.8, 16.0], magnitudeValue: 110, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T12:00:00Z', coordinates: [-54.4, 17.3], magnitudeValue: 120, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T12:00:00Z', coordinates: [-58.8, 18.8], magnitudeValue: 115, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T12:00:00Z', coordinates: [-62.6, 20.6], magnitudeValue: 105, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T12:00:00Z', coordinates: [-65.5, 22.9], magnitudeValue: 95, magnitudeUnit: 'kts' }
+          ]
+        },
+        {
+          id: 'SAMPLE_CYC_JASPER',
+          title: 'Cyclone Jasper — Coral Sea & Queensland Margin',
+          category: 'severeStorms',
+          categoryTitle: 'Severe Storms',
+          description: 'Warm-core cyclone drifting westward across the Coral Sea toward the Great Barrier Reef.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-11T00:00:00Z', coordinates: [160.5, -13.2], magnitudeValue: 40, magnitudeUnit: 'kts' },
+            { date: '2026-12-12T00:00:00Z', coordinates: [157.8, -14.1], magnitudeValue: 55, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T00:00:00Z', coordinates: [155.0, -14.9], magnitudeValue: 70, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T00:00:00Z', coordinates: [152.2, -15.6], magnitudeValue: 85, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T00:00:00Z', coordinates: [149.4, -16.1], magnitudeValue: 95, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T00:00:00Z', coordinates: [146.9, -16.5], magnitudeValue: 80, magnitudeUnit: 'kts' }
+          ]
+        },
+        {
+          id: 'SAMPLE_LOW_BOREAS',
+          title: 'Extratropical Storm Boreas — North Atlantic',
+          category: 'severeStorms',
+          categoryTitle: 'Severe Storms',
+          description: 'Rapidly deepening baroclinic cyclone sweeping between Labrador Sea and Southern Iceland.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-12T00:00:00Z', coordinates: [-48.0, 49.5], magnitudeValue: 50, magnitudeUnit: 'kts' },
+            { date: '2026-12-13T00:00:00Z', coordinates: [-41.2, 53.0], magnitudeValue: 62, magnitudeUnit: 'kts' },
+            { date: '2026-12-14T00:00:00Z', coordinates: [-33.5, 56.8], magnitudeValue: 74, magnitudeUnit: 'kts' },
+            { date: '2026-12-15T00:00:00Z', coordinates: [-25.0, 60.2], magnitudeValue: 68, magnitudeUnit: 'kts' },
+            { date: '2026-12-16T00:00:00Z', coordinates: [-16.2, 62.6], magnitudeValue: 58, magnitudeUnit: 'kts' }
+          ]
+        },
+        {
+          id: 'SAMPLE_ICE_A23A',
+          title: 'Tabular Iceberg A-23A — Scotia Sea Drift',
+          category: 'seaLakeIce',
+          categoryTitle: 'Icebergs',
+          description: 'Giant tabular Antarctic iceberg riding the Antarctic Circumpolar Current northeastward past South Georgia.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-11-18T12:00:00Z', coordinates: [-49.5, -60.6], magnitudeValue: 3670, magnitudeUnit: 'km2' },
+            { date: '2026-11-23T12:00:00Z', coordinates: [-47.8, -59.7], magnitudeValue: 3660, magnitudeUnit: 'km2' },
+            { date: '2026-11-28T12:00:00Z', coordinates: [-46.1, -58.8], magnitudeValue: 3650, magnitudeUnit: 'km2' },
+            { date: '2026-12-03T12:00:00Z', coordinates: [-44.3, -57.7], magnitudeValue: 3630, magnitudeUnit: 'km2' },
+            { date: '2026-12-08T12:00:00Z', coordinates: [-42.2, -56.6], magnitudeValue: 3610, magnitudeUnit: 'km2' },
+            { date: '2026-12-12T12:00:00Z', coordinates: [-40.4, -55.5], magnitudeValue: 3590, magnitudeUnit: 'km2' },
+            { date: '2026-12-16T12:00:00Z', coordinates: [-38.8, -54.6], magnitudeValue: 3570, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_ICE_D30A',
+          title: 'Iceberg D-30A — Amundsen Sea Coastal Gyre',
+          category: 'seaLakeIce',
+          categoryTitle: 'Icebergs',
+          description: 'Calved Pine Island glacier monolith drifting westward along the Marie Byrd Land shelf.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-11-25T00:00:00Z', coordinates: [-112.4, -71.5], magnitudeValue: 1120, magnitudeUnit: 'km2' },
+            { date: '2026-12-01T00:00:00Z', coordinates: [-116.8, -71.1], magnitudeValue: 1110, magnitudeUnit: 'km2' },
+            { date: '2026-12-06T00:00:00Z', coordinates: [-121.0, -70.6], magnitudeValue: 1105, magnitudeUnit: 'km2' },
+            { date: '2026-12-11T00:00:00Z', coordinates: [-124.6, -69.9], magnitudeValue: 1098, magnitudeUnit: 'km2' },
+            { date: '2026-12-16T00:00:00Z', coordinates: [-127.9, -69.3], magnitudeValue: 1090, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_ICE_PETERMANN',
+          title: 'Petermann Ice Island Fragment — Baffin Bay',
+          category: 'seaLakeIce',
+          categoryTitle: 'Icebergs',
+          description: 'Greenlandic tabular ice fragment carried southward by the cold Baffin Island Current.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-11-28T00:00:00Z', coordinates: [-65.2, 75.4], magnitudeValue: 64, magnitudeUnit: 'km2' },
+            { date: '2026-12-04T00:00:00Z', coordinates: [-64.0, 74.1], magnitudeValue: 63, magnitudeUnit: 'km2' },
+            { date: '2026-12-10T00:00:00Z', coordinates: [-62.5, 72.6], magnitudeValue: 62, magnitudeUnit: 'km2' },
+            { date: '2026-12-16T00:00:00Z', coordinates: [-60.4, 71.2], magnitudeValue: 61, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_ICE_C39B',
+          title: 'Iceberg C-39B — Prydz Bay Outflow',
+          category: 'seaLakeIce',
+          categoryTitle: 'Icebergs',
+          description: 'East Antarctic coastal iceberg moving westward along the Amery Ice Shelf front.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-02T00:00:00Z', coordinates: [73.4, -67.1], magnitudeValue: 280, magnitudeUnit: 'km2' },
+            { date: '2026-12-09T00:00:00Z', coordinates: [69.8, -66.2], magnitudeValue: 278, magnitudeUnit: 'km2' },
+            { date: '2026-12-16T00:00:00Z', coordinates: [66.5, -65.4], magnitudeValue: 275, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_VOLC_ETNA',
+          title: 'Mount Etna — Southeast Crater Paroxysm',
+          category: 'volcanoes',
+          categoryTitle: 'Volcanoes',
+          description: 'Persistent Strombolian lava fountaining and thermal infrared anomaly detected over Sicily.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-13T04:00:00Z', coordinates: [14.99, 37.75], magnitudeValue: 3.4, magnitudeUnit: 'VAAC' },
+            { date: '2026-12-14T16:00:00Z', coordinates: [15.01, 37.75], magnitudeValue: 4.1, magnitudeUnit: 'VAAC' },
+            { date: '2026-12-16T08:00:00Z', coordinates: [15.00, 37.76], magnitudeValue: 4.5, magnitudeUnit: 'VAAC' }
+          ]
+        },
+        {
+          id: 'SAMPLE_VOLC_KILAUEA',
+          title: 'Kīlauea — Halemaʻumaʻu Caldera Activity',
+          category: 'volcanoes',
+          categoryTitle: 'Volcanoes',
+          description: 'Sustained summit lava lake effusion and elevated SO2 gas plume on Hawaiʻi Island.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-12T10:00:00Z', coordinates: [-155.29, 19.42], magnitudeValue: 2.8, magnitudeUnit: 'VEI' },
+            { date: '2026-12-14T10:00:00Z', coordinates: [-155.28, 19.41], magnitudeValue: 3.0, magnitudeUnit: 'VEI' },
+            { date: '2026-12-16T10:00:00Z', coordinates: [-155.29, 19.42], magnitudeValue: 3.1, magnitudeUnit: 'VEI' }
+          ]
+        },
+        {
+          id: 'SAMPLE_VOLC_SAKURAJIMA',
+          title: 'Sakurajima — Minamidake Ash Plume',
+          category: 'volcanoes',
+          categoryTitle: 'Volcanoes',
+          description: 'Vulcanian explosions venting ballistic ejecta and ash clouds across Kagoshima Bay.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-14T02:00:00Z', coordinates: [130.66, 31.59], magnitudeValue: 3200, magnitudeUnit: 'm ash' },
+            { date: '2026-12-16T14:00:00Z', coordinates: [130.66, 31.59], magnitudeValue: 3600, magnitudeUnit: 'm ash' }
+          ]
+        },
+        {
+          id: 'SAMPLE_VOLC_LEWOTOBI',
+          title: 'Mount Lewotobi Laki-Laki — Flores Arc',
+          category: 'volcanoes',
+          categoryTitle: 'Volcanoes',
+          description: 'High-altitude ash column and nocturnal pyroclastic glow across East Nusa Tenggara.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-13T09:00:00Z', coordinates: [122.77, -8.54], magnitudeValue: 5500, magnitudeUnit: 'm ash' },
+            { date: '2026-12-16T03:00:00Z', coordinates: [122.78, -8.54], magnitudeValue: 6200, magnitudeUnit: 'm ash' }
+          ]
+        },
+        {
+          id: 'SAMPLE_VOLC_POPOCATEPETL',
+          title: 'Popocatépetl — Central Mexican Volcanic Belt',
+          category: 'volcanoes',
+          categoryTitle: 'Volcanoes',
+          description: 'Intermittent dome degassing and moderate ash exhalations southeast of Mexico City.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-16T07:30:00Z', coordinates: [-98.62, 19.02], magnitudeValue: 6400, magnitudeUnit: 'm ash' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FIRE_ALBERTA',
+          title: 'Athabasca Boreal Fire Complex — Northern Alberta',
+          category: 'wildfires',
+          categoryTitle: 'Wildfires',
+          description: 'Multi-hotspot boreal crown fire perimeter tracked by VIIRS thermal bands.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-13T19:00:00Z', coordinates: [-112.9, 57.3], magnitudeValue: 18400, magnitudeUnit: 'ha' },
+            { date: '2026-12-15T19:00:00Z', coordinates: [-112.7, 57.4], magnitudeValue: 22900, magnitudeUnit: 'ha' },
+            { date: '2026-12-16T19:00:00Z', coordinates: [-112.6, 57.5], magnitudeValue: 25100, magnitudeUnit: 'ha' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FIRE_SIERRA',
+          title: 'Sierra Nevada Ridge Wildfire — California',
+          category: 'wildfires',
+          categoryTitle: 'Wildfires',
+          description: 'Timber-belt fire line advancing along steep western canyon ridges under offshore winds.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-14T21:00:00Z', coordinates: [-120.2, 38.1], magnitudeValue: 9200, magnitudeUnit: 'acres' },
+            { date: '2026-12-16T21:00:00Z', coordinates: [-120.1, 38.2], magnitudeValue: 13400, magnitudeUnit: 'acres' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FIRE_AEGEAN',
+          title: 'Peloponnese Dryland Brushfires — Greece',
+          category: 'wildfires',
+          categoryTitle: 'Wildfires',
+          description: 'Mediterranean scrubland thermal hotspots fanned by dry northern Etesian gusts.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-15T12:00:00Z', coordinates: [22.15, 37.55], magnitudeValue: 4800, magnitudeUnit: 'ha' },
+            { date: '2026-12-16T12:00:00Z', coordinates: [22.22, 37.62], magnitudeValue: 6100, magnitudeUnit: 'ha' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FIRE_PANTANAL',
+          title: 'Pantanal Basin Grassland Fires — Mato Grosso',
+          category: 'wildfires',
+          categoryTitle: 'Wildfires',
+          description: 'Clustered biomass burn scars across southern Pantanal floodplain corridors.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-14T15:00:00Z', coordinates: [-56.9, -17.4], magnitudeValue: 31200, magnitudeUnit: 'ha' },
+            { date: '2026-12-16T15:00:00Z', coordinates: [-56.7, -17.2], magnitudeValue: 35800, magnitudeUnit: 'ha' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FIRE_YAKUTIA',
+          title: 'Lena-Aldan Taiga Smoke Belt — Yakutia',
+          category: 'wildfires',
+          categoryTitle: 'Wildfires',
+          description: 'High-latitude larch forest combustion generating long-range aerosol plumes.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-16T05:00:00Z', coordinates: [128.4, 63.8], magnitudeValue: 41500, magnitudeUnit: 'ha' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FLOOD_BRAHMAPUTRA',
+          title: 'Brahmaputra-Jamuna Floodplain Surge — Bengal Basin',
+          category: 'floods',
+          categoryTitle: 'Floods',
+          description: 'Widespread alluvial inundation mapped by Sentinel-1 SAR across northern river braids.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-14T06:00:00Z', coordinates: [89.7, 24.8], magnitudeValue: 1850, magnitudeUnit: 'km2' },
+            { date: '2026-12-16T06:00:00Z', coordinates: [89.8, 25.0], magnitudeValue: 2140, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FLOOD_PARANA',
+          title: 'Paraná River Delta High-Water Crest — Entre Ríos',
+          category: 'floods',
+          categoryTitle: 'Floods',
+          description: 'Persistent upstream discharge swelling lowland wetlands along the lower Paraná corridor.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-15T18:00:00Z', coordinates: [-60.1, -32.6], magnitudeValue: 940, magnitudeUnit: 'km2' }
+          ]
+        },
+        {
+          id: 'SAMPLE_FLOOD_NIGER',
+          title: 'Inner Niger Delta Seasonal Inundation — Mali',
+          category: 'floods',
+          categoryTitle: 'Floods',
+          description: 'Expanded Sahelian floodplain lakes observed across the Mopti hydrological basin.',
+          sourceUrl: 'https://eonet.gsfc.nasa.gov/',
+          isSample: true,
+          geometry: [
+            { date: '2026-12-16T11:00:00Z', coordinates: [-4.2, 14.5], magnitudeValue: 1420, magnitudeUnit: 'km2' }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // STATE
+      // =========================================================================
+      const state = {
+        events: [],
+        liveEventsCache: null,
+        liveTimestamp: null,
+        dataMode: 'loading', // 'loading' | 'live' | 'sample'
+        offlineForced: false,
+
+        viewMode: 'globe', // 'globe' | 'map'
+        globeLon: 52,
+        globeLat: -10,
+        targetLon: 52,
+        targetLat: -10,
+        velLon: 0,
+        velLat: 0,
+        zoom: 1.0,
+        autoSpin: !REDUCED_MOTION,
+        mapPanX: 0,
+        mapPanY: 0,
+
+        selectedId: null,
+        hoveredId: null,
+        scrubIndex: 0,
+        scrubPlaying: false,
+        scrubTimer: 0,
+
+        activeCategory: 'all',
+        ledgerTab: 'all', // 'all' | 'watchlist'
+        searchQuery: '',
+        watchlist: new Set(),
+
+        cursorLon: null,
+        cursorLat: null,
+        dashOffset: 0
+      };
+
+      // =========================================================================
+      // DOM REFERENCES
+      // =========================================================================
+      const el = {
+        canvas: document.getElementById('atlas-canvas'),
+        tooltip: document.getElementById('map-tooltip'),
+        hudProj: document.getElementById('hud-proj-label'),
+        hudCoords: document.getElementById('hud-coords'),
+        statusBadge: document.getElementById('data-status-badge'),
+        statusText: document.getElementById('data-status-text'),
+        offlineToggle: document.getElementById('offline-toggle-btn'),
+        refreshLive: document.getElementById('refresh-live-btn'),
+
+        viewGlobeBtn: document.getElementById('view-globe-btn'),
+        viewMapBtn: document.getElementById('view-map-btn'),
+        spinToggleBtn: document.getElementById('spin-toggle-btn'),
+        zoomInBtn: document.getElementById('zoom-in-btn'),
+        zoomOutBtn: document.getElementById('zoom-out-btn'),
+        resetViewBtn: document.getElementById('reset-view-btn'),
+
+        scrubberPanel: document.getElementById('scrubber-panel'),
+        scrubberKicker: document.getElementById('scrubber-kicker'),
+        scrubberName: document.getElementById('scrubber-event-name'),
+        scrubberReadout: document.getElementById('scrubber-readout'),
+        scrubPlayBtn: document.getElementById('scrub-play-btn'),
+        scrubPrevBtn: document.getElementById('scrub-prev-btn'),
+        scrubRange: document.getElementById('scrub-range'),
+        scrubNextBtn: document.getElementById('scrub-next-btn'),
+        scrubLatestBtn: document.getElementById('scrub-latest-btn'),
+
+        dossierCard: document.getElementById('event-dossier'),
+        dossierCatPill: document.getElementById('dossier-cat-pill'),
+        dossierIdTag: document.getElementById('dossier-id-tag'),
+        dossierTitle: document.getElementById('dossier-title'),
+        dossierSampleNote: document.getElementById('dossier-sample-note'),
+        telLat: document.getElementById('tel-lat'),
+        telLon: document.getElementById('tel-lon'),
+        telUtc: document.getElementById('tel-utc'),
+        telMag: document.getElementById('tel-mag'),
+        dossierDesc: document.getElementById('dossier-desc'),
+        dossierPinBtn: document.getElementById('dossier-pin-btn'),
+        dossierFocusBtn: document.getElementById('dossier-focus-btn'),
+        dossierShareBtn: document.getElementById('dossier-share-btn'),
+        dossierExtLink: document.getElementById('dossier-ext-link'),
+
+        searchInput: document.getElementById('search-input'),
+        searchClearBtn: document.getElementById('search-clear-btn'),
+        catFilters: document.getElementById('cat-filters'),
+        tabAllBtn: document.getElementById('tab-all-btn'),
+        tabWatchlistBtn: document.getElementById('tab-watchlist-btn'),
+        exportJsonBtn: document.getElementById('export-json-btn'),
+        exportPngBtn: document.getElementById('export-png-btn'),
+        ledgerList: document.getElementById('ledger-list')
+      };
+
+      const ctx = el.canvas.getContext('2d');
+
+      // =========================================================================
+      // STORAGE & URL HASH HELPERS
+      // =========================================================================
+      function loadWatchlist() {
+        try {
+          const raw = localStorage.getItem(STORAGE_WATCHLIST_KEY);
+          if (!raw) return new Set();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return new Set(parsed.filter((x) => typeof x === 'string'));
+        } catch {}
+        return new Set();
+      }
+
+      function saveWatchlist() {
+        try {
+          localStorage.setItem(STORAGE_WATCHLIST_KEY, JSON.stringify([...state.watchlist]));
+        } catch {}
+      }
+
+      function parseHashParams() {
+        const hash = window.location.hash.replace(/^#/, '');
+        const params = new URLSearchParams(hash);
+        const view = params.get('view');
+        const eventId = params.get('event');
+        return {
+          view: view === 'map' || view === 'globe' ? view : null,
+          eventId: eventId || null
+        };
+      }
+
+      function syncUrlHash() {
+        const params = new URLSearchParams();
+        if (state.selectedId) params.set('event', state.selectedId);
+        params.set('view', state.viewMode);
+        const nextHash = '#' + params.toString();
+        if (window.location.hash !== nextHash) {
+          try {
+            history.replaceState(null, '', nextHash);
+          } catch {}
+        }
+      }
+
+      // =========================================================================
+      // NORMALIZATION & DATA LOADING (NASA EONET v3 + FALLBACK)
+      // =========================================================================
+      function extractPointCoords(geom) {
+        if (!geom || !geom.coordinates) return null;
+        if (geom.type === 'Polygon' && Array.isArray(geom.coordinates[0])) {
+          const ring = geom.coordinates[0];
+          if (!ring.length) return null;
+          let sumLon = 0;
+          let sumLat = 0;
+          for (const pt of ring) {
+            sumLon += Number(pt[0]) || 0;
+            sumLat += Number(pt[1]) || 0;
+          }
+          return [sumLon / ring.length, sumLat / ring.length];
+        }
+        if (Array.isArray(geom.coordinates) && geom.coordinates.length >= 2) {
+          const lon = Number(geom.coordinates[0]);
+          const lat = Number(geom.coordinates[1]);
+          if (Number.isFinite(lon) && Number.isFinite(lat)) return [lon, lat];
+        }
+        return null;
+      }
+
+      function mapCategoryId(rawId) {
+        if (rawId && CATEGORIES[rawId]) return rawId;
+        if (rawId === 'dustHaze' || rawId === 'drought') return 'wildfires';
+        if (rawId === 'landslides' || rawId === 'earthquakes') return 'volcanoes';
+        if (rawId === 'snow') return 'seaLakeIce';
+        return 'severeStorms';
+      }
+
+      function normalizeEonetPayload(json) {
+        if (!json || !Array.isArray(json.events)) return [];
+        const out = [];
+        for (const ev of json.events) {
+          if (!ev || !ev.id || !ev.title || !Array.isArray(ev.geometry)) continue;
+          const pts = [];
+          for (const g of ev.geometry) {
+            const coords = extractPointCoords(g);
+            if (!coords) continue;
+            pts.push({
+              date: g.date || new Date().toISOString(),
+              coordinates: coords,
+              magnitudeValue: g.magnitudeValue != null ? Number(g.magnitudeValue) : null,
+              magnitudeUnit: g.magnitudeUnit || ''
+            });
+          }
+          if (!pts.length) continue;
+          pts.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+
+          const rawCat = ev.categories && ev.categories[0] ? ev.categories[0] : { id: 'severeStorms', title: 'Natural Hazard' };
+          const catId = mapCategoryId(rawCat.id);
+          const catMeta = CATEGORIES[catId] || CATEGORIES.severeStorms;
+          const sourceUrl = (ev.sources && ev.sources[0] && /^https?:\/\//i.test(ev.sources[0].url))
+            ? ev.sources[0].url
+            : (ev.link && /^https?:\/\//i.test(ev.link) ? ev.link : 'https://eonet.gsfc.nasa.gov/');
+
+          out.push({
+            id: String(ev.id),
+            title: String(ev.title),
+            category: catId,
+            categoryTitle: rawCat.title || catMeta.label,
+            description: ev.description ? String(ev.description) : `${catMeta.label} telemetry logged via NASA Earth Observatory Natural Event Tracker (EONET v3).`,
+            sourceUrl,
+            isSample: false,
+            geometry: pts
+          });
+        }
+        return out;
+      }
+
+      function normalizeSampleDataset() {
+        return SAMPLE_EVENTS.map((ev) => ({
+          ...ev,
+          geometry: ev.geometry
+            .map((g) => ({ ...g, coordinates: [...g.coordinates] }))
+            .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+        }));
+      }
+
+      function formatUtcShort(isoStr) {
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+      }
+
+      function formatTimeOnlyUtc(date) {
+        return date.toISOString().slice(11, 16) + ' UTC';
+      }
+
+      function formatLat(lat) {
+        const hemi = lat >= 0 ? 'N' : 'S';
+        return `${Math.abs(lat).toFixed(2)}° ${hemi}`;
+      }
+
+      function formatLon(lon) {
+        const norm = ((lon + 180) % 360 + 360) % 360 - 180;
+        const hemi = norm >= 0 ? 'E' : 'W';
+        return `${Math.abs(norm).toFixed(2)}° ${hemi}`;
+      }
+
+      function pickInitialEvent(events, preferredId) {
+        if (preferredId) {
+          const hit = events.find((e) => e.id === preferredId);
+          if (hit) return hit;
+        }
+        // Prefer richest multi-point trajectory so track scrubber shines immediately
+        let best = events[0] || null;
+        for (const ev of events) {
+          if (!best || ev.geometry.length > best.geometry.length) {
+            best = ev;
+          }
+        }
+        return best;
+      }
+
+      function applyDataset(events, mode, preferredId) {
+        state.events = events;
+        state.dataMode = mode;
+        const currentStillExists = state.selectedId && events.some((e) => e.id === state.selectedId);
+        const chosen = currentStillExists
+          ? events.find((e) => e.id === state.selectedId)
+          : pickInitialEvent(events, preferredId);
+
+        if (chosen) {
+          selectEvent(chosen.id, { focusMap: !currentStillExists, updateHash: false });
+        } else {
+          state.selectedId = null;
+        }
+
+        updateStatusBadge();
+        renderCategoryFilters();
+        renderLedger();
+        renderDossier();
+        renderScrubber();
+      }
+
+      function updateStatusBadge() {
+        el.statusBadge.classList.remove('is-live', 'is-sample', 'is-loading');
+        if (state.dataMode === 'live' && !state.offlineForced) {
+          el.statusBadge.classList.add('is-live');
+          const stamp = state.liveTimestamp ? ` · ${formatTimeOnlyUtc(state.liveTimestamp)}` : '';
+          el.statusText.textContent = `Live NASA EONET${stamp}`;
+        } else if (state.dataMode === 'loading' && !state.offlineForced) {
+          el.statusBadge.classList.add('is-loading');
+          el.statusText.textContent = 'Syncing NASA EONET…';
+        } else {
+          el.statusBadge.classList.add('is-sample');
+          el.statusText.textContent = 'Sample / Simulated data';
+        }
+        el.offlineToggle.setAttribute('aria-pressed', state.offlineForced ? 'true' : 'false');
+        const compact = window.innerWidth <= 560;
+        if (compact) {
+          el.offlineToggle.textContent = state.offlineForced ? 'Sample: ON' : 'Sample Mode';
+        } else {
+          el.offlineToggle.textContent = state.offlineForced ? 'Offline Sample Mode: ON' : 'Offline Sample Mode';
+        }
+      }
+
+      async function fetchLiveEonet(preferredId = null) {
+        if (state.offlineForced) {
+          applyDataset(normalizeSampleDataset(), 'sample', preferredId);
+          return;
+        }
+
+        state.dataMode = 'loading';
+        updateStatusBadge();
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
+
+        try {
+          const res = await fetch(EONET_URL, {
+            method: 'GET',
+            mode: 'cors',
+            cache: 'no-store',
+            signal: controller.signal
+          });
+          clearTimeout(timeoutId);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const normalized = normalizeEonetPayload(json);
+          if (!normalized.length) throw new Error('Empty EONET feed');
+          state.liveEventsCache = normalized;
+          state.liveTimestamp = new Date();
+          if (!state.offlineForced) {
+            applyDataset(normalized, 'live', preferredId);
+          }
+        } catch (_err) {
+          clearTimeout(timeoutId);
+          if (!state.offlineForced) {
+            applyDataset(normalizeSampleDataset(), 'sample', preferredId);
+          }
+        }
+      }
+
+      // =========================================================================
+      // SELECTION, FILTERING & SCRUBBER LOGIC
+      // =========================================================================
+      function getSelectedEvent() {
+        return state.events.find((e) => e.id === state.selectedId) || null;
+      }
+
+      function getFilteredEvents() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.events.filter((ev) => {
+          if (state.ledgerTab === 'watchlist' && !state.watchlist.has(ev.id)) return false;
+          if (state.activeCategory !== 'all' && ev.category !== state.activeCategory) return false;
+          if (!q) return true;
+          return (
+            ev.title.toLowerCase().includes(q) ||
+            ev.categoryTitle.toLowerCase().includes(q) ||
+            ev.id.toLowerCase().includes(q) ||
+            ev.description.toLowerCase().includes(q)
+          );
+        });
+      }
+
+      function stopScrubPlayback() {
+        state.scrubPlaying = false;
+        if (state.scrubTimer) {
+          clearInterval(state.scrubTimer);
+          state.scrubTimer = 0;
+        }
+      }
+
+      function selectEvent(id, { focusMap = true, updateHash = true } = {}) {
+        const ev = state.events.find((e) => e.id === id);
+        if (!ev) return;
+        stopScrubPlayback();
+        state.selectedId = ev.id;
+        state.scrubIndex = ev.geometry.length - 1;
+
+        if (focusMap) {
+          const latest = ev.geometry[state.scrubIndex];
+          focusCoordinates(latest.coordinates[0], latest.coordinates[1]);
+        }
+
+        if (updateHash) syncUrlHash();
+        renderDossier();
+        renderScrubber();
+        renderLedger();
+      }
+
+      function focusCoordinates(lon, lat) {
+        if (state.viewMode === 'globe') {
+          state.autoSpin = false;
+          updateSpinButton();
+          state.targetLon = lon;
+          state.targetLat = Math.max(-80, Math.min(80, lat));
+          state.velLon = 0;
+          state.velLat = 0;
+        } else {
+          // Pan flat map toward coordinates when zoomed
+          state.mapPanX = -lon / 180;
+          state.mapPanY = lat / 90;
+        }
+      }
+
+      function toggleWatchlist(id) {
+        if (!id) return;
+        if (state.watchlist.has(id)) {
+          state.watchlist.delete(id);
+        } else {
+          state.watchlist.add(id);
+        }
+        saveWatchlist();
+        renderDossier();
+        renderLedger();
+      }
+
+      // =========================================================================
+      // UI RENDERERS
+      // =========================================================================
+      function categorySvg(catId, color) {
+        switch (catId) {
+          case 'volcanoes':
+            return `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,2 14,14 2,14" fill="${color}"/><circle cx="8" cy="2.2" r="1.5" fill="${color}"/></svg>`;
+          case 'severeStorms':
+            return `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="2.2" fill="${color}" stroke="none"/><path d="M8 2.5C11.5 2.5 13.5 5 13.5 8"/><path d="M8 13.5C4.5 13.5 2.5 11 2.5 8"/></svg>`;
+          case 'wildfires':
+            return `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,8 8,14.5 2.5,8" fill="${color}"/></svg>`;
+          case 'seaLakeIce':
+            return `<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,1.5 13.5,5 12,13 4,13 2.5,5" fill="${color}"/></svg>`;
+          default:
+            return `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="${color}" stroke-width="1.8" aria-hidden="true"><path d="M2 6c2-1.5 4 1.5 6 0s4-1.5 6 0"/><path d="M2 10.5c2-1.5 4 1.5 6 0s4-1.5 6 0"/></svg>`;
+        }
+      }
+
+      function renderCategoryFilters() {
+        const counts = { all: state.events.length };
+        for (const k of Object.keys(CATEGORIES)) {
+          if (k !== 'all') counts[k] = 0;
+        }
+        for (const ev of state.events) {
+          counts[ev.category] = (counts[ev.category] || 0) + 1;
+        }
+
+        el.catFilters.innerHTML = Object.values(CATEGORIES).map((cat) => {
+          const active = state.activeCategory === cat.id ? 'is-active' : '';
+          const dot = cat.id === 'all'
+            ? ''
+            : `<span style="width:7px;height:7px;border-radius:50%;background:${cat.color};display:inline-block;"></span>`;
+          return `<button type="button" class="filter-pill ${active}" data-cat="${cat.id}">${dot}${cat.label} <span class="filter-count">${counts[cat.id] || 0}</span></button>`;
+        }).join('');
+      }
+
+      function renderDossier() {
+        const ev = getSelectedEvent();
+        if (!ev) {
+          el.dossierTitle.textContent = 'No hazard selected';
+          el.dossierIdTag.textContent = '—';
+          el.telLat.textContent = '—';
+          el.telLon.textContent = '—';
+          el.telUtc.textContent = '—';
+          el.telMag.textContent = '—';
+          el.dossierDesc.textContent = 'Select any marker on the atlas or entry in the ledger to inspect telemetry.';
+          el.dossierSampleNote.hidden = true;
+          return;
+        }
+
+        const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+        const pt = ev.geometry[Math.min(state.scrubIndex, ev.geometry.length - 1)];
+        const pinned = state.watchlist.has(ev.id);
+
+        el.dossierCard.style.borderTopColor = cat.color;
+        el.dossierCatPill.style.background = cat.color;
+        el.dossierCatPill.textContent = ev.categoryTitle;
+        el.dossierIdTag.textContent = ev.id;
+        el.dossierTitle.textContent = ev.title;
+        el.dossierSampleNote.hidden = !ev.isSample;
+
+        el.telLat.textContent = formatLat(pt.coordinates[1]);
+        el.telLon.textContent = formatLon(pt.coordinates[0]);
+        el.telUtc.textContent = formatUtcShort(pt.date);
+
+        const magStr = pt.magnitudeValue != null
+          ? `${pt.magnitudeValue} ${pt.magnitudeUnit}`.trim()
+          : 'Unreported';
+        const trackStr = ev.geometry.length > 1 ? `${ev.geometry.length} pts` : '1 pt';
+        el.telMag.textContent = `${magStr} · ${trackStr}`;
+
+        el.dossierDesc.textContent = ev.description;
+        el.dossierPinBtn.classList.toggle('is-pinned', pinned);
+        el.dossierPinBtn.textContent = pinned ? '★ Pinned' : '☆ Pin to Watchlist';
+        el.dossierExtLink.href = ev.sourceUrl;
+      }
+
+      function renderScrubber() {
+        const ev = getSelectedEvent();
+        if (!ev) {
+          el.scrubberName.textContent = 'No event selected';
+          el.scrubberReadout.textContent = '—';
+          el.scrubRange.disabled = true;
+          el.scrubPlayBtn.disabled = true;
+          el.scrubPrevBtn.disabled = true;
+          el.scrubNextBtn.disabled = true;
+          el.scrubLatestBtn.disabled = true;
+          return;
+        }
+
+        const total = ev.geometry.length;
+        const idx = Math.max(0, Math.min(state.scrubIndex, total - 1));
+        state.scrubIndex = idx;
+        const pt = ev.geometry[idx];
+        const mag = pt.magnitudeValue != null ? ` · ${`${pt.magnitudeValue} ${pt.magnitudeUnit}`.trim()}` : '';
+
+        el.scrubberName.textContent = ev.title;
+        el.scrubberKicker.textContent = total > 1 ? `TRACK ${idx + 1} / ${total}` : 'SINGLE FIX';
+        el.scrubberReadout.textContent = `${formatUtcShort(pt.date)} · ${formatLat(pt.coordinates[1])}, ${formatLon(pt.coordinates[0])}${mag}`;
+
+        el.scrubRange.min = '0';
+        el.scrubRange.max = String(Math.max(0, total - 1));
+        el.scrubRange.value = String(idx);
+
+        const isMulti = total > 1;
+        el.scrubRange.disabled = !isMulti;
+        el.scrubPlayBtn.disabled = !isMulti;
+        el.scrubPrevBtn.disabled = !isMulti || idx <= 0;
+        el.scrubNextBtn.disabled = !isMulti || idx >= total - 1;
+        el.scrubLatestBtn.disabled = !isMulti || idx === total - 1;
+
+        el.scrubPlayBtn.classList.toggle('is-playing', state.scrubPlaying);
+        el.scrubPlayBtn.textContent = state.scrubPlaying ? '⏸ Pause' : '▶ Play';
+      }
+
+      function renderLedger() {
+        const watchlistVisibleCount = state.events.filter((e) => state.watchlist.has(e.id)).length;
+        el.tabAllBtn.textContent = `All Feed (${state.events.length})`;
+        el.tabWatchlistBtn.textContent = `Watchlist (${watchlistVisibleCount})`;
+        el.tabAllBtn.classList.toggle('is-active', state.ledgerTab === 'all');
+        el.tabWatchlistBtn.classList.toggle('is-active', state.ledgerTab === 'watchlist');
+        el.tabAllBtn.setAttribute('aria-selected', state.ledgerTab === 'all' ? 'true' : 'false');
+        el.tabWatchlistBtn.setAttribute('aria-selected', state.ledgerTab === 'watchlist' ? 'true' : 'false');
+
+        const filtered = getFilteredEvents();
+        if (!filtered.length) {
+          el.ledgerList.innerHTML = state.ledgerTab === 'watchlist'
+            ? '<div class="empty-ledger">Your watchlist is empty for this view. Click ☆ on any hazard to pin it here.</div>'
+            : '<div class="empty-ledger">No hazards match the active category or search filter.</div>';
+          return;
+        }
+
+        el.ledgerList.innerHTML = filtered.map((ev) => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+          const latest = ev.geometry[ev.geometry.length - 1];
+          const isSelected = ev.id === state.selectedId;
+          const isPinned = state.watchlist.has(ev.id);
+          const trackBadge = ev.geometry.length > 1
+            ? `<span class="track-pill">${ev.geometry.length} pts</span>`
+            : '';
+
+          return `
+            <div class="event-row ${isSelected ? 'is-selected' : ''}" data-id="${escapeHtml(ev.id)}" tabindex="0" role="button" aria-pressed="${isSelected}">
+              <div class="row-emblem">${categorySvg(ev.category, cat.color)}</div>
+              <div class="row-main">
+                <div class="row-title">${escapeHtml(ev.title)}</div>
+                <div class="row-meta">
+                  <span>${formatLat(latest.coordinates[1])}, ${formatLon(latest.coordinates[0])}</span>
+                  <span>·</span>
+                  <span>${latest.date.slice(0, 10)}</span>
+                  ${trackBadge}
+                </div>
+              </div>
+              <button type="button" class="pin-icon-btn ${isPinned ? 'is-pinned' : ''}" data-pin-id="${escapeHtml(ev.id)}" aria-label="${isPinned ? 'Unpin from watchlist' : 'Pin to watchlist'}" title="${isPinned ? 'Unpin' : 'Pin to watchlist'}">
+                ${isPinned ? '★' : '☆'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function updateSpinButton() {
+        el.spinToggleBtn.disabled = state.viewMode !== 'globe';
+        el.spinToggleBtn.setAttribute('aria-pressed', state.viewMode === 'globe' && state.autoSpin ? 'true' : 'false');
+      }
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        el.viewGlobeBtn.classList.toggle('is-active', mode === 'globe');
+        el.viewMapBtn.classList.toggle('is-active', mode === 'map');
+        updateSpinButton();
+        if (mode === 'map') {
+          state.zoom = Math.max(1.0, state.zoom);
+        }
+        syncUrlHash();
+      }
+
+      // =========================================================================
+      // PROJECTIONS & 3D SPHERICAL HORIZON CLIPPER
+      // =========================================================================
+      function projectGlobePoint(lon, lat, cx, cy, R) {
+        const l0 = state.globeLon * DEG2RAD;
+        const p0 = state.globeLat * DEG2RAD;
+        const l = lon * DEG2RAD;
+        const p = lat * DEG2RAD;
+        const dl = l - l0;
+        const cp = Math.cos(p);
+        const sp = Math.sin(p);
+        const cp0 = Math.cos(p0);
+        const sp0 = Math.sin(p0);
+        const x = cp * Math.sin(dl);
+        const y = cp0 * sp - sp0 * cp * Math.cos(dl);
+        const z = sp0 * sp + cp0 * cp * Math.cos(dl);
+        return {
+          x: cx + R * x,
+          y: cy - R * y,
+          z,
+          nx: x,
+          ny: y
+        };
+      }
+
+      function rotateUnitVecToCamera(v) {
+        // v is unit sphere vector (cosLat*cosLon, cosLat*sinLon, sinLat)
+        const l0 = state.globeLon * DEG2RAD;
+        const p0 = state.globeLat * DEG2RAD;
+        const cl0 = Math.cos(l0);
+        const sl0 = Math.sin(l0);
+        const cp0 = Math.cos(p0);
+        const sp0 = Math.sin(p0);
+
+        // Rotate around Z by -l0 so l0 lies in X-Z plane
+        const rx = v.x * cl0 + v.y * sl0;
+        const ry = -v.x * sl0 + v.y * cl0;
+        const rz = v.z;
+
+        // Camera coords: +X right (ry), +Y up (cp0*rz - sp0*rx), +Z toward viewer (sp0*rz + cp0*rx)
+        return {
+          x: ry,
+          y: cp0 * rz - sp0 * rx,
+          z: sp0 * rz + cp0 * rx
+        };
+      }
+
+      function traceSphericalClippedRing(ringVecs, cx, cy, R) {
+        const n = ringVecs.length;
+        const cam = new Array(n);
+        let visCount = 0;
+
+        for (let i = 0; i < n; i++) {
+          const p = rotateUnitVecToCamera(ringVecs[i]);
+          // Avoid exact zero to guarantee clean parity of horizon crossings
+          if (Math.abs(p.z) < 1e-6) p.z = p.z >= 0 ? 1e-6 : -1e-6;
+          if (p.z > 0) visCount++;
+          cam[i] = p;
+        }
+
+        if (visCount === 0) return false;
+
+        if (visCount === n) {
+          ctx.moveTo(cx + R * cam[0].x, cy - R * cam[0].y);
+          for (let i = 1; i < n; i++) {
+            ctx.lineTo(cx + R * cam[i].x, cy - R * cam[i].y);
+          }
+          ctx.closePath();
+          return true;
+        }
+
+        // Collect clipped segments starting inside or crossing z = 0
+        const segments = [];
+        let currentPts = [];
+        let entryAngle = null;
+
+        // Find an invisible start index so the first segment never splits across index 0
+        let startIdx = 0;
+        for (let i = 0; i < n; i++) {
+          if (cam[i].z < 0) {
+            startIdx = i;
+            break;
+          }
+        }
+
+        for (let k = 0; k < n; k++) {
+          const i = (startIdx + k) % n;
+          const j = (startIdx + k + 1) % n;
+          const a = cam[i];
+          const b = cam[j];
+          const aVis = a.z > 0;
+          const bVis = b.z > 0;
+
+          if (aVis) {
+            currentPts.push(a);
+          }
+
+          if (aVis !== bVis) {
+            const t = a.z / (a.z - b.z);
+            let ix = a.x + t * (b.x - a.x);
+            let iy = a.y + t * (b.y - a.y);
+            const len = Math.hypot(ix, iy) || 1;
+            ix /= len;
+            iy /= len;
+            const mathAngle = Math.atan2(iy, ix);
+            const pt = { x: ix, y: iy, z: 0 };
+
+            if (!aVis && bVis) {
+              // Entering visible hemisphere
+              entryAngle = mathAngle;
+              currentPts = [pt];
+            } else if (aVis && !bVis) {
+              // Exiting visible hemisphere
+              currentPts.push(pt);
+              segments.push({
+                entryAngle,
+                exitAngle: mathAngle,
+                pts: currentPts
+              });
+              currentPts = [];
+              entryAngle = null;
+            }
+          }
+        }
+
+        if (!segments.length) return false;
+
+        // Build sorted intersection list in CCW math angle order (-PI, PI]
+        const intersections = [];
+        segments.forEach((seg, idx) => {
+          intersections.push({ type: 'exit', angle: seg.exitAngle, segIdx: idx });
+          intersections.push({ type: 'entry', angle: seg.entryAngle, segIdx: idx });
+        });
+        intersections.sort((a, b) => a.angle - b.angle);
+
+        const nextEntryMap = new Map();
+        for (let i = 0; i < intersections.length; i++) {
+          const item = intersections[i];
+          if (item.type === 'exit') {
+            // Walk forward CCW (with wraparound) to locate next entry
+            for (let step = 1; step <= intersections.length; step++) {
+              const cand = intersections[(i + step) % intersections.length];
+              if (cand.type === 'entry') {
+                nextEntryMap.set(item.segIdx, cand.segIdx);
+                break;
+              }
+            }
+          }
+        }
+
+        const visited = new Array(segments.length).fill(false);
+        for (let s = 0; s < segments.length; s++) {
+          if (visited[s]) continue;
+          let cur = s;
+          let guard = 0;
+          let started = false;
+          while (!visited[cur] && guard <= segments.length) {
+            visited[cur] = true;
+            guard++;
+            const seg = segments[cur];
+            const first = seg.pts[0];
+            if (!started) {
+              ctx.moveTo(cx + R * first.x, cy - R * first.y);
+              started = true;
+            } else {
+              ctx.lineTo(cx + R * first.x, cy - R * first.y);
+            }
+            for (let p = 1; p < seg.pts.length; p++) {
+              ctx.lineTo(cx + R * seg.pts[p].x, cy - R * seg.pts[p].y);
+            }
+            const nextSegIdx = nextEntryMap.get(cur);
+            if (nextSegIdx === undefined) break;
+            // Canvas arc goes from -exitAngle to -entryAngle with anticlockwise = true (CCW in math coords)
+            ctx.arc(cx, cy, R, -seg.exitAngle, -segments[nextSegIdx].entryAngle, true);
+            cur = nextSegIdx;
+          }
+          ctx.closePath();
+        }
+        return true;
+      }
+
+      function getMapRect(w, h) {
+        const padX = w < 520 ? 18 : 30;
+        const padY = w < 520 ? 18 : 26;
+        const availW = w - padX * 2;
+        const availH = h - padY * 2;
+        // 2:1 Equirectangular aspect ratio at zoom = 1
+        let baseW = availW;
+        let baseH = baseW / 2;
+        if (baseH > availH) {
+          baseH = availH;
+          baseW = baseH * 2;
+        }
+        const drawW = baseW * state.zoom;
+        const drawH = baseH * state.zoom;
+        const maxPanX = Math.max(0, (drawW - availW) * 0.5);
+        const maxPanY = Math.max(0, (drawH - availH) * 0.5);
+        const ox = (w - drawW) * 0.5 + Math.max(-maxPanX, Math.min(maxPanX, state.mapPanX * (drawW * 0.5)));
+        const oy = (h - drawH) * 0.5 + Math.max(-maxPanY, Math.min(maxPanY, state.mapPanY * (drawH * 0.5)));
+        return { x: ox, y: oy, w: drawW, h: drawH, viewX: padX, viewY: padY, viewW: availW, viewH: availH };
+      }
+
+      function normalizeLonPreserving180(lon) {
+        if (lon >= -180 && lon <= 180) return lon;
+        return ((lon + 180) % 360 + 360) % 360 - 180;
+      }
+
+      function projectMapPoint(lon, lat, rect, preserveEdge = false) {
+        const normLon = preserveEdge ? normalizeLonPreserving180(lon) : (((lon + 180) % 360 + 360) % 360 - 180);
+        return {
+          x: rect.x + ((normLon + 180) / 360) * rect.w,
+          y: rect.y + ((90 - lat) / 180) * rect.h
+        };
+      }
+
+      function inverseProject(screenX, screenY, w, h) {
+        if (state.viewMode === 'globe') {
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const baseScale = w < 480 ? 0.34 : 0.41;
+          const R = Math.min(w, h) * baseScale * state.zoom;
+          const dx = (screenX - cx) / R;
+          const dy = -(screenY - cy) / R;
+          const rho = Math.hypot(dx, dy);
+          if (rho > 1) return null;
+          const c = Math.asin(rho);
+          const p0 = state.globeLat * DEG2RAD;
+          const l0 = state.globeLon * DEG2RAD;
+          const sinC = Math.sin(c);
+          const cosC = Math.cos(c);
+          const lat = rho === 0 ? p0 : Math.asin(cosC * Math.sin(p0) + (dy * sinC * Math.cos(p0)) / rho);
+          const lon = l0 + Math.atan2(dx * sinC, rho * Math.cos(p0) * cosC - dy * Math.sin(p0) * sinC);
+          let lonDeg = ((lon * RAD2DEG + 180) % 360 + 360) % 360 - 180;
+          return { lon: lonDeg, lat: lat * RAD2DEG };
+        } else {
+          const rect = getMapRect(w, h);
+          if (screenX < rect.x || screenX > rect.x + rect.w || screenY < rect.y || screenY > rect.y + rect.h) {
+            return null;
+          }
+          const lon = ((screenX - rect.x) / rect.w) * 360 - 180;
+          const lat = 90 - ((screenY - rect.y) / rect.h) * 180;
+          return { lon, lat };
+        }
+      }
+
+      // =========================================================================
+      // CANVAS RENDERING ENGINE
+      // =========================================================================
+      let projectedHotspots = [];
+
+      function drawHazardSymbol(x, y, catId, color, radius, isSelected, isHovered) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (isSelected) {
+          const pulse = REDUCED_MOTION ? 1.5 : 1.3 + 0.35 * Math.sin(performance.now() * 0.005);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 2.1 * pulse, 0, Math.PI * 2);
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.32;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.55, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 242, 232, 0.92)';
+          ctx.fill();
+          ctx.strokeStyle = '#1b2426';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        } else if (isHovered) {
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 242, 232, 0.9)';
+          ctx.fill();
+        }
+
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#f4f2e8';
+        ctx.lineWidth = 1.1;
+
+        if (catId === 'volcanoes') {
+          const r = radius * 1.05;
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 1.1);
+          ctx.lineTo(r * 0.95, r * 0.85);
+          ctx.lineTo(-r * 0.95, r * 0.85);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (catId === 'wildfires') {
+          const r = radius * 1.05;
+          ctx.beginPath();
+          ctx.moveTo(0, -r * 1.1);
+          ctx.lineTo(r * 0.95, 0);
+          ctx.lineTo(0, r * 1.1);
+          ctx.lineTo(-r * 0.95, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (catId === 'seaLakeIce') {
+          const r = radius * 0.98;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.lineTo(r * 0.9, -r * 0.35);
+          ctx.lineTo(r * 0.65, r * 0.85);
+          ctx.lineTo(-r * 0.65, r * 0.85);
+          ctx.lineTo(-r * 0.9, -r * 0.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (catId === 'floods') {
+          const r = radius * 0.95;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(-r, -r * 0.72, r * 2, r * 1.44, 2) : ctx.rect(-r, -r * 0.72, r * 2, r * 1.44);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.strokeStyle = '#f4f2e8';
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(-r * 0.6, 0);
+          ctx.lineTo(r * 0.6, 0);
+          ctx.stroke();
+        } else {
+          // Severe storms circle + core dot
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.92, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * 0.32, 0, Math.PI * 2);
+          ctx.fillStyle = '#f4f2e8';
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function renderGlobe(w, h) {
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const baseScale = w < 480 ? 0.34 : 0.41;
+        const R = Math.min(w, h) * baseScale * state.zoom;
+
+        // Survey plate paper field
+        ctx.fillStyle = '#e7e4d7';
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle drafting crosshairs behind sphere
+        ctx.strokeStyle = 'rgba(122, 116, 98, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - R - 22, cy);
+        ctx.lineTo(cx + R + 22, cy);
+        ctx.moveTo(cx, cy - R - 22);
+        ctx.lineTo(cx, cy + R + 22);
+        ctx.stroke();
+
+        // Sphere drop shadow
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx + 4, cy + 7, R, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(27, 36, 38, 0.09)';
+        ctx.fill();
+        ctx.restore();
+
+        // Clip everything strictly inside ocean disc
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Ocean radial parchment relief gradient
+        const grad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.25, R * 0.1, cx, cy, R);
+        grad.addColorStop(0, '#eaf1ef');
+        grad.addColorStop(0.75, '#e4ecea');
+        grad.addColorStop(1, '#cfdedb');
+        ctx.fillStyle = grad;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+        // Graticule meridians (every 30 deg) and parallels (every 30 deg)
+        ctx.lineWidth = 0.85;
+        for (let lon = -150; lon <= 180; lon += 30) {
+          ctx.beginPath();
+          ctx.strokeStyle = lon === 0 ? 'rgba(122, 116, 98, 0.34)' : '#c5d6d3';
+          let penDown = false;
+          for (let lat = -88; lat <= 88; lat += 4) {
+            const pt = projectGlobePoint(lon, lat, cx, cy, R);
+            if (pt.z > 0) {
+              if (!penDown) {
+                ctx.moveTo(pt.x, pt.y);
+                penDown = true;
+              } else {
+                ctx.lineTo(pt.x, pt.y);
+              }
+            } else {
+              penDown = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          ctx.strokeStyle = lat === 0 ? 'rgba(122, 116, 98, 0.38)' : '#c5d6d3';
+          if (lat === 0) ctx.setLineDash([4, 3]);
+          else ctx.setLineDash([]);
+          let penDown = false;
+          for (let lon = -180; lon <= 180; lon += 4) {
+            const pt = projectGlobePoint(lon, lat, cx, cy, R);
+            if (pt.z > 0) {
+              if (!penDown) {
+                ctx.moveTo(pt.x, pt.y);
+                penDown = true;
+              } else {
+                ctx.lineTo(pt.x, pt.y);
+              }
+            } else {
+              penDown = false;
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Landmass coastal bathymetry halo + olive-sand fill + sepia coastline
+        ctx.beginPath();
+        for (const ring of SPHERE_RINGS) {
+          traceSphericalClippedRing(ring, cx, cy, R);
+        }
+        ctx.save();
+        ctx.strokeStyle = '#c5d7d4';
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#d9d4c1';
+        ctx.fill();
+        ctx.strokeStyle = '#7a7462';
+        ctx.lineWidth = 1.05;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Render trajectory & event markers inside globe disc
+        const visibleEvents = getFilteredEvents();
+        const selectedEv = getSelectedEvent();
+        projectedHotspots = [];
+
+        // Draw trajectories for multi-point events (selected prominently, others subtle)
+        for (const ev of visibleEvents) {
+          if (ev.geometry.length < 2) continue;
+          const isSel = ev.id === state.selectedId;
+          if (!isSel && state.zoom < 1.35) continue;
+          drawGlobeTrajectory(ev, cx, cy, R, isSel);
+        }
+        if (selectedEv && selectedEv.geometry.length >= 2 && !visibleEvents.some((e) => e.id === selectedEv.id)) {
+          drawGlobeTrajectory(selectedEv, cx, cy, R, true);
+        }
+
+        // Draw point markers (selected last so it stays on top)
+        const drawList = visibleEvents.filter((e) => e.id !== state.selectedId);
+        if (selectedEv) drawList.push(selectedEv);
+
+        for (const ev of drawList) {
+          const isSel = ev.id === state.selectedId;
+          const ptIdx = isSel ? Math.min(state.scrubIndex, ev.geometry.length - 1) : ev.geometry.length - 1;
+          const pt = ev.geometry[ptIdx];
+          const p = projectGlobePoint(pt.coordinates[0], pt.coordinates[1], cx, cy, R);
+          if (p.z <= 0.01) continue;
+
+          const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+          const radius = isSel ? 7.2 : 5.4;
+          drawHazardSymbol(p.x, p.y, ev.category, cat.color, radius, isSel, ev.id === state.hoveredId);
+          projectedHotspots.push({ ev, x: p.x, y: p.y, radius: radius + 7, pt });
+        }
+
+        // Subtle atmospheric rim shading inside disc
+        const rimGrad = ctx.createRadialGradient(cx, cy, R * 0.86, cx, cy, R);
+        rimGrad.addColorStop(0, 'rgba(27, 36, 38, 0)');
+        rimGrad.addColorStop(1, 'rgba(122, 116, 98, 0.14)');
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+        ctx.restore(); // end disc clip
+
+        // Crisp sepia outer limb
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.strokeStyle = '#7a7462';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+
+      function drawGlobeTrajectory(ev, cx, cy, R, isSelected) {
+        const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+        const pts = ev.geometry;
+        const scrubIdx = isSelected ? Math.min(state.scrubIndex, pts.length - 1) : pts.length - 1;
+
+        // Past/active leg
+        ctx.save();
+        ctx.beginPath();
+        let pen = false;
+        for (let i = 0; i <= scrubIdx; i++) {
+          const p = projectGlobePoint(pts[i].coordinates[0], pts[i].coordinates[1], cx, cy, R);
+          if (p.z > 0) {
+            if (!pen) {
+              ctx.moveTo(p.x, p.y);
+              pen = true;
+            } else {
+              ctx.lineTo(p.x, p.y);
+            }
+          } else {
+            pen = false;
+          }
+        }
+        ctx.strokeStyle = cat.color;
+        ctx.globalAlpha = isSelected ? 0.92 : 0.35;
+        ctx.lineWidth = isSelected ? 2.4 : 1.3;
+        ctx.setLineDash([7, 4]);
+        ctx.lineDashOffset = REDUCED_MOTION ? 0 : -state.dashOffset;
+        ctx.stroke();
+        ctx.restore();
+
+        // Future leg beyond scrubber
+        if (isSelected && scrubIdx < pts.length - 1) {
+          ctx.save();
+          ctx.beginPath();
+          let penF = false;
+          for (let i = scrubIdx; i < pts.length; i++) {
+            const p = projectGlobePoint(pts[i].coordinates[0], pts[i].coordinates[1], cx, cy, R);
+            if (p.z > 0) {
+              if (!penF) {
+                ctx.moveTo(p.x, p.y);
+                penF = true;
+              } else {
+                ctx.lineTo(p.x, p.y);
+              }
+            } else {
+              penF = false;
+            }
+          }
+          ctx.strokeStyle = cat.color;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([3, 4]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Waypoint ticks along selected track
+        if (isSelected) {
+          for (let i = 0; i < pts.length; i++) {
+            if (i === scrubIdx) continue;
+            const p = projectGlobePoint(pts[i].coordinates[0], pts[i].coordinates[1], cx, cy, R);
+            if (p.z <= 0) continue;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, i < scrubIdx ? 2.8 : 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = i < scrubIdx ? cat.color : '#f4f2e8';
+            ctx.fill();
+            ctx.strokeStyle = cat.color;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function renderFlatMap(w, h) {
+        ctx.fillStyle = '#e7e4d7';
+        ctx.fillRect(0, 0, w, h);
+
+        const rect = getMapRect(w, h);
+
+        // Clip map plate neatline
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rect.viewX, rect.viewY, rect.viewW, rect.viewH);
+        ctx.clip();
+
+        // Ocean parchment
+        ctx.fillStyle = '#e4ecea';
+        ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+        // Graticule grid
+        ctx.lineWidth = 0.85;
+        for (let lon = -180; lon <= 180; lon += 30) {
+          const x = rect.x + ((lon + 180) / 360) * rect.w;
+          ctx.beginPath();
+          ctx.strokeStyle = lon === 0 ? 'rgba(122, 116, 98, 0.38)' : '#c7d8d5';
+          ctx.moveTo(x, rect.y);
+          ctx.lineTo(x, rect.y + rect.h);
+          ctx.stroke();
+        }
+        for (let lat = -60; lat <= 60; lat += 30) {
+          const y = rect.y + ((90 - lat) / 180) * rect.h;
+          ctx.beginPath();
+          ctx.strokeStyle = lat === 0 ? 'rgba(122, 116, 98, 0.42)' : '#c7d8d5';
+          ctx.setLineDash(lat === 0 ? [5, 3] : []);
+          ctx.moveTo(rect.x, y);
+          ctx.lineTo(rect.x + rect.w, y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Landmasses
+        ctx.beginPath();
+        for (const ring of FLAT_POLYGONS) {
+          const p0 = projectMapPoint(ring[0][0], ring[0][1], rect, true);
+          ctx.moveTo(p0.x, p0.y);
+          for (let i = 1; i < ring.length; i++) {
+            const pi = projectMapPoint(ring[i][0], ring[i][1], rect, true);
+            ctx.lineTo(pi.x, pi.y);
+          }
+          ctx.closePath();
+        }
+        ctx.save();
+        ctx.strokeStyle = '#c5d7d4';
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = '#d9d4c1';
+        ctx.fill();
+        ctx.strokeStyle = '#7a7462';
+        ctx.lineWidth = 1.05;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        // Draw trajectories
+        const visibleEvents = getFilteredEvents();
+        const selectedEv = getSelectedEvent();
+        projectedHotspots = [];
+
+        for (const ev of visibleEvents) {
+          if (ev.geometry.length < 2) continue;
+          const isSel = ev.id === state.selectedId;
+          if (!isSel && state.zoom < 1.35) continue;
+          drawFlatTrajectory(ev, rect, isSel);
+        }
+        if (selectedEv && selectedEv.geometry.length >= 2 && !visibleEvents.some((e) => e.id === selectedEv.id)) {
+          drawFlatTrajectory(selectedEv, rect, true);
+        }
+
+        // Draw event markers
+        const drawList = visibleEvents.filter((e) => e.id !== state.selectedId);
+        if (selectedEv) drawList.push(selectedEv);
+
+        for (const ev of drawList) {
+          const isSel = ev.id === state.selectedId;
+          const ptIdx = isSel ? Math.min(state.scrubIndex, ev.geometry.length - 1) : ev.geometry.length - 1;
+          const pt = ev.geometry[ptIdx];
+          const p = projectMapPoint(pt.coordinates[0], pt.coordinates[1], rect);
+          const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+          const radius = isSel ? 7.2 : 5.4;
+          drawHazardSymbol(p.x, p.y, ev.category, cat.color, radius, isSel, ev.id === state.hoveredId);
+          projectedHotspots.push({ ev, x: p.x, y: p.y, radius: radius + 7, pt });
+        }
+
+        ctx.restore();
+
+        // Map plate double border
+        ctx.strokeStyle = '#7a7462';
+        ctx.lineWidth = 1.25;
+        ctx.strokeRect(
+          Math.max(rect.viewX, rect.x),
+          Math.max(rect.viewY, rect.y),
+          Math.min(rect.viewW, rect.w),
+          Math.min(rect.viewH, rect.h)
+        );
+      }
+
+      function drawFlatTrajectory(ev, rect, isSelected) {
+        const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+        const pts = ev.geometry;
+        const scrubIdx = isSelected ? Math.min(state.scrubIndex, pts.length - 1) : pts.length - 1;
+
+        ctx.save();
+        ctx.beginPath();
+        let prevLon = null;
+        for (let i = 0; i <= scrubIdx; i++) {
+          const lon = pts[i].coordinates[0];
+          const lat = pts[i].coordinates[1];
+          const p = projectMapPoint(lon, lat, rect);
+          if (i === 0 || (prevLon !== null && Math.abs(lon - prevLon) > 180)) {
+            ctx.moveTo(p.x, p.y);
+          } else {
+            ctx.lineTo(p.x, p.y);
+          }
+          prevLon = lon;
+        }
+        ctx.strokeStyle = cat.color;
+        ctx.globalAlpha = isSelected ? 0.92 : 0.35;
+        ctx.lineWidth = isSelected ? 2.4 : 1.3;
+        ctx.setLineDash([7, 4]);
+        ctx.lineDashOffset = REDUCED_MOTION ? 0 : -state.dashOffset;
+        ctx.stroke();
+        ctx.restore();
+
+        if (isSelected && scrubIdx < pts.length - 1) {
+          ctx.save();
+          ctx.beginPath();
+          let pLon = null;
+          for (let i = scrubIdx; i < pts.length; i++) {
+            const lon = pts[i].coordinates[0];
+            const lat = pts[i].coordinates[1];
+            const p = projectMapPoint(lon, lat, rect);
+            if (i === scrubIdx || (pLon !== null && Math.abs(lon - pLon) > 180)) {
+              ctx.moveTo(p.x, p.y);
+            } else {
+              ctx.lineTo(p.x, p.y);
+            }
+            pLon = lon;
+          }
+          ctx.strokeStyle = cat.color;
+          ctx.globalAlpha = 0.35;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([3, 4]);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (isSelected) {
+          for (let i = 0; i < pts.length; i++) {
+            if (i === scrubIdx) continue;
+            const p = projectMapPoint(pts[i].coordinates[0], pts[i].coordinates[1], rect);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, i < scrubIdx ? 2.8 : 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = i < scrubIdx ? cat.color : '#f4f2e8';
+            ctx.fill();
+            ctx.strokeStyle = cat.color;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function updateHudReadout() {
+        const projName = state.viewMode === 'globe' ? 'ORTHOGRAPHIC 3D' : 'EQUIRECTANGULAR';
+        el.hudProj.textContent = `${projName} · ${state.zoom.toFixed(1)}× · ${getFilteredEvents().length}/${state.events.length} EVENTS`;
+
+        if (state.cursorLat !== null && state.cursorLon !== null) {
+          el.hudCoords.textContent = `CURSOR — ${formatLat(state.cursorLat)} / ${formatLon(state.cursorLon)}`;
+        } else {
+          el.hudCoords.textContent = `CENTER — ${formatLat(state.globeLat)} / ${formatLon(state.globeLon)}`;
+        }
+      }
+
+      // =========================================================================
+      // ANIMATION LOOP & POINTER INTERACTION
+      // =========================================================================
+      let lastTime = performance.now();
+      let isDragging = false;
+      let dragMoved = false;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragLastX = 0;
+      let dragLastY = 0;
+
+      function resizeCanvas() {
+        const rect = el.canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const targetW = Math.max(200, Math.floor(rect.width * dpr));
+        const targetH = Math.max(200, Math.floor(rect.height * dpr));
+        if (el.canvas.width !== targetW || el.canvas.height !== targetH) {
+          el.canvas.width = targetW;
+          el.canvas.height = targetH;
+        }
+      }
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        resizeCanvas();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = el.canvas.width / dpr;
+        const h = el.canvas.height / dpr;
+
+        if (!REDUCED_MOTION) {
+          state.dashOffset = (state.dashOffset + dt * 24) % 1000;
+        }
+
+        if (state.viewMode === 'globe' && !isDragging) {
+          if (state.targetLon !== null && state.targetLat !== null) {
+            // Smooth shortest-arc longitude interpolation
+            let diffLon = ((state.targetLon - state.globeLon + 540) % 360) - 180;
+            const diffLat = state.targetLat - state.globeLat;
+            const ease = REDUCED_MOTION ? 1 : Math.min(1, dt * 6.5);
+            state.globeLon += diffLon * ease;
+            state.globeLat += diffLat * ease;
+            if (Math.abs(diffLon) < 0.08 && Math.abs(diffLat) < 0.08) {
+              state.globeLon = state.targetLon;
+              state.globeLat = state.targetLat;
+              state.targetLon = null;
+              state.targetLat = null;
+            }
+          } else if (state.autoSpin && !REDUCED_MOTION) {
+            state.globeLon += dt * 4.2;
+          } else if (Math.abs(state.velLon) > 0.01 || Math.abs(state.velLat) > 0.01) {
+            state.globeLon += state.velLon * dt * 60;
+            state.globeLat = Math.max(-84, Math.min(84, state.globeLat + state.velLat * dt * 60));
+            state.velLon *= Math.pow(0.88, dt * 60);
+            state.velLat *= Math.pow(0.88, dt * 60);
+          }
+          state.globeLon = ((state.globeLon + 180) % 360 + 360) % 360 - 180;
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        if (state.viewMode === 'globe') {
+          renderGlobe(w, h);
+        } else {
+          renderFlatMap(w, h);
+        }
+        ctx.restore();
+
+        updateHudReadout();
+        requestAnimationFrame(tick);
+      }
+
+      function hitTestHotspot(clientX, clientY) {
+        const rect = el.canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+
+        let best = null;
+        let bestDist = Infinity;
+        for (const hs of projectedHotspots) {
+          const d = Math.hypot(x - hs.x, y - hs.y);
+          if (d <= hs.radius && d < bestDist) {
+            best = hs;
+            bestDist = d;
+          }
+        }
+        return { hotspot: best, localX: x, localY: y, width: rect.width, height: rect.height };
+      }
+
+      function showTooltip(hs, x, y, w, h) {
+        const ev = hs.ev;
+        const cat = CATEGORIES[ev.category] || CATEGORIES.severeStorms;
+        el.tooltip.innerHTML = `
+          <div class="tt-cat">${escapeHtml(cat.label)}</div>
+          <div class="tt-title">${escapeHtml(ev.title)}</div>
+          <div class="tt-meta">${formatLat(hs.pt.coordinates[1])} · ${formatLon(hs.pt.coordinates[0])}</div>
+        `;
+        const left = Math.min(w - 250, Math.max(10, x + 12));
+        const top = Math.min(h - 74, Math.max(10, y - 14));
+        el.tooltip.style.left = `${left}px`;
+        el.tooltip.style.top = `${top}px`;
+        el.tooltip.classList.add('is-visible');
+        el.tooltip.setAttribute('aria-hidden', 'false');
+      }
+
+      function hideTooltip() {
+        el.tooltip.classList.remove('is-visible');
+        el.tooltip.setAttribute('aria-hidden', 'true');
+      }
+
+      // Pointer handlers
+      el.canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        el.canvas.setPointerCapture(e.pointerId);
+        isDragging = true;
+        dragMoved = false;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragLastX = e.clientX;
+        dragLastY = e.clientY;
+        state.targetLon = null;
+        state.targetLat = null;
+        state.velLon = 0;
+        state.velLat = 0;
+        el.canvas.classList.add('is-dragging');
+      });
+
+      el.canvas.addEventListener('pointermove', (e) => {
+        const { hotspot, localX, localY, width, height } = hitTestHotspot(e.clientX, e.clientY);
+        const geo = inverseProject(localX, localY, width, height);
+        if (geo) {
+          state.cursorLon = geo.lon;
+          state.cursorLat = geo.lat;
+        } else {
+          state.cursorLon = null;
+          state.cursorLat = null;
+        }
+
+        if (isDragging) {
+          const dx = e.clientX - dragLastX;
+          const dy = e.clientY - dragLastY;
+          if (Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) > 4) {
+            dragMoved = true;
+            if (state.viewMode === 'globe' && state.autoSpin) {
+              state.autoSpin = false;
+              updateSpinButton();
+            }
+          }
+
+          if (state.viewMode === 'globe') {
+            const sensitivity = 0.34 / Math.max(0.7, state.zoom);
+            const dLon = -dx * sensitivity;
+            const dLat = dy * sensitivity;
+            state.globeLon += dLon;
+            state.globeLat = Math.max(-84, Math.min(84, state.globeLat + dLat));
+            state.velLon = dLon * 0.45;
+            state.velLat = dLat * 0.45;
+          } else {
+            state.mapPanX = Math.max(-1.2, Math.min(1.2, state.mapPanX + dx / (width * 0.45 * state.zoom)));
+            state.mapPanY = Math.max(-1.2, Math.min(1.2, state.mapPanY + dy / (height * 0.45 * state.zoom)));
+          }
+
+          dragLastX = e.clientX;
+          dragLastY = e.clientY;
+          hideTooltip();
+          return;
+        }
+
+        if (hotspot) {
+          state.hoveredId = hotspot.ev.id;
+          el.canvas.classList.add('is-hovering');
+          showTooltip(hotspot, localX, localY, width, height);
+        } else {
+          state.hoveredId = null;
+          el.canvas.classList.remove('is-hovering');
+          hideTooltip();
+        }
+      });
+
+      el.canvas.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.canvas.classList.remove('is-dragging');
+        if (!dragMoved) {
+          const { hotspot } = hitTestHotspot(e.clientX, e.clientY);
+          if (hotspot) {
+            selectEvent(hotspot.ev.id, { focusMap: true, updateHash: true });
+          }
+        }
+      });
+
+      el.canvas.addEventListener('pointerleave', () => {
+        state.cursorLon = null;
+        state.cursorLat = null;
+        state.hoveredId = null;
+        el.canvas.classList.remove('is-hovering');
+        hideTooltip();
+      });
+
+      el.canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        const minZ = state.viewMode === 'globe' ? 0.8 : 1.0;
+        state.zoom = Math.max(minZ, Math.min(4.8, state.zoom * factor));
+      }, { passive: false });
+
+      // =========================================================================
+      // CONTROL HANDLERS
+      // =========================================================================
+      el.offlineToggle.addEventListener('click', () => {
+        state.offlineForced = !state.offlineForced;
+        if (state.offlineForced) {
+          applyDataset(normalizeSampleDataset(), 'sample', state.selectedId);
+        } else if (state.liveEventsCache && state.liveEventsCache.length) {
+          applyDataset(state.liveEventsCache, 'live', state.selectedId);
+        } else {
+          fetchLiveEonet(state.selectedId);
+        }
+      });
+
+      el.refreshLive.addEventListener('click', () => {
+        state.offlineForced = false;
+        fetchLiveEonet(state.selectedId);
+      });
+
+      el.viewGlobeBtn.addEventListener('click', () => setViewMode('globe'));
+      el.viewMapBtn.addEventListener('click', () => setViewMode('map'));
+
+      el.spinToggleBtn.addEventListener('click', () => {
+        if (state.viewMode !== 'globe') return;
+        state.autoSpin = !state.autoSpin;
+        if (state.autoSpin) {
+          state.targetLon = null;
+          state.targetLat = null;
+        }
+        updateSpinButton();
+      });
+
+      el.zoomInBtn.addEventListener('click', () => {
+        state.zoom = Math.min(4.8, state.zoom * 1.25);
+      });
+
+      el.zoomOutBtn.addEventListener('click', () => {
+        const minZ = state.viewMode === 'globe' ? 0.8 : 1.0;
+        state.zoom = Math.max(minZ, state.zoom / 1.25);
+      });
+
+      el.resetViewBtn.addEventListener('click', () => {
+        state.zoom = 1.0;
+        state.mapPanX = 0;
+        state.mapPanY = 0;
+        state.targetLon = 20;
+        state.targetLat = 10;
+        state.autoSpin = !REDUCED_MOTION;
+        updateSpinButton();
+      });
+
+      // Legend category filter shortcut
+      document.querySelectorAll('[data-legend-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.getAttribute('data-legend-cat');
+          state.activeCategory = state.activeCategory === cat ? 'all' : cat;
+          renderCategoryFilters();
+          renderLedger();
+        });
+      });
+
+      // Scrubber controls
+      function stepScrub(delta) {
+        const ev = getSelectedEvent();
+        if (!ev || ev.geometry.length < 2) return;
+        stopScrubPlayback();
+        state.scrubIndex = Math.max(0, Math.min(ev.geometry.length - 1, state.scrubIndex + delta));
+        renderScrubber();
+        renderDossier();
+      }
+
+      el.scrubRange.addEventListener('input', (e) => {
+        stopScrubPlayback();
+        state.scrubIndex = Number(e.target.value) || 0;
+        renderScrubber();
+        renderDossier();
+      });
+
+      el.scrubPrevBtn.addEventListener('click', () => stepScrub(-1));
+      el.scrubNextBtn.addEventListener('click', () => stepScrub(1));
+      el.scrubLatestBtn.addEventListener('click', () => {
+        const ev = getSelectedEvent();
+        if (!ev) return;
+        stopScrubPlayback();
+        state.scrubIndex = ev.geometry.length - 1;
+        renderScrubber();
+        renderDossier();
+      });
+
+      el.scrubPlayBtn.addEventListener('click', () => {
+        const ev = getSelectedEvent();
+        if (!ev || ev.geometry.length < 2) return;
+        if (state.scrubPlaying) {
+          stopScrubPlayback();
+          renderScrubber();
+          return;
+        }
+        if (state.scrubIndex >= ev.geometry.length - 1) {
+          state.scrubIndex = 0;
+        }
+        state.scrubPlaying = true;
+        renderScrubber();
+        renderDossier();
+
+        state.scrubTimer = setInterval(() => {
+          const curEv = getSelectedEvent();
+          if (!curEv || curEv.geometry.length < 2) {
+            stopScrubPlayback();
+            renderScrubber();
+            return;
+          }
+          if (state.scrubIndex >= curEv.geometry.length - 1) {
+            stopScrubPlayback();
+            renderScrubber();
+            return;
+          }
+          state.scrubIndex += 1;
+          renderScrubber();
+          renderDossier();
+        }, 620);
+      });
+
+      // Dossier actions
+      el.dossierPinBtn.addEventListener('click', () => toggleWatchlist(state.selectedId));
+      el.dossierFocusBtn.addEventListener('click', () => {
+        const ev = getSelectedEvent();
+        if (!ev) return;
+        const pt = ev.geometry[Math.min(state.scrubIndex, ev.geometry.length - 1)];
+        focusCoordinates(pt.coordinates[0], pt.coordinates[1]);
+      });
+
+      el.dossierShareBtn.addEventListener('click', async () => {
+        syncUrlHash();
+        const prev = el.dossierShareBtn.textContent;
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          el.dossierShareBtn.textContent = 'Link Copied!';
+        } catch {
+          el.dossierShareBtn.textContent = 'Hash Updated';
+        }
+        setTimeout(() => {
+          el.dossierShareBtn.textContent = prev;
+        }, 1600);
+      });
+
+      // Search & Filters
+      el.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        el.searchClearBtn.classList.toggle('is-visible', state.searchQuery.length > 0);
+        renderLedger();
+      });
+
+      el.searchClearBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        el.searchInput.value = '';
+        el.searchClearBtn.classList.remove('is-visible');
+        renderLedger();
+        el.searchInput.focus();
+      });
+
+      el.catFilters.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        state.activeCategory = btn.getAttribute('data-cat');
+        renderCategoryFilters();
+        renderLedger();
+      });
+
+      el.tabAllBtn.addEventListener('click', () => {
+        state.ledgerTab = 'all';
+        renderLedger();
+      });
+
+      el.tabWatchlistBtn.addEventListener('click', () => {
+        state.ledgerTab = 'watchlist';
+        renderLedger();
+      });
+
+      // Ledger event delegation
+      el.ledgerList.addEventListener('click', (e) => {
+        const pinBtn = e.target.closest('[data-pin-id]');
+        if (pinBtn) {
+          e.stopPropagation();
+          toggleWatchlist(pinBtn.getAttribute('data-pin-id'));
+          return;
+        }
+        const row = e.target.closest('[data-id]');
+        if (row) {
+          selectEvent(row.getAttribute('data-id'), { focusMap: true, updateHash: true });
+        }
+      });
+
+      el.ledgerList.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const row = e.target.closest('[data-id]');
+        if (row && !e.target.closest('[data-pin-id]')) {
+          e.preventDefault();
+          selectEvent(row.getAttribute('data-id'), { focusMap: true, updateHash: true });
+        }
+      });
+
+      // Exports
+      el.exportJsonBtn.addEventListener('click', () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          source: state.dataMode === 'live' && !state.offlineForced ? 'NASA EONET v3' : 'Terra Pulse Offline Sample Snapshot',
+          count: getFilteredEvents().length,
+          events: getFilteredEvents()
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'terra-pulse-events.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+
+      el.exportPngBtn.addEventListener('click', () => {
+        try {
+          const url = el.canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `terra-pulse-${state.viewMode}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch {}
+      });
+
+      // Keyboard navigation
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'm' || e.key === 'M') {
+          setViewMode(state.viewMode === 'globe' ? 'map' : 'globe');
+        } else if (e.key === 'r' || e.key === 'R') {
+          el.resetViewBtn.click();
+        } else if (e.key === 'ArrowLeft') {
+          stepScrub(-1);
+        } else if (e.key === 'ArrowRight') {
+          stepScrub(1);
+        } else if (e.key === ' ') {
+          const ev = getSelectedEvent();
+          if (ev && ev.geometry.length > 1) {
+            e.preventDefault();
+            el.scrubPlayBtn.click();
+          }
+        }
+      });
+
+      window.addEventListener('hashchange', () => {
+        const parsed = parseHashParams();
+        if (parsed.view) setViewMode(parsed.view);
+        if (parsed.eventId && parsed.eventId !== state.selectedId) {
+          selectEvent(parsed.eventId, { focusMap: true, updateHash: false });
+        }
+      });
+
+      window.addEventListener('resize', updateStatusBadge);
+
+      // =========================================================================
+      // BOOTSTRAP (Immediate Alive Pre-Seeded State + Live Fetch)
+      // =========================================================================
+      function init() {
+        state.watchlist = loadWatchlist();
+        const hashState = parseHashParams();
+        if (hashState.view) {
+          setViewMode(hashState.view);
+        } else {
+          updateSpinButton();
+        }
+
+        // Immediately paint pre-seeded snapshot while live NASA EONET fetch executes
+        const seed = normalizeSampleDataset();
+        applyDataset(seed, 'loading', hashState.eventId);
+
+        requestAnimationFrame(tick);
+        fetchLiveEonet(hashState.eventId);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

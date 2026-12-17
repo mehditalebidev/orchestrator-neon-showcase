@@ -1,0 +1,3364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crease Atlas — Origami &amp; Computational Paper Engineering</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 30,16 16,30 2,16' fill='%23f3eee5' stroke='%231f3b6e' stroke-width='2.5'/%3E%3Cpolygon points='16,2 30,16 16,16' fill='%23284a82'/%3E%3Cline x1='2' y1='16' x2='30' y2='16' stroke='%23d44d2a' stroke-width='2'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --washi: #f3eee5;
+      --washi-bright: #faf7f1;
+      --cotton-mat: #e9e2d4;
+      --cotton-deep: #dfd6c4;
+      --stitch: #c7bba4;
+      --border: #cfc4ae;
+      --indigo: #1f3b6e;
+      --indigo-facet: #284a82;
+      --indigo-soft: #e6ebf4;
+      --mountain: #d44d2a;
+      --mountain-soft: #fbe9e4;
+      --valley: #2a7b88;
+      --valley-soft: #e3f1f3;
+      --ink: #1c1e22;
+      --ink-muted: #565a63;
+      --emerald: #2d7a4f;
+      --emerald-soft: #e2f1e8;
+      --crimson: #b83232;
+      --crimson-soft: #fbe8e8;
+      --font-sans: 'Avenir Next', 'Segoe UI', 'Hiragino Sans', system-ui, -apple-system, sans-serif;
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
+      --radius: 8px;
+      --shadow-card: 0 2px 10px rgba(28, 30, 34, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--cotton-mat);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.45), transparent 55%),
+        repeating-linear-gradient(0deg, rgba(199, 187, 164, 0.08) 0px, rgba(199, 187, 164, 0.08) 1px, transparent 1px, transparent 28px),
+        repeating-linear-gradient(90deg, rgba(199, 187, 164, 0.08) 0px, rgba(199, 187, 164, 0.08) 1px, transparent 1px, transparent 28px);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--indigo);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+
+    button, input, select {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--indigo);
+      outline-offset: 2px;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Compact Top Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      padding: 6px 14px;
+      background: var(--washi);
+      border-bottom: 1px solid var(--border);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-back {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--indigo);
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--washi-bright);
+      white-space: nowrap;
+    }
+    .brand-back:hover {
+      background: var(--indigo-soft);
+      text-decoration: none;
+    }
+
+    .crumb-sep {
+      color: var(--stitch);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .brand-crumb {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .theorem-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .theorem-pill.is-valid {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(45, 122, 79, 0.28);
+    }
+    .theorem-pill.is-invalid {
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border-color: rgba(184, 50, 50, 0.32);
+    }
+    .theorem-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--washi-bright);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+    }
+    .icon-btn:hover {
+      background: var(--cotton-mat);
+      border-color: #b7aa90;
+    }
+    .icon-btn[aria-pressed="true"] {
+      background: var(--indigo);
+      color: var(--washi-bright);
+      border-color: var(--indigo);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(340px, 1fr);
+      gap: 12px;
+      padding: 12px;
+      max-width: 1680px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .pane {
+      background: var(--washi);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* Subtle bookbinding inner stitch rule */
+    .pane::after {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border: 1px dashed rgba(199, 187, 164, 0.55);
+      border-radius: calc(var(--radius) - 3px);
+      pointer-events: none;
+    }
+
+    /* Left 3D Stage Pane */
+    .stage-pane {
+      min-height: 540px;
+      overflow: hidden;
+    }
+
+    .stage-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 410px;
+      margin: 10px 10px 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background:
+        radial-gradient(circle at 50% 44%, #f7f3ea 0%, #eae3d4 65%, #dfd7c5 100%);
+      overflow: hidden;
+    }
+
+    #gl-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #gl-canvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      max-width: calc(100% - 190px);
+      background: rgba(243, 238, 229, 0.88);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      pointer-events: none;
+    }
+
+    .stage-pattern-name {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .stage-pattern-meta {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .stage-overlay-tr {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+      max-width: 240px;
+    }
+
+    .stage-mini-btn {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(250, 247, 241, 0.92);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+    .stage-mini-btn:hover {
+      background: var(--washi);
+      border-color: var(--indigo);
+    }
+    .stage-mini-btn.is-active {
+      background: var(--indigo);
+      color: var(--washi-bright);
+      border-color: var(--indigo);
+    }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(243, 238, 229, 0.8);
+      border: 1px solid rgba(207, 196, 174, 0.7);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .stage-zoom-rack {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      display: flex;
+      gap: 4px;
+    }
+
+    /* Stage Bottom Dock: Patterns + Fold Slider */
+    .stage-dock {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .pattern-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pattern-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--washi-bright);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pattern-pill:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+    .pattern-pill.is-active {
+      background: var(--indigo);
+      color: var(--washi-bright);
+      border-color: var(--indigo);
+      box-shadow: 0 1px 4px rgba(31, 59, 110, 0.25);
+    }
+    .pattern-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.72;
+    }
+
+    .sliders-row {
+      display: grid;
+      grid-template-columns: auto minmax(150px, 1.4fr) minmax(130px, 1fr);
+      align-items: center;
+      gap: 10px;
+      background: var(--washi-bright);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+
+    .play-btn {
+      padding: 5px 11px;
+      border-radius: 5px;
+      border: 1px solid var(--indigo);
+      background: var(--indigo);
+      color: var(--washi-bright);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .play-btn:hover {
+      background: #172e58;
+    }
+    .play-btn.is-playing {
+      background: var(--mountain);
+      border-color: var(--mountain);
+    }
+
+    .slider-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .slider-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .slider-range {
+      flex: 1;
+      min-width: 60px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 40px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Inspector Pane */
+    .inspector-pane {
+      padding: 10px;
+      gap: 10px;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--cotton-mat);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tab-btn {
+      padding: 6px 8px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+    .tab-btn.is-active {
+      background: var(--washi-bright);
+      color: var(--indigo);
+      box-shadow: 0 1px 3px rgba(28, 30, 34, 0.08);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+      min-height: 0;
+      position: relative;
+      z-index: 1;
+    }
+    .tab-panel.is-active {
+      display: flex;
+    }
+
+    .cp-svg-wrap {
+      flex: 1;
+      min-height: 260px;
+      background: var(--washi-bright);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .cp-svg {
+      width: 100%;
+      height: 100%;
+      max-height: 410px;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .cp-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .swatch-line {
+      width: 16px;
+      height: 0;
+      display: inline-block;
+    }
+    .swatch-m { border-top: 2.5px solid var(--mountain); }
+    .swatch-v { border-top: 2.5px dashed var(--valley); }
+    .swatch-f { border-top: 2px dotted #aba08c; }
+    .swatch-b { border-top: 2.5px solid var(--ink); }
+
+    .theorem-card {
+      background: var(--washi-bright);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .theorem-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .vertex-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .theorem-checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .check-box {
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--washi);
+      font-size: 11.5px;
+    }
+    .check-box.is-pass {
+      background: var(--emerald-soft);
+      border-color: rgba(45, 122, 79, 0.3);
+      color: #1e5636;
+    }
+    .check-box.is-fail {
+      background: var(--crimson-soft);
+      border-color: rgba(184, 50, 50, 0.35);
+      color: #8b2020;
+    }
+    .check-name {
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    .check-detail {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .vertex-chip-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 54px;
+      overflow-y: auto;
+    }
+
+    .v-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--washi);
+      cursor: pointer;
+    }
+    .v-chip.is-valid { color: var(--emerald); }
+    .v-chip.is-invalid {
+      color: var(--crimson);
+      background: var(--crimson-soft);
+      border-color: rgba(184, 50, 50, 0.4);
+    }
+    .v-chip.is-selected {
+      outline: 2px solid var(--indigo);
+      outline-offset: 0;
+    }
+
+    /* Sandbox Controls */
+    .sandbox-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .small-btn {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--washi-bright);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .small-btn:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+    .small-btn.is-active {
+      background: var(--indigo);
+      color: var(--washi-bright);
+      border-color: var(--indigo);
+    }
+    .small-btn.is-danger {
+      color: var(--crimson);
+    }
+
+    /* Export & Library Panel */
+    .export-section {
+      background: var(--washi-bright);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .export-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .export-desc {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+    .export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .primary-btn {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--indigo);
+      background: var(--indigo);
+      color: var(--washi-bright);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary-btn:hover {
+      background: #172e58;
+    }
+    .select-input, .text-input {
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--washi);
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .text-input {
+      flex: 1;
+      min-width: 110px;
+    }
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      background: var(--washi);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    .saved-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    .bottom-bar {
+      padding: 7px 14px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+      background: var(--washi);
+    }
+
+    @media (max-width: 1040px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .stage-viewport {
+        min-height: 340px;
+        height: 44vh;
+      }
+      .stage-pane {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .topbar {
+        padding: 6px 10px;
+      }
+      .workspace {
+        padding: 8px;
+        gap: 10px;
+      }
+      .stage-viewport {
+        min-height: 290px;
+        height: 39vh;
+        margin: 8px 8px 0 8px;
+      }
+      .stage-overlay-tl {
+        max-width: calc(100% - 20px);
+        padding: 4px 8px;
+      }
+      .stage-overlay-tr {
+        top: auto;
+        bottom: 38px;
+        right: 8px;
+        max-width: calc(100% - 16px);
+      }
+      .sliders-row {
+        grid-template-columns: 1fr;
+        gap: 7px;
+      }
+      .tab-btn {
+        font-size: 11px;
+        padding: 6px 4px;
+      }
+      .theorem-checks {
+        grid-template-columns: 1fr;
+      }
+      .cp-svg-wrap {
+        min-height: 240px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <a class="brand-back" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <a class="brand-crumb" href="../">Showcase</a>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="brand-title">Crease Atlas</span>
+      </div>
+      <div class="topbar-right">
+        <div id="global-theorem-pill" class="theorem-pill is-valid" role="status" aria-live="polite">
+          <span class="theorem-dot" aria-hidden="true"></span>
+          <span id="global-theorem-text">15/15 Flat-Foldable</span>
+        </div>
+        <button id="audio-toggle-btn" type="button" class="icon-btn" aria-pressed="false" aria-label="Toggle subtle paper sound feedback">
+          <span aria-hidden="true">♪</span> Paper Audio
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 3D WebGL Origami Folding Stage -->
+      <section class="pane stage-pane" aria-label="Interactive 3D Origami Stage">
+        <div class="stage-viewport">
+          <canvas id="gl-canvas" tabindex="0" aria-label="Interactive 3D folded paper mesh. Drag to orbit, scroll or pinch to zoom, arrow keys to rotate."></canvas>
+
+          <div class="stage-overlay-tl">
+            <div id="stage-pattern-name" class="stage-pattern-name">Miura-ori Map Fold</div>
+            <div id="stage-pattern-meta" class="stage-pattern-meta">24 facets · Fold θ 48% · WebGL Washi</div>
+          </div>
+
+          <div class="stage-overlay-tr">
+            <button id="ink-mode-btn" type="button" class="stage-mini-btn is-active" aria-pressed="true" title="Toggle Mountain/Valley color lines on 3D mesh">Crease Ink</button>
+            <button id="invert-fold-btn" type="button" class="stage-mini-btn" aria-pressed="false" title="Invert all Mountain and Valley folds">Invert M↔V</button>
+            <button id="reset-cam-btn" type="button" class="stage-mini-btn" title="Reset 3D camera orientation">Reset View</button>
+            <button id="quick-png-btn" type="button" class="stage-mini-btn" title="Download 3D stage as PNG">PNG</button>
+          </div>
+
+          <div class="stage-hint">Drag to orbit · Scroll / pinch to zoom</div>
+          <div class="stage-zoom-rack">
+            <button id="zoom-out-btn" type="button" class="stage-mini-btn" aria-label="Zoom out">−</button>
+            <button id="zoom-in-btn" type="button" class="stage-mini-btn" aria-label="Zoom in">+</button>
+          </div>
+        </div>
+
+        <div class="stage-dock">
+          <div id="pattern-strip" class="pattern-strip" role="group" aria-label="Origami pattern presets"></div>
+
+          <div class="sliders-row">
+            <button id="autofold-btn" type="button" class="play-btn" aria-pressed="false">
+              <span id="autofold-icon" aria-hidden="true">▶</span>
+              <span id="autofold-label">Auto-Fold</span>
+            </button>
+
+            <div class="slider-group">
+              <label for="fold-slider" class="slider-label">Fold Progress</label>
+              <input id="fold-slider" class="slider-range" type="range" min="0" max="100" step="1" value="48" />
+              <span id="fold-val" class="slider-val">48%</span>
+            </div>
+
+            <div class="slider-group">
+              <label id="param-label" for="param-slider" class="slider-label">Skew α</label>
+              <input id="param-slider" class="slider-range" type="range" min="58" max="80" step="1" value="70" />
+              <span id="param-val" class="slider-val">70°</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2D Crease Pattern, Vertex Theorem Sandbox & Export -->
+      <aside class="pane inspector-pane" aria-label="Crease pattern editor and mathematical verification">
+        <div class="tab-bar" role="tablist" aria-label="Inspector views">
+          <button id="tab-btn-cp" type="button" class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-cp">Crease Pattern</button>
+          <button id="tab-btn-sandbox" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-sandbox">Theorem Sandbox</button>
+          <button id="tab-btn-export" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-export">Export &amp; Library</button>
+        </div>
+
+        <!-- Tab 1: Interactive 2D Crease Pattern -->
+        <div id="panel-cp" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-btn-cp">
+          <div class="cp-toolbar">
+            <div class="legend-row" aria-label="Crease legend">
+              <span class="legend-item"><span class="swatch-line swatch-m"></span> Mountain</span>
+              <span class="legend-item"><span class="swatch-line swatch-v"></span> Valley</span>
+              <span class="legend-item"><span class="swatch-line swatch-f"></span> Flat</span>
+              <span class="legend-item"><span class="swatch-line swatch-b"></span> Cut</span>
+            </div>
+            <button id="restore-cp-btn" type="button" class="small-btn" style="display:none;">Restore Canonical</button>
+          </div>
+
+          <div class="cp-svg-wrap">
+            <svg id="cp-svg" class="cp-svg" viewBox="-1.6 -1.6 3.2 3.2" role="img" aria-label="Interactive 2D Crease Pattern. Click interior creases to cycle Mountain, Valley, or Unfolded.">
+            </svg>
+          </div>
+
+          <div class="theorem-card">
+            <div class="theorem-card-head">
+              <span id="selected-vertex-title" class="vertex-title">Vertex V0 · deg 4</span>
+              <span style="font-size:11px; color:var(--ink-muted);">Click creases to flip M↔V↔F · Click vertex to inspect</span>
+            </div>
+            <div class="theorem-checks">
+              <div id="cp-maekawa-box" class="check-box is-pass">
+                <div class="check-name"><span>Maekawa's Theorem</span><span id="cp-maekawa-badge">|M−V|=2 ✓</span></div>
+                <div id="cp-maekawa-detail" class="check-detail">M = 3, V = 1</div>
+              </div>
+              <div id="cp-kawasaki-box" class="check-box is-pass">
+                <div class="check-name"><span>Kawasaki's Theorem</span><span id="cp-kawasaki-badge">180.0° ✓</span></div>
+                <div id="cp-kawasaki-detail" class="check-detail">Σ odd = 180.0°</div>
+              </div>
+            </div>
+            <div id="vertex-chip-strip" class="vertex-chip-strip" aria-label="Interior vertices"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Single-Vertex Theorem Sandbox -->
+        <div id="panel-sandbox" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-sandbox">
+          <div class="sandbox-controls">
+            <div class="preset-row">
+              <button type="button" class="small-btn" data-sb-preset="miura">Miura 4-Ray</button>
+              <button type="button" class="small-btn" data-sb-preset="waterbomb">Waterbomb 6-Ray</button>
+              <button type="button" class="small-btn" data-sb-preset="twist">Twist 4-Ray</button>
+              <button type="button" class="small-btn" data-sb-preset="broken">Broken 164°</button>
+              <button type="button" class="small-btn" data-sb-preset="odd">Odd 5-Ray</button>
+            </div>
+            <div class="cp-toolbar">
+              <div class="preset-row">
+                <button id="sb-add-ray-btn" type="button" class="small-btn">+ Ray</button>
+                <button id="sb-rem-ray-btn" type="button" class="small-btn">− Ray</button>
+                <button id="sb-snap-btn" type="button" class="small-btn is-active" aria-pressed="true">Snap 5°</button>
+              </div>
+              <span style="font-size:11px; color:var(--ink-muted);">Drag ray tips · Click ray to flip M↔V↔F</span>
+            </div>
+          </div>
+
+          <div class="cp-svg-wrap">
+            <svg id="sandbox-svg" class="cp-svg" viewBox="-1.4 -1.4 2.8 2.8" role="img" aria-label="Single-vertex theorem protractor. Drag ray handles to edit sector angles and click rays to change fold direction."></svg>
+          </div>
+
+          <div class="theorem-card">
+            <div class="theorem-card-head">
+              <span id="sb-vertex-title" class="vertex-title">Sandbox Vertex · 4 Active Creases</span>
+              <span id="sb-seam-readout" class="vertex-title" style="font-weight:500;">Seam Gap: 0.0°</span>
+            </div>
+            <div class="theorem-checks">
+              <div id="sb-maekawa-box" class="check-box is-pass">
+                <div class="check-name"><span>Maekawa |M − V| = 2</span><span id="sb-maekawa-badge">✓</span></div>
+                <div id="sb-maekawa-detail" class="check-detail">M = 3, V = 1</div>
+              </div>
+              <div id="sb-kawasaki-box" class="check-box is-pass">
+                <div class="check-name"><span>Kawasaki Σ odd = 180°</span><span id="sb-kawasaki-badge">✓</span></div>
+                <div id="sb-kawasaki-detail" class="check-detail">Σ odd = 180.0°</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Export & Saved Library -->
+        <div id="panel-export" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-export">
+          <div class="export-section">
+            <div class="export-title">
+              <span>Laser Cutter / Plotter SVG</span>
+              <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-muted);">Layered Vector</span>
+            </div>
+            <p class="export-desc">Exports clean Cut boundary, solid Mountain, and dashed Valley score layers ready for Cricut, Glowforge, or print.</p>
+            <div class="export-actions">
+              <select id="svg-palette-select" class="select-input" aria-label="SVG stroke palette">
+                <option value="washi">Washi Ink (#d44d2a / #2a7b88)</option>
+                <option value="laser">Laser RGB (#ff0000 / #0000ff)</option>
+              </select>
+              <button id="export-svg-btn" type="button" class="primary-btn">Download Laser/Score .svg</button>
+            </div>
+          </div>
+
+          <div class="export-section">
+            <div class="export-title">
+              <span>3D Render Snapshot &amp; Share Link</span>
+            </div>
+            <p class="export-desc">Save a high-contrast PNG of the current 3D folded paper or copy a shareable URL hash preserving pattern, fold %, and custom creases.</p>
+            <div class="export-actions">
+              <button id="export-png-btn" type="button" class="primary-btn">Download 3D View .png</button>
+              <button id="copy-url-btn" type="button" class="small-btn">Copy Share URL</button>
+              <span id="copy-feedback" style="font-size:11.5px; color:var(--emerald); font-weight:600;" aria-live="polite"></span>
+            </div>
+          </div>
+
+          <div class="export-section" style="flex:1; min-height:0;">
+            <div class="export-title">
+              <span>Saved Bookmarks</span>
+              <span style="font-family:var(--font-mono); font-size:10.5px; color:var(--ink-muted);">Local Storage</span>
+            </div>
+            <div class="export-actions">
+              <input id="bookmark-name-input" class="text-input" type="text" maxlength="40" placeholder="Bookmark label (e.g. Miura 48%)" aria-label="Bookmark label" />
+              <button id="save-bookmark-btn" type="button" class="small-btn">Save State</button>
+            </div>
+            <div id="saved-list" class="saved-list" aria-label="Saved origami states"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="bottom-bar">
+      Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a>
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const STORAGE_KEY_STATE = 'orchestrator-neon:crease-atlas:state';
+    const STORAGE_KEY_BOOKMARKS = 'orchestrator-neon:crease-atlas:bookmarks';
+
+    // ---------- 3D Vector Math ----------
+    const vSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    const vScale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+    const vDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const vCross = (a, b) => [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+    const vLen = (a) => Math.hypot(a[0], a[1], a[2]);
+    const vNorm = (a) => {
+      const l = vLen(a) || 1;
+      return [a[0] / l, a[1] / l, a[2] / l];
+    };
+
+    function rodrigues(p, origin, axisUnit, angle) {
+      const r = vSub(p, origin);
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const dot = vDot(axisUnit, r);
+      const crs = vCross(axisUnit, r);
+      return [
+        origin[0] + r[0] * c + crs[0] * s + axisUnit[0] * dot * (1 - c),
+        origin[1] + r[1] * c + crs[1] * s + axisUnit[1] * dot * (1 - c),
+        origin[2] + r[2] * c + crs[2] * s + axisUnit[2] * dot * (1 - c)
+      ];
+    }
+
+    function polyArea2D(face, v2) {
+      let s = 0;
+      for (let i = 0; i < face.length; i++) {
+        const a = v2[face[i]];
+        const b = v2[face[(i + 1) % face.length]];
+        s += a[0] * b[1] - b[0] * a[1];
+      }
+      return s * 0.5;
+    }
+
+    function ensureCCW(faces, v2) {
+      return faces.map((f) => (polyArea2D(f, v2) < 0 ? f.slice().reverse() : f));
+    }
+
+    function centerPositions3D(p3) {
+      if (!p3.length) return p3;
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      let minZ = Infinity, maxZ = -Infinity;
+      for (const p of p3) {
+        if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+        if (p[2] < minZ) minZ = p[2]; if (p[2] > maxZ) maxZ = p[2];
+      }
+      const cx = (minX + maxX) * 0.5;
+      const cy = (minY + maxY) * 0.5;
+      const cz = (minZ + maxZ) * 0.5;
+      return p3.map((p) => [p[0] - cx, p[1] - cy, p[2] - cz]);
+    }
+
+    function solveContinuousBranch(steps, tTarget, evalFn) {
+      let prevP = null;
+      for (let s = 0; s <= steps; s++) {
+        const ti = (s / steps) * tTarget;
+        const cands = evalFn(ti);
+        if (!cands.length) continue;
+        if (!prevP) {
+          prevP = cands[0];
+        } else {
+          let best = cands[0];
+          let bestD = Infinity;
+          for (const c of cands) {
+            const d = vLen(vSub(c, prevP));
+            if (d < bestD) { bestD = d; best = c; }
+          }
+          prevP = best;
+        }
+      }
+      return prevP;
+    }
+
+    // ---------- 6 Iconic Origami Pattern Kinematics ----------
+    const PATTERNS = [
+      {
+        id: 'miura',
+        short: 'Miura-ori',
+        name: 'Miura-ori Map Fold',
+        subtitle: 'Rigid-foldable parallelogram accordion',
+        defaultFold: 48,
+        param: { label: 'Skew α', min: 58, max: 80, step: 1, def: 70, unit: '°' },
+        generate(t, alphaDeg) {
+          const cols = 6, rows = 4, w = 0.52, h = 0.52;
+          const alpha = alphaDeg * Math.PI / 180;
+          const s = w / Math.tan(alpha);
+          const phi = t * alpha * 0.93;
+          const dy = h * Math.cos(phi);
+          const hz = h * Math.sin(phi);
+          const sy = s / Math.cos(phi);
+          const dx = Math.sqrt(Math.max(1e-6, w * w + s * s - sy * sy));
+          const v2 = [], p3 = [], isB = [];
+          const idx = (i, j) => j * (cols + 1) + i;
+          for (let j = 0; j <= rows; j++) {
+            for (let i = 0; i <= cols; i++) {
+              v2.push([(i - cols * 0.5) * w, (j - rows * 0.5) * h + (i % 2) * s - s * 0.5]);
+              p3.push([i * dx, j * dy + (i % 2) * sy, (j % 2) * hz]);
+              isB.push(i === 0 || i === cols || j === 0 || j === rows);
+            }
+          }
+          const faces = [], edges = [];
+          for (let j = 0; j < rows; j++) {
+            for (let i = 0; i < cols; i++) {
+              faces.push([idx(i, j), idx(i + 1, j), idx(i + 1, j + 1), idx(i, j + 1)]);
+            }
+          }
+          for (let j = 0; j <= rows; j++) {
+            for (let i = 0; i < cols; i++) {
+              const type = (j === 0 || j === rows) ? 'B' : (j % 2 === 1 ? 'M' : 'V');
+              edges.push({ v0: idx(i, j), v1: idx(i + 1, j), type });
+            }
+          }
+          for (let j = 0; j < rows; j++) {
+            for (let i = 0; i <= cols; i++) {
+              const type = (i === 0 || i === cols) ? 'B' : ((i + j) % 2 === 1 ? 'V' : 'M');
+              edges.push({ v0: idx(i, j), v1: idx(i, j + 1), type });
+            }
+          }
+          return { v2, p3: centerPositions3D(p3), isB, faces: ensureCCW(faces, v2), edges };
+        }
+      },
+      {
+        id: 'waterbomb',
+        short: 'Waterbomb',
+        name: 'Waterbomb Tessellation',
+        subtitle: 'Alternating Mountain/Valley bellows contraction',
+        defaultFold: 54,
+        param: { label: 'Columns', min: 2, max: 4, step: 1, def: 3, unit: ' cols' },
+        generate(t, cols) {
+          const rows = 2;
+          const u = cols >= 4 ? 0.36 : 0.45;
+          const phi = t * Math.PI * 0.46;
+          const sinP = Math.sin(phi), cosP = Math.cos(phi), denom = 1 + sinP * sinP;
+          const xE = (cosP * cosP) / denom;
+          const zE = -(sinP * cosP * cosP) / denom;
+          const gxN = 2 * cols, gyN = 2 * rows;
+          const rawV2 = [], rawP3 = [], rawIsB = [];
+          const idx = (gx, gy) => gy * (gxN + 1) + gx;
+          for (let gy = 0; gy <= gyN; gy++) {
+            for (let gx = 0; gx <= gxN; gx++) {
+              rawV2.push([(gx - cols) * u, (gy - rows) * u]);
+              rawIsB.push(gx === 0 || gx === gxN || gy === 0 || gy === gyN);
+              let x3, z3;
+              const y3 = gy * cosP * u;
+              if (gx % 2 === 1) {
+                const c = (gx - 1) / 2;
+                x3 = c * (1 + xE) * u;
+                if ((c + gy) % 2 === 1) {
+                  z3 = (c % 2 === 0 ? sinP : zE - sinP) * u;
+                } else {
+                  z3 = (c % 2 === 0 ? 0 : zE) * u;
+                }
+              } else {
+                const c = gx / 2;
+                const xMid = (2 * c - 1) * (1 + xE) * 0.5;
+                const d = (1 - xE) * 0.5;
+                const sgn = (c % 2 === 0 ? -1 : 1) * (gy % 2 === 0 ? 1 : -1);
+                x3 = (xMid + sgn * d) * u;
+                z3 = (gy % 2 === 0 ? 0 : zE) * u;
+              }
+              rawP3.push([x3, y3, z3]);
+            }
+          }
+          const rawFaces = [], edgeMap = new Map();
+          const addEdge = (a, b, type) => {
+            const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+            if (!edgeMap.has(key)) edgeMap.set(key, { v0: a, v1: b, type });
+          };
+          for (let c = 0; c < cols; c++) {
+            const gxL = 2 * c, gxC = 2 * c + 1, gxR = 2 * c + 2;
+            if (c % 2 === 0) {
+              for (let r = 0; r < rows; r++) {
+                const gyB = 2 * r, gyM = 2 * r + 1, gyT = 2 * r + 2;
+                rawFaces.push([idx(gxL, gyB), idx(gxR, gyB), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyB), idx(gxR, gyM), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyM), idx(gxR, gyT), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyT), idx(gxL, gyT), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxL, gyT), idx(gxL, gyM), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxL, gyM), idx(gxL, gyB), idx(gxC, gyM)]);
+                addEdge(idx(gxL, gyM), idx(gxC, gyM), 'V');
+                addEdge(idx(gxC, gyM), idx(gxR, gyM), 'V');
+                addEdge(idx(gxC, gyM), idx(gxL, gyB), 'M');
+                addEdge(idx(gxC, gyM), idx(gxR, gyB), 'M');
+                addEdge(idx(gxC, gyM), idx(gxR, gyT), 'M');
+                addEdge(idx(gxC, gyM), idx(gxL, gyT), 'M');
+                addEdge(idx(gxL, gyB), idx(gxR, gyB), gyB === 0 ? 'B' : 'V');
+                addEdge(idx(gxL, gyT), idx(gxR, gyT), gyT === gyN ? 'B' : 'V');
+                addEdge(idx(gxL, gyB), idx(gxL, gyM), gxL === 0 ? 'B' : 'F');
+                addEdge(idx(gxL, gyM), idx(gxL, gyT), gxL === 0 ? 'B' : 'F');
+                addEdge(idx(gxR, gyB), idx(gxR, gyM), gxR === gxN ? 'B' : 'F');
+                addEdge(idx(gxR, gyM), idx(gxR, gyT), gxR === gxN ? 'B' : 'F');
+              }
+            } else {
+              {
+                const gyB = 0, gyT = 1;
+                rawFaces.push([idx(gxL, gyT), idx(gxL, gyB), idx(gxC, gyB)]);
+                rawFaces.push([idx(gxL, gyT), idx(gxC, gyB), idx(gxR, gyT)]);
+                rawFaces.push([idx(gxC, gyB), idx(gxR, gyB), idx(gxR, gyT)]);
+                addEdge(idx(gxL, gyB), idx(gxC, gyB), 'B');
+                addEdge(idx(gxC, gyB), idx(gxR, gyB), 'B');
+                addEdge(idx(gxC, gyB), idx(gxL, gyT), 'V');
+                addEdge(idx(gxC, gyB), idx(gxR, gyT), 'V');
+                addEdge(idx(gxL, gyT), idx(gxR, gyT), 'M');
+              }
+              for (let r = 1; r < rows; r++) {
+                const gyB = 2 * r - 1, gyM = 2 * r, gyT = 2 * r + 1;
+                rawFaces.push([idx(gxL, gyB), idx(gxR, gyB), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyB), idx(gxR, gyM), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyM), idx(gxR, gyT), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxR, gyT), idx(gxL, gyT), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxL, gyT), idx(gxL, gyM), idx(gxC, gyM)]);
+                rawFaces.push([idx(gxL, gyM), idx(gxL, gyB), idx(gxC, gyM)]);
+                addEdge(idx(gxL, gyM), idx(gxC, gyM), 'M');
+                addEdge(idx(gxC, gyM), idx(gxR, gyM), 'M');
+                addEdge(idx(gxC, gyM), idx(gxL, gyB), 'V');
+                addEdge(idx(gxC, gyM), idx(gxR, gyB), 'V');
+                addEdge(idx(gxC, gyM), idx(gxR, gyT), 'V');
+                addEdge(idx(gxC, gyM), idx(gxL, gyT), 'V');
+                addEdge(idx(gxL, gyB), idx(gxR, gyB), 'M');
+                addEdge(idx(gxL, gyT), idx(gxR, gyT), 'M');
+              }
+              {
+                const gyB = gyN - 1, gyT = gyN;
+                rawFaces.push([idx(gxL, gyB), idx(gxC, gyT), idx(gxL, gyT)]);
+                rawFaces.push([idx(gxL, gyB), idx(gxR, gyB), idx(gxC, gyT)]);
+                rawFaces.push([idx(gxC, gyT), idx(gxR, gyB), idx(gxR, gyT)]);
+                addEdge(idx(gxL, gyT), idx(gxC, gyT), 'B');
+                addEdge(idx(gxC, gyT), idx(gxR, gyT), 'B');
+                addEdge(idx(gxC, gyT), idx(gxL, gyB), 'V');
+                addEdge(idx(gxC, gyT), idx(gxR, gyB), 'V');
+                addEdge(idx(gxL, gyB), idx(gxR, gyB), 'M');
+              }
+            }
+          }
+          const used = new Set();
+          rawFaces.forEach((f) => f.forEach((vi) => used.add(vi)));
+          const remap = new Map();
+          const v2 = [], p3 = [], isB = [];
+          for (let i = 0; i < rawV2.length; i++) {
+            if (used.has(i)) {
+              remap.set(i, v2.length);
+              v2.push(rawV2[i]);
+              p3.push(rawP3[i]);
+              isB.push(rawIsB[i]);
+            }
+          }
+          const faces = ensureCCW(rawFaces.map((f) => f.map((vi) => remap.get(vi))), v2);
+          const edges = [...edgeMap.values()]
+            .filter((e) => remap.has(e.v0) && remap.has(e.v1))
+            .map((e) => ({ v0: remap.get(e.v0), v1: remap.get(e.v1), type: e.type }));
+          return { v2, p3: centerPositions3D(p3), isB, faces, edges };
+        }
+      },
+      {
+        id: 'square-twist',
+        short: 'Square Twist',
+        name: 'Square Twist Tessellation',
+        subtitle: 'Rotating central plateau & corner pleats',
+        defaultFold: 56,
+        param: { label: 'Core Ratio', min: 42, max: 62, step: 1, def: 52, unit: '%' },
+        generate(t, ratioPct) {
+          const ratio = ratioPct / 100;
+          const L = 1.24, a = L * ratio, b = L - a;
+          const targetD2 = (2 * a) * (2 * a), lenL = b * Math.SQRT2;
+          const C0 = [a, a, 0];
+          const getCands = (ti) => {
+            if (ti === 0) return [[a - b, L, 0]];
+            const theta = ti * Math.PI * 0.94;
+            const R0 = [a + b * Math.cos(theta), L, b * Math.sin(theta)];
+            const R1 = [-R0[1], R0[0], R0[2]];
+            const u = vNorm(vSub(R0, C0));
+            const ref = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+            const e1 = vNorm(vCross(ref, u)), e2 = vCross(u, e1);
+            const makeL0 = (ang) => vAdd(C0, vScale(vAdd(vScale(e1, Math.cos(ang)), vScale(e2, Math.sin(ang))), lenL));
+            const evalErr = (ang) => {
+              const d = vSub(R1, makeL0(ang));
+              return vDot(d, d) - targetD2;
+            };
+            const out = [];
+            let pA = 0, pV = evalErr(0), minAng = 0, minAbs = Math.abs(pV);
+            for (let k = 1; k <= 96; k++) {
+              const ang = (k / 96) * 2 * Math.PI, val = evalErr(ang);
+              if (Math.abs(val) < minAbs) { minAbs = Math.abs(val); minAng = ang; }
+              if ((pV <= 0 && val >= 0) || (pV >= 0 && val <= 0)) {
+                let lo = pA, hi = ang, fLo = pV;
+                for (let it = 0; it < 26; it++) {
+                  const mid = 0.5 * (lo + hi), fm = evalErr(mid);
+                  if ((fLo <= 0 && fm <= 0) || (fLo >= 0 && fm >= 0)) { lo = mid; fLo = fm; } else hi = mid;
+                }
+                out.push(makeL0(0.5 * (lo + hi)));
+              }
+              pA = ang; pV = val;
+            }
+            if (!out.length) out.push(makeL0(minAng));
+            return out;
+          };
+          const theta = t * Math.PI * 0.94;
+          const R0 = [a + b * Math.cos(theta), L, b * Math.sin(theta)];
+          const L0 = solveContinuousBranch(Math.max(1, Math.ceil(t * 28)), t, getCands);
+          const rot90 = (p) => [-p[1], p[0], p[2]];
+          const v2 = [], p3 = [], isB = [];
+          let curC = [a, a, 0], curR = R0, curL = L0;
+          const c2s = [[a, a], [-a, a], [-a, -a], [a, -a]];
+          const r2s = [[L, L], [-L, L], [-L, -L], [L, -L]];
+          const l2s = [[a - b, L], [-L, a - b], [b - a, -L], [L, b - a]];
+          for (let k = 0; k < 4; k++) { v2.push(c2s[k]); p3.push(curC); isB.push(false); curC = rot90(curC); }
+          for (let k = 0; k < 4; k++) { v2.push(r2s[k]); p3.push(curR); isB.push(true); curR = rot90(curR); }
+          for (let k = 0; k < 4; k++) { v2.push(l2s[k]); p3.push(curL); isB.push(true); curL = rot90(curL); }
+          const faces = [[0, 1, 2, 3]], edges = [];
+          for (let k = 0; k < 4; k++) {
+            const kn = (k + 1) % 4;
+            faces.push([k, 8 + k, 4 + kn, kn]);
+            faces.push([k, 4 + k, 8 + k]);
+            edges.push({ v0: k, v1: kn, type: 'M' });
+            edges.push({ v0: k, v1: 4 + k, type: 'M' });
+            edges.push({ v0: k, v1: 8 + k, type: 'V' });
+            edges.push({ v0: 4 + k, v1: 8 + k, type: 'B' });
+            edges.push({ v0: 8 + k, v1: 4 + kn, type: 'B' });
+          }
+          return { v2, p3: centerPositions3D(p3), isB, faces: ensureCCW(faces, v2), edges };
+        }
+      },
+      {
+        id: 'yoshimura',
+        short: 'Yoshimura',
+        name: 'Yoshimura Diamond Cylinder',
+        subtitle: 'Cylindrical diamond-truss buckling shell',
+        defaultFold: 74,
+        param: { label: 'Tiers', min: 4, max: 8, step: 2, def: 6, unit: ' rows' },
+        generate(t, ny) {
+          const nx = 6, w = 0.44, h = 0.24;
+          const Ldiag = Math.hypot(w * 0.5, h);
+          const dBeta = t * (Math.PI / 3);
+          const v2 = [], p3 = [], isB = [];
+          const rowOffsets = [];
+          let cursor = 0;
+          for (let j = 0; j <= ny; j++) {
+            rowOffsets.push(cursor);
+            cursor += (j % 2 === 0) ? (nx + 1) : (nx + 2);
+          }
+          const dy = (dBeta < 1e-4)
+            ? h
+            : Math.sqrt(Math.max(1e-6, Ldiag * Ldiag - Math.pow(w / (2 * Math.cos(dBeta * 0.25)), 2)));
+          const R = (dBeta < 1e-4) ? 1e6 : w / (2 * Math.sin(dBeta * 0.5));
+          const posOnCyl = (uFrac, rowY) => {
+            if (dBeta < 1e-4) return [(uFrac - nx * 0.5) * w, rowY, 0];
+            const ang = (uFrac - nx * 0.5) * dBeta;
+            return [R * Math.sin(ang), rowY, R * (1 - Math.cos(ang))];
+          };
+          for (let j = 0; j <= ny; j++) {
+            const y2 = (j - ny * 0.5) * h;
+            const y3 = (j - ny * 0.5) * dy;
+            if (j % 2 === 0) {
+              for (let i = 0; i <= nx; i++) {
+                v2.push([(i - nx * 0.5) * w, y2]);
+                p3.push(posOnCyl(i, y3));
+                isB.push(j === 0 || j === ny || i === 0 || i === nx);
+              }
+            } else {
+              for (let i = 0; i <= nx + 1; i++) {
+                const u = (i === 0) ? 0 : (i === nx + 1 ? nx : i - 0.5);
+                v2.push([(u - nx * 0.5) * w, y2]);
+                p3.push(posOnCyl(u, y3));
+                isB.push(j === 0 || j === ny || i === 0 || i === nx + 1);
+              }
+            }
+          }
+          const faces = [], edgeMap = new Map();
+          const addE = (a, b, type) => {
+            const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+            if (!edgeMap.has(key)) edgeMap.set(key, { v0: a, v1: b, type });
+          };
+          for (let j = 0; j < ny; j++) {
+            const r0 = rowOffsets[j], r1 = rowOffsets[j + 1];
+            if (j % 2 === 0) {
+              faces.push([r0, r1 + 1, r1]);
+              addE(r0, r1, 'B'); addE(r0, r1 + 1, 'M'); addE(r1, r1 + 1, j === ny - 1 ? 'B' : 'V');
+              for (let i = 0; i < nx; i++) {
+                faces.push([r0 + i, r0 + i + 1, r1 + i + 1]);
+                addE(r0 + i, r0 + i + 1, j === 0 ? 'B' : 'V');
+                addE(r0 + i + 1, r1 + i + 1, 'M');
+                if (i < nx - 1) {
+                  faces.push([r0 + i + 1, r1 + i + 2, r1 + i + 1]);
+                  addE(r0 + i + 1, r1 + i + 2, 'M');
+                }
+                addE(r1 + i + 1, r1 + i + 2, j === ny - 1 ? 'B' : 'V');
+              }
+              faces.push([r0 + nx, r1 + nx + 1, r1 + nx]);
+              addE(r0 + nx, r1 + nx + 1, 'B'); addE(r1 + nx, r1 + nx + 1, j === ny - 1 ? 'B' : 'V');
+            } else {
+              faces.push([r0, r0 + 1, r1]);
+              addE(r0, r1, 'B'); addE(r0, r0 + 1, 'V'); addE(r0 + 1, r1, 'M');
+              for (let i = 0; i < nx; i++) {
+                faces.push([r0 + i + 1, r1 + i + 1, r1 + i]);
+                addE(r1 + i, r1 + i + 1, j === ny - 1 ? 'B' : 'V');
+                addE(r0 + i + 1, r1 + i + 1, 'M');
+                if (i < nx - 1) {
+                  faces.push([r0 + i + 1, r0 + i + 2, r1 + i + 1]);
+                  addE(r0 + i + 2, r1 + i + 1, 'M');
+                }
+                addE(r0 + i + 1, r0 + i + 2, 'V');
+              }
+              faces.push([r0 + nx, r0 + nx + 1, r1 + nx]);
+              addE(r0 + nx + 1, r1 + nx, 'B'); addE(r0 + nx, r0 + nx + 1, 'V');
+            }
+          }
+          return { v2, p3: centerPositions3D(p3), isB, faces: ensureCCW(faces, v2), edges: [...edgeMap.values()] };
+        }
+      },
+      {
+        id: 'resch',
+        short: 'Resch Dome',
+        name: 'Resch Star Tessellation',
+        subtitle: 'Hinged hexagonal-triangular origami dome',
+        defaultFold: 52,
+        param: { label: 'Petal Flare', min: 25, max: 95, step: 5, def: 65, unit: '%' },
+        generate(t, petalPct) {
+          const r = 0.54;
+          const petalScale = petalPct / 100;
+          const H0 = [r, 0, 0], H1 = [r * 0.5, r * Math.sqrt(3) * 0.5, 0];
+          const edgeDir = vNorm(vSub(H1, H0));
+          const perp = [edgeDir[1], -edgeDir[0], 0];
+          const rot60 = (p) => {
+            const c = 0.5, s = Math.sqrt(3) * 0.5;
+            return [c * p[0] - s * p[1], s * p[0] + c * p[1], p[2]];
+          };
+          const getL0 = (ti) => {
+            const theta = ti * Math.PI * 0.78;
+            return vAdd(H0, vAdd(
+              vScale(edgeDir, -0.5 * r),
+              vAdd(vScale(perp, Math.sqrt(3) * 0.5 * r * Math.cos(theta)), [0, 0, Math.sqrt(3) * 0.5 * r * Math.sin(theta)])
+            ));
+          };
+          const getCands = (ti) => {
+            if (ti === 0) return [[1.5 * r, -0.5 * Math.sqrt(3) * r, 0]];
+            const L0 = getL0(ti);
+            const u = vNorm(vSub(L0, H0));
+            const ref = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+            const e1 = vNorm(vCross(ref, u)), e2 = vCross(u, e1);
+            const makeR0 = (ang) => vAdd(H0, vScale(vAdd(vScale(u, 0.5), vScale(vAdd(vScale(e1, Math.cos(ang)), vScale(e2, Math.sin(ang))), Math.sqrt(3) * 0.5)), r));
+            const evalErr = (ang) => {
+              const d = vSub(rot60(makeR0(ang)), L0);
+              return vDot(d, d) - r * r;
+            };
+            const out = [];
+            let pA = 0, pV = evalErr(0);
+            for (let k = 1; k <= 96; k++) {
+              const ang = (k / 96) * 2 * Math.PI, val = evalErr(ang);
+              if ((pV <= 0 && val >= 0) || (pV >= 0 && val <= 0)) {
+                let lo = pA, hi = ang, fLo = pV;
+                for (let it = 0; it < 26; it++) {
+                  const mid = 0.5 * (lo + hi), fm = evalErr(mid);
+                  if ((fLo <= 0 && fm <= 0) || (fLo >= 0 && fm >= 0)) { lo = mid; fLo = fm; } else hi = mid;
+                }
+                out.push(makeR0(0.5 * (lo + hi)));
+              }
+              pA = ang; pV = val;
+            }
+            return out;
+          };
+          const L0 = getL0(t);
+          const bestR0 = solveContinuousBranch(Math.max(1, Math.ceil(t * 28)), t, getCands);
+          const v2 = [], p3 = [], isB = [];
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3;
+            v2.push([r * Math.cos(a), r * Math.sin(a)]);
+            p3.push([r * Math.cos(a), r * Math.sin(a), 0]);
+            isB.push(false);
+          }
+          let curL = L0, curR = bestR0;
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3;
+            v2.push([2 * r * Math.cos(a), 2 * r * Math.sin(a)]);
+            p3.push(curL); isB.push(true); curL = rot60(curL);
+          }
+          for (let k = 0; k < 6; k++) {
+            const a = k * Math.PI / 3 - Math.PI / 6;
+            v2.push([r * Math.sqrt(3) * Math.cos(a), r * Math.sqrt(3) * Math.sin(a)]);
+            p3.push(curR); isB.push(true); curR = rot60(curR);
+          }
+          const faces = [[0, 1, 2, 3, 4, 5]], edges = [];
+          const petalAng = t * Math.PI * petalScale;
+          for (let k = 0; k < 6; k++) {
+            const kn = (k + 1) % 6;
+            faces.push([k, 12 + k, 6 + k]);
+            faces.push([k, kn, 12 + kn, 6 + k]);
+            const l2 = v2[6 + k], rn2 = v2[12 + kn];
+            const m2 = [0.5 * (l2[0] + rn2[0]), 0.5 * (l2[1] + rn2[1])];
+            const e2v = [rn2[0] - l2[0], rn2[1] - l2[1]];
+            const out2 = [e2v[1], -e2v[0]];
+            v2.push([m2[0] + out2[0] * Math.sqrt(3) * 0.5, m2[1] + out2[1] * Math.sqrt(3) * 0.5]);
+            isB.push(true);
+            const l3 = p3[6 + k], rn3 = p3[12 + kn];
+            const m3 = vScale(vAdd(l3, rn3), 0.5);
+            const axis = vNorm(vSub(rn3, l3));
+            const triN = vNorm(vCross(vSub(p3[kn], p3[k]), vSub(l3, p3[k])));
+            const out3 = vNorm(vCross(axis, triN));
+            const perpN = vNorm(vCross(out3, axis));
+            p3.push(vAdd(m3, vScale(vAdd(vScale(out3, Math.cos(petalAng)), vScale(perpN, -Math.sin(petalAng))), r * Math.sqrt(3) * 0.5)));
+            faces.push([6 + k, 18 + k, 12 + kn]);
+            edges.push({ v0: k, v1: kn, type: 'M' });
+            edges.push({ v0: k, v1: 12 + k, type: 'V' });
+            edges.push({ v0: k, v1: 6 + k, type: 'M' });
+            edges.push({ v0: 12 + k, v1: 6 + k, type: 'B' });
+            edges.push({ v0: 6 + k, v1: 12 + kn, type: 'V' });
+            edges.push({ v0: 6 + k, v1: 18 + k, type: 'B' });
+            edges.push({ v0: 12 + kn, v1: 18 + k, type: 'B' });
+          }
+          return { v2, p3: centerPositions3D(p3), isB, faces: ensureCCW(faces, v2), edges };
+        }
+      },
+      {
+        id: 'bird-base',
+        short: 'Bird Base',
+        name: 'Classic Bird / Crane Base',
+        subtitle: 'Preliminary square & petal-fold dihedral kinematics',
+        defaultFold: 76,
+        param: { label: 'Wing Arc', min: 70, max: 96, step: 1, def: 88, unit: '°' },
+        generate(t, wingDeg) {
+          const a = Math.SQRT2 - 1, b = 2 - Math.SQRT2;
+          const v2 = [
+            [0, 0],
+            [1, 1], [-1, 1], [-1, -1], [1, -1],
+            [1, 0], [0, 1], [-1, 0], [0, -1],
+            [b, 0], [0, b], [-b, 0], [0, -b]
+          ];
+          const isB = [false, true, true, true, true, true, true, true, true, false, false, false, false];
+          const uvToWorld = (u, v, z) => [(u - v) * Math.SQRT1_2, (u + v) * Math.SQRT1_2, z];
+          const t1 = Math.min(1, t * 2), t2 = Math.max(0, (t - 0.5) * 2);
+          const phi = t1 * Math.PI * 0.5;
+          const sinP = Math.sin(phi), cosP = Math.cos(phi), den = 1 + sinP * sinP;
+          const xE = (cosP * cosP) / den, zE = -(sinP * cosP * cosP) / den;
+          let C_uv = [0, 0, Math.SQRT2 * sinP];
+          let K0_uv = [Math.SQRT2 * cosP, 0, 0], K2_uv = [-Math.SQRT2 * cosP, 0, 0];
+          let K1_uv = [0, Math.SQRT2 * xE, Math.SQRT2 * zE], K3_uv = [0, -Math.SQRT2 * xE, Math.SQRT2 * zE];
+          let E1_uv = [Math.SQRT1_2 * cosP, Math.SQRT1_2, Math.SQRT1_2 * sinP];
+          let E0_uv = [Math.SQRT1_2 * cosP, -Math.SQRT1_2, Math.SQRT1_2 * sinP];
+          let E2_uv = [-Math.SQRT1_2 * cosP, Math.SQRT1_2, Math.SQRT1_2 * sinP];
+          let E3_uv = [-Math.SQRT1_2 * cosP, -Math.SQRT1_2, Math.SQRT1_2 * sinP];
+          const P0_uv = vAdd(C_uv, vScale(vSub(E0_uv, C_uv), b));
+          const P1_uv = vAdd(C_uv, vScale(vSub(E1_uv, C_uv), b));
+          const P2_uv = vAdd(C_uv, vScale(vSub(E2_uv, C_uv), b));
+          const P3_uv = vAdd(C_uv, vScale(vSub(E3_uv, C_uv), b));
+          if (t2 > 0) {
+            const maxAlpha = (wingDeg / 100) * Math.PI;
+            const alpha = t2 * maxAlpha;
+            const secHalf = 1 / Math.cos(alpha * 0.5);
+            const v_e = -(2 * a) / (1 + a * a * secHalf * secHalf);
+            const z_e = 1 + a * v_e;
+            const u_e = -a * v_e * Math.tan(alpha * 0.5);
+            K0_uv = [Math.sin(alpha), 0, 1 - Math.cos(alpha)];
+            K2_uv = [-Math.sin(alpha), 0, 1 - Math.cos(alpha)];
+            E0_uv = [u_e, v_e, z_e]; E1_uv = [u_e, -v_e, z_e];
+            E2_uv = [-u_e, -v_e, z_e]; E3_uv = [-u_e, v_e, z_e];
+          }
+          const p3 = [
+            uvToWorld(...C_uv),
+            uvToWorld(...K0_uv), uvToWorld(...K1_uv), uvToWorld(...K2_uv), uvToWorld(...K3_uv),
+            uvToWorld(...E0_uv), uvToWorld(...E1_uv), uvToWorld(...E2_uv), uvToWorld(...E3_uv),
+            uvToWorld(...P0_uv), uvToWorld(...P1_uv), uvToWorld(...P2_uv), uvToWorld(...P3_uv)
+          ];
+          const faces = [
+            [0, 9, 10], [1, 10, 9], [1, 9, 5], [1, 6, 10],
+            [0, 10, 2], [0, 2, 11], [10, 6, 2], [11, 2, 7],
+            [0, 11, 12], [3, 12, 11], [3, 11, 7], [3, 8, 12],
+            [0, 12, 4], [0, 4, 9], [9, 4, 5], [12, 8, 4]
+          ];
+          const edges = [
+            { v0: 0, v1: 9, type: 'M' }, { v0: 0, v1: 10, type: 'M' },
+            { v0: 0, v1: 11, type: 'M' }, { v0: 0, v1: 12, type: 'M' },
+            { v0: 0, v1: 2, type: 'V' }, { v0: 0, v1: 4, type: 'V' },
+            { v0: 9, v1: 5, type: 'F' }, { v0: 10, v1: 6, type: 'F' },
+            { v0: 11, v1: 7, type: 'F' }, { v0: 12, v1: 8, type: 'F' },
+            { v0: 9, v1: 1, type: 'M' }, { v0: 10, v1: 1, type: 'M' },
+            { v0: 11, v1: 3, type: 'M' }, { v0: 12, v1: 3, type: 'M' },
+            { v0: 9, v1: 10, type: 'V' }, { v0: 11, v1: 12, type: 'V' },
+            { v0: 9, v1: 4, type: 'M' }, { v0: 12, v1: 4, type: 'M' },
+            { v0: 10, v1: 2, type: 'M' }, { v0: 11, v1: 2, type: 'M' },
+            { v0: 1, v1: 5, type: 'B' }, { v0: 5, v1: 4, type: 'B' },
+            { v0: 4, v1: 8, type: 'B' }, { v0: 8, v1: 3, type: 'B' },
+            { v0: 3, v1: 7, type: 'B' }, { v0: 7, v1: 2, type: 'B' },
+            { v0: 2, v1: 6, type: 'B' }, { v0: 6, v1: 1, type: 'B' }
+          ];
+          return { v2, p3: centerPositions3D(p3), isB, faces: ensureCCW(faces, v2), edges };
+        }
+      }
+    ];
+
+    // ---------- Application State ----------
+    const state = {
+      patternId: 'miura',
+      foldPct: 48,
+      paramVal: 70,
+      autoFold: false,
+      autoDir: 1,
+      activeTab: 'cp', // 'cp' | 'sandbox' | 'export'
+      inkMode: true,
+      invertFold: false,
+      customEdges: {}, // edgeIdx -> 'M' | 'V' | 'F'
+      selectedVertex: 0,
+      audioEnabled: false,
+      audioCtx: null,
+      sandbox: {
+        rays: [
+          { ang: 0, type: 'M' },
+          { ang: 70, type: 'M' },
+          { ang: 180, type: 'V' },
+          { ang: 290, type: 'M' }
+        ],
+        snap5: true,
+        draggingIdx: -1
+      },
+      camera: {
+        yaw: 0.56,
+        pitch: 0.54,
+        distance: 4.8,
+        targetYaw: 0.56,
+        targetPitch: 0.54,
+        targetDistance: 4.8
+      }
+    };
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let currentGeom = null;
+    let currentVertexReports = [];
+    let currentSandboxReport = null;
+
+    // ---------- Subtle Tactile Audio (User-Gesture Only) ----------
+    function playTactileClick(freq = 360, dur = 0.045) {
+      if (!state.audioEnabled) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!state.audioCtx) state.audioCtx = new Ctx();
+        if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+        const now = state.audioCtx.currentTime;
+        const osc = state.audioCtx.createOscillator();
+        const gain = state.audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + dur);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(gain);
+        gain.connect(state.audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch {
+        // Ignore audio failures
+      }
+    }
+
+    // ---------- Maekawa & Kawasaki Verification Engine ----------
+    function evaluateSingleVertex(incidentRays) {
+      // incidentRays: [{ angDeg, type }] where type in 'M' | 'V' | 'F'
+      const active = incidentRays
+        .filter((r) => r.type === 'M' || r.type === 'V')
+        .map((r) => ({ angDeg: ((r.angDeg % 360) + 360) % 360, type: r.type }))
+        .sort((a, b) => a.angDeg - b.angDeg);
+
+      const m = active.filter((r) => r.type === 'M').length;
+      const v = active.filter((r) => r.type === 'V').length;
+      const deg = active.length;
+
+      if (deg === 0) {
+        return {
+          deg: 0, m: 0, v: 0, diff: 0,
+          maekawa: true, kawasaki: true, valid: true,
+          sumOdd: 360, sumEven: 0, sectors: [360],
+          maekawaMsg: 'Uncreased flat sheet',
+          kawasakiMsg: '360.0° flat'
+        };
+      }
+
+      const diff = Math.abs(m - v);
+      const maekawa = (deg >= 2 && deg % 2 === 0 && diff === 2);
+
+      const sectors = [];
+      let sumOdd = 0, sumEven = 0;
+      for (let i = 0; i < deg; i++) {
+        const next = active[(i + 1) % deg].angDeg;
+        let d = next - active[i].angDeg;
+        if (d <= 1e-6) d += 360;
+        sectors.push(d);
+        if (i % 2 === 0) sumOdd += d;
+        else sumEven += d;
+      }
+
+      const kawasaki = (deg >= 2 && deg % 2 === 0 && Math.abs(sumOdd - 180) < 0.35);
+      const valid = maekawa && kawasaki;
+
+      const maekawaMsg = deg % 2 !== 0
+        ? `Odd degree (${deg}) · |${m}−${v}|=${diff}`
+        : `M=${m}, V=${v} · |M−V|=${diff}`;
+
+      const kawasakiMsg = deg % 2 !== 0
+        ? `Odd sector count (${deg})`
+        : `Σ odd = ${sumOdd.toFixed(1)}°`;
+
+      return { deg, m, v, diff, maekawa, kawasaki, valid, sumOdd, sumEven, sectors, maekawaMsg, kawasakiMsg };
+    }
+
+    function evaluatePatternTheorems(geom) {
+      const reports = [];
+      for (let vi = 0; vi < geom.v2.length; vi++) {
+        if (geom.isB[vi]) continue;
+        const inc = [];
+        for (const e of geom.edges) {
+          if (e.v0 === vi || e.v1 === vi) {
+            const other = e.v0 === vi ? e.v1 : e.v0;
+            const angDeg = Math.atan2(geom.v2[other][1] - geom.v2[vi][1], geom.v2[other][0] - geom.v2[vi][0]) * 180 / Math.PI;
+            inc.push({ angDeg, type: e.activeType });
+          }
+        }
+        const rep = evaluateSingleVertex(inc);
+        rep.vi = vi;
+        reports.push(rep);
+      }
+      return reports;
+    }
+
+    // ---------- Build Effective Geometry (With Custom Creases & Invert M↔V) ----------
+    function getActivePattern() {
+      return PATTERNS.find((p) => p.id === state.patternId) || PATTERNS[0];
+    }
+
+    function buildPatternGeometry() {
+      const pat = getActivePattern();
+      const t = state.foldPct / 100;
+      const base = pat.generate(t, state.paramVal);
+
+      // Apply custom overrides & invert toggle
+      let modifiedCount = 0;
+      base.edges = base.edges.map((e, idx) => {
+        const override = state.customEdges[idx];
+        let activeType = override || e.type;
+        if (override && override !== e.type) modifiedCount++;
+        if (state.invertFold && (activeType === 'M' || activeType === 'V')) {
+          activeType = activeType === 'M' ? 'V' : 'M';
+        }
+        return { ...e, idx, canonical: e.type, activeType };
+      });
+
+      // Apply physical 3D visual response for custom crease overrides / inversion
+      const p3 = base.p3.map((pt) => [...pt]);
+      if (state.invertFold) {
+        for (const pt of p3) pt[2] = -pt[2];
+      }
+
+      if (modifiedCount > 0 && t > 0) {
+        // Compute gentle hinge displacement on vertices connected to flipped/flattened creases
+        const flat0 = pat.generate(0, state.paramVal);
+        const flatP3 = centerPositions3D(flat0.p3);
+        const vWeight = new Float32Array(p3.length);
+        const vFlip = new Float32Array(p3.length);
+        const vDeg = new Float32Array(p3.length);
+        for (const e of base.edges) {
+          if (e.canonical === 'B') continue;
+          const cur = state.customEdges[e.idx] || e.canonical;
+          vDeg[e.v0] += 1; vDeg[e.v1] += 1;
+          if (cur === 'F' && e.canonical !== 'F') {
+            vWeight[e.v0] += 1; vWeight[e.v1] += 1;
+          } else if (cur !== e.canonical && e.canonical !== 'F') {
+            vFlip[e.v0] += 1; vFlip[e.v1] += 1;
+          }
+        }
+        for (let i = 0; i < p3.length; i++) {
+          if (!vDeg[i]) continue;
+          const relax = Math.min(1, vWeight[i] / Math.max(1, vDeg[i] * 0.6));
+          const invert = Math.min(1, vFlip[i] / Math.max(1, vDeg[i] * 0.55));
+          if (relax > 0) {
+            p3[i][0] = p3[i][0] * (1 - relax * 0.55) + flatP3[i][0] * (relax * 0.55);
+            p3[i][1] = p3[i][1] * (1 - relax * 0.55) + flatP3[i][1] * (relax * 0.55);
+            p3[i][2] = p3[i][2] * (1 - relax * 0.85);
+          }
+          if (invert > 0) {
+            p3[i][2] = p3[i][2] * (1 - 2 * invert);
+          }
+        }
+      }
+
+      base.p3 = p3;
+      base.modifiedCount = modifiedCount;
+      return base;
+    }
+
+    // ---------- Build 3D Sandbox Single-Vertex Cone Geometry ----------
+    function buildSandboxGeometry(tOverride = null) {
+      const rays = state.sandbox.rays
+        .map((r, i) => ({ ang: ((r.ang % 360) + 360) % 360, type: r.type, origIdx: i }))
+        .sort((a, b) => a.ang - b.ang);
+      const R = 1.25;
+      const t = tOverride !== null ? tOverride : (state.foldPct / 100);
+      const maxFold = tOverride !== null ? Math.PI : Math.PI * 0.94;
+      const n = rays.length;
+      const v2 = [[0, 0]];
+      const p3 = [[0, 0, 0]];
+      const faces = [];
+      const edges = [];
+
+      // Each sector k spans from ray[k] to ray[(k+1)%n], splitting along ray[0] as cut seam
+      // Build flat 2D vertices (2 outer vertices per sector boundary except first/last duplicate on seam)
+      for (let k = 0; k < n; k++) {
+        const a0 = rays[k].ang * Math.PI / 180;
+        const a1 = (k + 1 < n ? rays[k + 1].ang : rays[0].ang + 360) * Math.PI / 180;
+        const vA = v2.length;
+        v2.push([R * Math.cos(a0), R * Math.sin(a0)]);
+        const vB = v2.length;
+        v2.push([R * Math.cos(a1), R * Math.sin(a1)]);
+        p3.push([R * Math.cos(a0), R * Math.sin(a0), 0]);
+        p3.push([R * Math.cos(a1), R * Math.sin(a1), 0]);
+        faces.push([0, vA, vB]);
+        edges.push({ v0: vA, v1: vB, type: 'B', activeType: 'B' });
+        const rType = state.invertFold
+          ? (rays[k].type === 'M' ? 'V' : rays[k].type === 'V' ? 'M' : 'F')
+          : rays[k].type;
+        edges.push({ v0: 0, v1: vA, type: rType, activeType: rType });
+      }
+
+      // Sequentially fold sectors 1..n-1 around rays 1..n-1 using exact Rodrigues rotation!
+      for (let k = 1; k < n; k++) {
+        const rType = state.invertFold
+          ? (rays[k].type === 'M' ? 'V' : rays[k].type === 'V' ? 'M' : 'F')
+          : rays[k].type;
+        const foldSign = rType === 'V' ? 1 : (rType === 'M' ? -1 : 0);
+        // Alternating orientation flip across creases when folded past 90, wait:
+        // In paper space, folding M or V alternates local frame flip!
+        // Specifically, rotating all downstream points by +phi for V or -phi for M in the *current* normal frame:
+        // Since we rotate downstream vertices sequentially, accumulate parity flip:
+        const angle = foldSign * t * maxFold;
+        if (angle === 0) continue;
+        const rayVertexIdx = 1 + 2 * k;
+        const axis = vNorm(vSub(p3[rayVertexIdx], p3[0]));
+        // Compute current sector k-1 normal to determine local Mountain vs Valley direction
+        const prevA = p3[1 + 2 * (k - 1)];
+        const prevB = p3[2 + 2 * (k - 1)];
+        const secNormal = vNorm(vCross(vSub(prevA, p3[0]), vSub(prevB, p3[0])));
+        // Check axis alignment: axis points outward along ray k; secNormal points to paper front (+Z at t=0)
+        // Rotating prevB->next around axis: cross(axis, tangent_into_sector_k) points +secNormal!
+        // So positive rotation around axis bends sector k TOWARD +secNormal (Valley)!
+        const rotAngle = (vDot(vCross(vSub(prevB, p3[0]), vSub(prevA, p3[0])), secNormal) >= 0 ? -1 : 1) * foldSign * t * maxFold;
+        for (let m = rayVertexIdx; m < p3.length; m++) {
+          p3[m] = rodrigues(p3[m], p3[0], axis, rotAngle);
+        }
+      }
+
+      // Compute seam gap at ray[0] between sector 0 start edge (p3[1]) and sector n-1 end edge (p3[p3.length - 1])
+      const uStart = vNorm(vSub(p3[1], p3[0]));
+      const uEnd = vNorm(vSub(p3[p3.length - 1], p3[0]));
+      const seamAngleDeg = Math.acos(Math.max(-1, Math.min(1, vDot(uStart, uEnd)))) * 180 / Math.PI;
+      let closureGap100 = seamAngleDeg;
+      if (tOverride === null) {
+        const full = buildSandboxGeometry(1.0);
+        closureGap100 = full.seamAngleDeg;
+      }
+
+      return {
+        v2,
+        p3: centerPositions3D(p3),
+        isB: v2.map((_, i) => i !== 0),
+        faces: ensureCCW(faces, v2),
+        edges,
+        seamAngleDeg,
+        closureGap100,
+        modifiedCount: 0
+      };
+    }
+
+    // ---------- 3D WebGL Renderer (With Canvas 2D Fallback) ----------
+    const canvas = document.getElementById('gl-canvas');
+    let gl = null;
+    let useSoftwareFallback = false;
+    let glProgram = null;
+    let lineProgram = null;
+    let facetBuffers = null;
+    let lineBuffers = null;
+
+    const VS_FACET = `
+      attribute vec3 aPos;
+      attribute vec3 aNormal;
+      attribute vec2 aUv;
+      uniform mat4 uMvp;
+      uniform mat4 uModel;
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      void main() {
+        vec4 wp = uModel * vec4(aPos, 1.0);
+        vWorldPos = wp.xyz;
+        vNormal = mat3(uModel) * aNormal;
+        vUv = aUv;
+        gl_Position = uMvp * vec4(aPos, 1.0);
+      }
+    `;
+
+    const FS_FACET = `
+      precision mediump float;
+      varying vec3 vNormal;
+      varying vec3 vWorldPos;
+      varying vec2 vUv;
+      uniform vec3 uCamPos;
+      void main() {
+        vec3 N = normalize(vNormal);
+        if (!gl_FrontFacing) N = -N;
+
+        // Procedural Japanese washi paper fiber micro-texture anchored in sheet UV
+        float fiber1 = sin(vUv.x * 46.0 + sin(vUv.y * 19.0) * 1.4) * 0.5 + 0.5;
+        float fiber2 = sin(vUv.y * 54.0 - cos(vUv.x * 23.0) * 1.2) * 0.5 + 0.5;
+        float grain = fract(sin(dot(floor(vUv * 85.0), vec2(12.9898, 78.233))) * 43758.5453);
+        float tex = (fiber1 * 0.45 + fiber2 * 0.35 + grain * 0.20) - 0.5;
+
+        // Front: warm ivory washi (#f3eee5); Back: dyed aizome indigo (#284a82)
+        vec3 frontBase = vec3(0.953, 0.933, 0.898) + tex * vec3(0.032, 0.030, 0.025);
+        vec3 backBase  = vec3(0.157, 0.290, 0.510) + tex * vec3(0.024, 0.032, 0.045);
+        vec3 baseCol = gl_FrontFacing ? frontBase : backBase;
+
+        // Studio lighting: warm key, cool fill, gentle rim
+        vec3 L1 = normalize(vec3(2.8, 3.6, 3.4));
+        vec3 L2 = normalize(vec3(-3.0, -1.6, 2.2));
+        vec3 V = normalize(uCamPos - vWorldPos);
+
+        float diff1 = max(dot(N, L1), 0.0);
+        float diff2 = max(dot(N, L2), 0.0);
+        vec3 H = normalize(L1 + V);
+        float spec = pow(max(dot(N, H), 0.0), gl_FrontFacing ? 22.0 : 30.0) * (gl_FrontFacing ? 0.07 : 0.14);
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.09;
+
+        vec3 lit = baseCol * (0.46 + 0.54 * diff1 + 0.20 * diff2)
+                 + vec3(1.0, 0.98, 0.93) * spec
+                 + (gl_FrontFacing ? vec3(0.95, 0.92, 0.86) : vec3(0.36, 0.54, 0.82)) * rim;
+
+        gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    const VS_LINE = `
+      attribute vec3 aPos;
+      attribute vec3 aColor;
+      uniform mat4 uMvp;
+      varying vec3 vColor;
+      void main() {
+        vColor = aColor;
+        gl_Position = uMvp * vec4(aPos, 1.0);
+      }
+    `;
+
+    const FS_LINE = `
+      precision mediump float;
+      varying vec3 vColor;
+      void main() {
+        gl_FragColor = vec4(vColor, 1.0);
+      }
+    `;
+
+    function compileShader(context, type, src) {
+      const sh = context.createShader(type);
+      context.shaderSource(sh, src);
+      context.compileShader(sh);
+      if (!context.getShaderParameter(sh, context.COMPILE_STATUS)) {
+        const msg = context.getShaderInfoLog(sh);
+        context.deleteShader(sh);
+        throw new Error('Shader compile failed: ' + msg);
+      }
+      return sh;
+    }
+
+    function createProgram(context, vsSrc, fsSrc) {
+      const p = context.createProgram();
+      const vs = compileShader(context, context.VERTEX_SHADER, vsSrc);
+      const fs = compileShader(context, context.FRAGMENT_SHADER, fsSrc);
+      context.attachShader(p, vs);
+      context.attachShader(p, fs);
+      context.linkProgram(p);
+      if (!context.getProgramParameter(p, context.LINK_STATUS)) {
+        throw new Error('Program link failed: ' + context.getProgramInfoLog(p));
+      }
+      return p;
+    }
+
+    function initWebGL() {
+      try {
+        const opts = { antialias: true, alpha: true, preserveDrawingBuffer: true };
+        gl = canvas.getContext('webgl2', opts) || canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
+        if (!gl) {
+          useSoftwareFallback = true;
+          return;
+        }
+        glProgram = createProgram(gl, VS_FACET, FS_FACET);
+        lineProgram = createProgram(gl, VS_LINE, FS_LINE);
+        facetBuffers = {
+          pos: gl.createBuffer(),
+          norm: gl.createBuffer(),
+          uv: gl.createBuffer(),
+          count: 0
+        };
+        lineBuffers = {
+          pos: gl.createBuffer(),
+          col: gl.createBuffer(),
+          count: 0
+        };
+      } catch (err) {
+        console.warn('WebGL init fallback:', err);
+        gl = null;
+        useSoftwareFallback = true;
+      }
+    }
+
+    // Matrix helpers (column-major 4x4)
+    function mat4Perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad * 0.5);
+      const nf = 1 / (near - far);
+      return new Float32Array([
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, (2 * far * near) * nf, 0
+      ]);
+    }
+
+    function mat4LookAt(eye, target, up) {
+      const z = vNorm(vSub(eye, target));
+      const x = vNorm(vCross(up, z));
+      const y = vCross(z, x);
+      return new Float32Array([
+        x[0], y[0], z[0], 0,
+        x[1], y[1], z[1], 0,
+        x[2], y[2], z[2], 0,
+        -vDot(x, eye), -vDot(y, eye), -vDot(z, eye), 1
+      ]);
+    }
+
+    function mat4Mul(a, b) {
+      const out = new Float32Array(16);
+      for (let col = 0; col < 4; col++) {
+        for (let row = 0; row < 4; row++) {
+          out[col * 4 + row] =
+            a[0 * 4 + row] * b[col * 4 + 0] +
+            a[1 * 4 + row] * b[col * 4 + 1] +
+            a[2 * 4 + row] * b[col * 4 + 2] +
+            a[3 * 4 + row] * b[col * 4 + 3];
+        }
+      }
+      return out;
+    }
+
+    function edgeTypeToRGB(type, inkMode) {
+      if (!inkMode) {
+        if (type === 'F') return [0.76, 0.72, 0.64];
+        return [0.16, 0.17, 0.20];
+      }
+      if (type === 'M') return [0.831, 0.302, 0.165]; // #d44d2a
+      if (type === 'V') return [0.165, 0.482, 0.533]; // #2a7b88
+      if (type === 'F') return [0.73, 0.68, 0.60];
+      return [0.11, 0.12, 0.13]; // #1c1e22 Boundary
+    }
+
+    let cachedMeshData = null;
+
+    function buildMeshArrays(geom) {
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      for (const f of geom.faces) {
+        for (let i = 1; i < f.length - 1; i++) {
+          const a = geom.p3[f[0]], b = geom.p3[f[i]], c = geom.p3[f[i + 1]];
+          const ua = geom.v2[f[0]], ub = geom.v2[f[i]], uc = geom.v2[f[i + 1]];
+          const n = vNorm(vCross(vSub(b, a), vSub(c, a)));
+          positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+          normals.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
+          uvs.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+        }
+      }
+      const linePos = [];
+      const lineCol = [];
+      for (const e of geom.edges) {
+        const a = geom.p3[e.v0], b = geom.p3[e.v1];
+        const col = edgeTypeToRGB(e.activeType, state.inkMode);
+        linePos.push(a[0], a[1], a[2], b[0], b[1], b[2]);
+        lineCol.push(col[0], col[1], col[2], col[0], col[1], col[2]);
+      }
+
+      cachedMeshData = {
+        geom,
+        positions: new Float32Array(positions),
+        normals: new Float32Array(normals),
+        uvs: new Float32Array(uvs),
+        triCount: positions.length / 3,
+        linePos: new Float32Array(linePos),
+        lineCol: new Float32Array(lineCol),
+        lineVertCount: linePos.length / 3
+      };
+
+      if (gl && facetBuffers) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.pos);
+        gl.bufferData(gl.ARRAY_BUFFER, cachedMeshData.positions, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.norm);
+        gl.bufferData(gl.ARRAY_BUFFER, cachedMeshData.normals, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.uv);
+        gl.bufferData(gl.ARRAY_BUFFER, cachedMeshData.uvs, gl.DYNAMIC_DRAW);
+        facetBuffers.count = cachedMeshData.triCount;
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, lineBuffers.pos);
+        gl.bufferData(gl.ARRAY_BUFFER, cachedMeshData.linePos, gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, lineBuffers.col);
+        gl.bufferData(gl.ARRAY_BUFFER, cachedMeshData.lineCol, gl.DYNAMIC_DRAW);
+        lineBuffers.count = cachedMeshData.lineVertCount;
+      }
+    }
+
+    function resizeCanvasIfNeeded() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.floor(canvas.clientWidth * dpr));
+      const h = Math.max(1, Math.floor(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+
+    function getCameraEye(aspect = 1) {
+      const { yaw, pitch, distance } = state.camera;
+      const dist = distance / Math.min(1, Math.max(0.68, aspect * 0.96));
+      const cp = Math.cos(pitch);
+      return [
+        dist * cp * Math.sin(yaw),
+        dist * Math.sin(pitch),
+        dist * cp * Math.cos(yaw)
+      ];
+    }
+
+    function render3D() {
+      resizeCanvasIfNeeded();
+      if (!cachedMeshData) return;
+
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const eye = getCameraEye(aspect);
+      const proj = mat4Perspective(38 * Math.PI / 180, aspect, 0.1, 40.0);
+      const view = mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+      const mvp = mat4Mul(proj, view);
+      const identity = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+      if (useSoftwareFallback || !gl) {
+        renderSoftware3D(mvp, eye);
+        return;
+      }
+
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0.0, 0.0, 0.0, 0.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.disable(gl.CULL_FACE);
+
+      // 1. Two-sided lit washi paper facets
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.0, 1.0);
+      gl.useProgram(glProgram);
+      gl.uniformMatrix4fv(gl.getUniformLocation(glProgram, 'uMvp'), false, mvp);
+      gl.uniformMatrix4fv(gl.getUniformLocation(glProgram, 'uModel'), false, identity);
+      gl.uniform3fv(gl.getUniformLocation(glProgram, 'uCamPos'), eye);
+
+      const locPos = gl.getAttribLocation(glProgram, 'aPos');
+      const locNorm = gl.getAttribLocation(glProgram, 'aNormal');
+      const locUv = gl.getAttribLocation(glProgram, 'aUv');
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.pos);
+      gl.enableVertexAttribArray(locPos);
+      gl.vertexAttribPointer(locPos, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.norm);
+      gl.enableVertexAttribArray(locNorm);
+      gl.vertexAttribPointer(locNorm, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, facetBuffers.uv);
+      gl.enableVertexAttribArray(locUv);
+      gl.vertexAttribPointer(locUv, 2, gl.FLOAT, false, 0, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, facetBuffers.count);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.disableVertexAttribArray(locUv);
+      gl.disableVertexAttribArray(locNorm);
+      gl.disableVertexAttribArray(locPos);
+
+      // 2. Crisp crease lines
+      if (lineBuffers.count > 0) {
+        gl.useProgram(lineProgram);
+        gl.uniformMatrix4fv(gl.getUniformLocation(lineProgram, 'uMvp'), false, mvp);
+        const lPos = gl.getAttribLocation(lineProgram, 'aPos');
+        const lCol = gl.getAttribLocation(lineProgram, 'aColor');
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, lineBuffers.pos);
+        gl.enableVertexAttribArray(lPos);
+        gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, lineBuffers.col);
+        gl.enableVertexAttribArray(lCol);
+        gl.vertexAttribPointer(lCol, 3, gl.FLOAT, false, 0, 0);
+
+        gl.lineWidth(1.5);
+        gl.drawArrays(gl.LINES, 0, lineBuffers.count);
+        gl.disableVertexAttribArray(lCol);
+        gl.disableVertexAttribArray(lPos);
+      }
+    }
+
+    function projectPt(p, mvp, w, h) {
+      const x = mvp[0] * p[0] + mvp[4] * p[1] + mvp[8] * p[2] + mvp[12];
+      const y = mvp[1] * p[0] + mvp[5] * p[1] + mvp[9] * p[2] + mvp[13];
+      const z = mvp[2] * p[0] + mvp[6] * p[1] + mvp[10] * p[2] + mvp[14];
+      const cw = mvp[3] * p[0] + mvp[7] * p[1] + mvp[11] * p[2] + mvp[15];
+      const invW = cw !== 0 ? 1 / cw : 1;
+      return [(x * invW * 0.5 + 0.5) * w, (0.5 - y * invW * 0.5) * h, z * invW];
+    }
+
+    function renderSoftware3D(mvp, eye) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      const { positions, normals, triCount, geom } = cachedMeshData;
+      const tris = [];
+      const light = vNorm([2.8, 3.6, 3.4]);
+      for (let i = 0; i < triCount; i += 3) {
+        const a = [positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]];
+        const b = [positions[i * 3 + 3], positions[i * 3 + 4], positions[i * 3 + 5]];
+        const c = [positions[i * 3 + 6], positions[i * 3 + 7], positions[i * 3 + 8]];
+        const n = [normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]];
+        const center = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
+        const pa = projectPt(a, mvp, w, h);
+        const pb = projectPt(b, mvp, w, h);
+        const pc = projectPt(c, mvp, w, h);
+        const viewDir = vNorm(vSub(eye, center));
+        const front = vDot(n, viewDir) >= 0;
+        const fn = front ? n : vScale(n, -1);
+        const shade = 0.52 + 0.48 * Math.max(0, vDot(fn, light));
+        tris.push({ pa, pb, pc, depth: (pa[2] + pb[2] + pc[2]) / 3, front, shade });
+      }
+      tris.sort((t1, t2) => t2.depth - t1.depth);
+      for (const tr of tris) {
+        ctx.beginPath();
+        ctx.moveTo(tr.pa[0], tr.pa[1]);
+        ctx.lineTo(tr.pb[0], tr.pb[1]);
+        ctx.lineTo(tr.pc[0], tr.pc[1]);
+        ctx.closePath();
+        const r = Math.round((tr.front ? 243 : 40) * tr.shade);
+        const g = Math.round((tr.front ? 238 : 74) * tr.shade);
+        const bl = Math.round((tr.front ? 229 : 130) * tr.shade);
+        ctx.fillStyle = `rgb(${r},${g},${bl})`;
+        ctx.fill();
+      }
+      ctx.lineWidth = 1.4;
+      for (const e of geom.edges) {
+        const pa = projectPt(geom.p3[e.v0], mvp, w, h);
+        const pb = projectPt(geom.p3[e.v1], mvp, w, h);
+        const col = edgeTypeToRGB(e.activeType, state.inkMode);
+        ctx.strokeStyle = `rgb(${Math.round(col[0]*255)},${Math.round(col[1]*255)},${Math.round(col[2]*255)})`;
+        ctx.beginPath();
+        ctx.moveTo(pa[0], pa[1]);
+        ctx.lineTo(pb[0], pb[1]);
+        ctx.stroke();
+      }
+    }
+
+    // ---------- 2D Crease Pattern SVG Renderer & Interaction ----------
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+      return el;
+    }
+
+    function render2DCreasePattern(geom, reports) {
+      const svg = document.getElementById('cp-svg');
+      svg.innerHTML = '';
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of geom.v2) {
+        if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+      }
+      const spanX = Math.max(0.5, maxX - minX);
+      const spanY = Math.max(0.5, maxY - minY);
+      const pad = Math.max(spanX, spanY) * 0.14;
+      svg.setAttribute('viewBox', `${(minX - pad).toFixed(4)} ${(-maxY - pad).toFixed(4)} ${(spanX + 2 * pad).toFixed(4)} ${(spanY + 2 * pad).toFixed(4)}`);
+      const unit = Math.max(spanX, spanY) / 300;
+
+      // 1. Paper facets
+      const gFaces = svgEl('g');
+      for (const f of geom.faces) {
+        const pts = f.map((vi) => `${geom.v2[vi][0].toFixed(4)},${(-geom.v2[vi][1]).toFixed(4)}`).join(' ');
+        gFaces.appendChild(svgEl('polygon', {
+          points: pts,
+          fill: '#f3eee5',
+          stroke: 'rgba(207, 196, 174, 0.45)',
+          'stroke-width': (0.6 * unit).toFixed(4)
+        }));
+      }
+      svg.appendChild(gFaces);
+
+      // 2. Highlight sector angles on selected vertex
+      const selRep = reports.find((r) => r.vi === state.selectedVertex) || reports[0];
+      if (selRep && selRep.deg > 0) {
+        const center = geom.v2[selRep.vi];
+        const rArc = Math.min(spanX, spanY) * 0.085;
+        const inc = [];
+        for (const e of geom.edges) {
+          if (e.activeType !== 'M' && e.activeType !== 'V') continue;
+          if (e.v0 === selRep.vi || e.v1 === selRep.vi) {
+            const o = e.v0 === selRep.vi ? e.v1 : e.v0;
+            const ang = (Math.atan2(geom.v2[o][1] - center[1], geom.v2[o][0] - center[0]) + 2 * Math.PI) % (2 * Math.PI);
+            inc.push(ang);
+          }
+        }
+        inc.sort((a, b) => a - b);
+        for (let i = 0; i < inc.length; i++) {
+          const a0 = inc[i];
+          let a1 = inc[(i + 1) % inc.length];
+          if (a1 <= a0) a1 += 2 * Math.PI;
+          const largeArc = (a1 - a0) > Math.PI ? 1 : 0;
+          const x0 = center[0] + rArc * Math.cos(a0);
+          const y0 = -(center[1] + rArc * Math.sin(a0));
+          const x1 = center[0] + rArc * Math.cos(a1);
+          const y1 = -(center[1] + rArc * Math.sin(a1));
+          const d = `M ${center[0].toFixed(4)} ${(-center[1]).toFixed(4)} L ${x0.toFixed(4)} ${y0.toFixed(4)} A ${rArc.toFixed(4)} ${rArc.toFixed(4)} 0 ${largeArc} 0 ${x1.toFixed(4)} ${y1.toFixed(4)} Z`;
+          svg.appendChild(svgEl('path', {
+            d,
+            fill: i % 2 === 0 ? 'rgba(31, 59, 110, 0.17)' : 'rgba(212, 77, 42, 0.12)'
+          }));
+        }
+      }
+
+      // 3. Creases & Boundary
+      const gEdges = svgEl('g');
+      for (const e of geom.edges) {
+        const a = geom.v2[e.v0], b = geom.v2[e.v1];
+        const t = e.activeType;
+        let stroke = '#1c1e22', sw = 2.4 * unit, dash = '';
+        if (t === 'M') { stroke = '#d44d2a'; sw = 2.2 * unit; }
+        else if (t === 'V') { stroke = '#2a7b88'; sw = 2.2 * unit; dash = `${(6 * unit).toFixed(4)} ${(4 * unit).toFixed(4)}`; }
+        else if (t === 'F') { stroke = '#b2a791'; sw = 1.4 * unit; dash = `${(2 * unit).toFixed(4)} ${(4 * unit).toFixed(4)}`; }
+
+        const line = svgEl('line', {
+          x1: a[0].toFixed(4), y1: (-a[1]).toFixed(4),
+          x2: b[0].toFixed(4), y2: (-b[1]).toFixed(4),
+          stroke, 'stroke-width': sw.toFixed(4),
+          'stroke-linecap': 'round'
+        });
+        if (dash) line.setAttribute('stroke-dasharray', dash);
+        gEdges.appendChild(line);
+
+        if (e.canonical !== 'B') {
+          const hit = svgEl('line', {
+            x1: a[0].toFixed(4), y1: (-a[1]).toFixed(4),
+            x2: b[0].toFixed(4), y2: (-b[1]).toFixed(4),
+            stroke: 'transparent',
+            'stroke-width': (14 * unit).toFixed(4),
+            style: 'cursor:pointer;'
+          });
+          hit.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            cyclePatternEdge(e);
+          });
+          gEdges.appendChild(hit);
+        }
+      }
+      svg.appendChild(gEdges);
+
+      // 4. Interior Vertex Status Dots
+      const gVerts = svgEl('g');
+      for (const rep of reports) {
+        const pt = geom.v2[rep.vi];
+        const isSel = selRep && rep.vi === selRep.vi;
+        const col = rep.valid ? '#2d7a4f' : '#b83232';
+        if (isSel || !rep.valid) {
+          gVerts.appendChild(svgEl('circle', {
+            cx: pt[0].toFixed(4), cy: (-pt[1]).toFixed(4),
+            r: ((isSel ? 9 : 7.5) * unit).toFixed(4),
+            fill: 'none',
+            stroke: isSel ? '#1f3b6e' : '#b83232',
+            'stroke-width': (1.7 * unit).toFixed(4),
+            'stroke-dasharray': isSel ? '' : `${(2.2 * unit).toFixed(4)} ${(2 * unit).toFixed(4)}`
+          }));
+        }
+        const dot = svgEl('circle', {
+          cx: pt[0].toFixed(4), cy: (-pt[1]).toFixed(4),
+          r: ((isSel ? 5.2 : 4.2) * unit).toFixed(4),
+          fill: col,
+          stroke: '#faf7f1',
+          'stroke-width': (1.3 * unit).toFixed(4),
+          style: 'cursor:pointer;'
+        });
+        dot.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          state.selectedVertex = rep.vi;
+          playTactileClick(460, 0.03);
+          updateTheoremUI();
+          render2DCreasePattern(currentGeom, currentVertexReports);
+        });
+        gVerts.appendChild(dot);
+      }
+      svg.appendChild(gVerts);
+    }
+
+    function cyclePatternEdge(edge) {
+      const cur = state.customEdges[edge.idx] || edge.canonical;
+      const order = ['M', 'V', 'F'];
+      const next = order[(order.indexOf(cur) + 1) % order.length];
+      if (next === edge.canonical) {
+        delete state.customEdges[edge.idx];
+      } else {
+        state.customEdges[edge.idx] = next;
+      }
+      // Focus one of its interior endpoints
+      if (!currentGeom.isB[edge.v0]) state.selectedVertex = edge.v0;
+      else if (!currentGeom.isB[edge.v1]) state.selectedVertex = edge.v1;
+
+      playTactileClick(next === 'M' ? 420 : next === 'V' ? 320 : 240, 0.045);
+      refreshAll();
+    }
+
+    // ---------- 2D Sandbox Protractor SVG ----------
+    function renderSandboxSVG(report) {
+      const svg = document.getElementById('sandbox-svg');
+      svg.innerHTML = '';
+
+      // Outer circular protractor mat
+      svg.appendChild(svgEl('circle', {
+        cx: 0, cy: 0, r: 1.05,
+        fill: '#f3eee5', stroke: '#cfc4ae', 'stroke-width': '0.02'
+      }));
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rad = deg * Math.PI / 180;
+        const rIn = deg % 45 === 0 ? 0.96 : 1.00;
+        svg.appendChild(svgEl('line', {
+          x1: (rIn * Math.cos(rad)).toFixed(4), y1: (-rIn * Math.sin(rad)).toFixed(4),
+          x2: (1.05 * Math.cos(rad)).toFixed(4), y2: (-1.05 * Math.sin(rad)).toFixed(4),
+          stroke: deg % 45 === 0 ? '#9c8f78' : '#c7bba4',
+          'stroke-width': deg % 45 === 0 ? '0.014' : '0.008'
+        }));
+      }
+
+      const sorted = state.sandbox.rays
+        .map((r, idx) => ({ ang: ((r.ang % 360) + 360) % 360, type: r.type, idx }))
+        .sort((a, b) => a.ang - b.ang);
+      const active = sorted.filter((r) => r.type !== 'F');
+
+      // Sector wedges & angle labels
+      for (let i = 0; i < active.length; i++) {
+        const a0 = active[i].ang * Math.PI / 180;
+        const a1Deg = (i + 1 < active.length) ? active[i + 1].ang : active[0].ang + 360;
+        const a1 = a1Deg * Math.PI / 180;
+        const spanDeg = a1Deg - active[i].ang;
+        const rW = 0.42;
+        const largeArc = (a1 - a0) > Math.PI ? 1 : 0;
+        const x0 = rW * Math.cos(a0), y0 = -rW * Math.sin(a0);
+        const x1 = rW * Math.cos(a1), y1 = -rW * Math.sin(a1);
+        svg.appendChild(svgEl('path', {
+          d: `M 0 0 L ${x0.toFixed(4)} ${y0.toFixed(4)} A ${rW} ${rW} 0 ${largeArc} 0 ${x1.toFixed(4)} ${y1.toFixed(4)} Z`,
+          fill: i % 2 === 0 ? 'rgba(31, 59, 110, 0.14)' : 'rgba(212, 77, 42, 0.10)'
+        }));
+        const mid = 0.5 * (a0 + a1);
+        const rLbl = 0.58;
+        const txt = svgEl('text', {
+          x: (rLbl * Math.cos(mid)).toFixed(4),
+          y: (-rLbl * Math.sin(mid) + 0.03).toFixed(4),
+          'text-anchor': 'middle',
+          'font-size': '0.09',
+          'font-family': 'var(--font-mono)',
+          'font-weight': '600',
+          fill: i % 2 === 0 ? '#1f3b6e' : '#7a3320'
+        });
+        txt.textContent = `${spanDeg.toFixed(0)}°`;
+        svg.appendChild(txt);
+      }
+
+      // Draw all rays + draggable handles
+      for (const ray of sorted) {
+        const rad = ray.ang * Math.PI / 180;
+        const ex = 1.04 * Math.cos(rad);
+        const ey = -1.04 * Math.sin(rad);
+        const t = state.invertFold
+          ? (ray.type === 'M' ? 'V' : ray.type === 'V' ? 'M' : 'F')
+          : ray.type;
+        let stroke = '#b2a791', sw = '0.018', dash = '0.03 0.04';
+        if (t === 'M') { stroke = '#d44d2a'; sw = '0.026'; dash = ''; }
+        else if (t === 'V') { stroke = '#2a7b88'; sw = '0.026'; dash = '0.06 0.04'; }
+
+        const line = svgEl('line', {
+          x1: 0, y1: 0, x2: ex.toFixed(4), y2: ey.toFixed(4),
+          stroke, 'stroke-width': sw, 'stroke-linecap': 'round'
+        });
+        if (dash) line.setAttribute('stroke-dasharray', dash);
+        svg.appendChild(line);
+
+        const hit = svgEl('line', {
+          x1: 0, y1: 0, x2: (ex * 0.85).toFixed(4), y2: (ey * 0.85).toFixed(4),
+          stroke: 'transparent', 'stroke-width': '0.13', style: 'cursor:pointer;'
+        });
+        hit.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const order = ['M', 'V', 'F'];
+          const rObj = state.sandbox.rays[ray.idx];
+          rObj.type = order[(order.indexOf(rObj.type) + 1) % order.length];
+          playTactileClick(rObj.type === 'M' ? 420 : 310, 0.04);
+          refreshAll();
+        });
+        svg.appendChild(hit);
+
+        const hx = 1.05 * Math.cos(rad), hy = -1.05 * Math.sin(rad);
+        const handle = svgEl('circle', {
+          cx: hx.toFixed(4), cy: hy.toFixed(4), r: '0.082',
+          fill: t === 'M' ? '#d44d2a' : t === 'V' ? '#2a7b88' : '#9c927f',
+          stroke: '#faf7f1', 'stroke-width': '0.02',
+          style: 'cursor:grab;'
+        });
+        handle.addEventListener('pointerdown', (ev) => {
+          ev.stopPropagation();
+          state.sandbox.draggingIdx = ray.idx;
+          svg.setPointerCapture(ev.pointerId);
+        });
+        svg.appendChild(handle);
+
+        const badge = svgEl('text', {
+          x: hx.toFixed(4), y: (hy + 0.03).toFixed(4),
+          'text-anchor': 'middle', 'font-size': '0.078',
+          'font-family': 'var(--font-mono)', 'font-weight': '700',
+          fill: '#faf7f1', 'pointer-events': 'none'
+        });
+        badge.textContent = t;
+        svg.appendChild(badge);
+      }
+
+      // Center theorem status vertex
+      svg.appendChild(svgEl('circle', {
+        cx: 0, cy: 0, r: '0.11',
+        fill: report.valid ? '#2d7a4f' : '#b83232',
+        stroke: '#faf7f1', 'stroke-width': '0.025'
+      }));
+    }
+
+    // ---------- Theorem UI Updating ----------
+    function updateTheoremUI() {
+      const globalPill = document.getElementById('global-theorem-pill');
+      const globalText = document.getElementById('global-theorem-text');
+
+      if (state.activeTab === 'sandbox') {
+        const rep = currentSandboxReport;
+        globalPill.className = `theorem-pill ${rep.valid ? 'is-valid' : 'is-invalid'}`;
+        globalText.textContent = rep.valid ? 'Sandbox Vertex Flat-Foldable' : 'Sandbox Theorem Violation';
+
+        document.getElementById('sb-vertex-title').textContent = `Sandbox Vertex · ${rep.deg} Active Creases`;
+        const seamVal = currentGeom && typeof currentGeom.closureGap100 === 'number' ? currentGeom.closureGap100 : 0;
+        const seamEl = document.getElementById('sb-seam-readout');
+        seamEl.textContent = `100% Fold Seam Gap: ${seamVal.toFixed(1)}°`;
+        seamEl.style.color = seamVal < 1.0 && rep.valid ? 'var(--emerald)' : 'var(--crimson)';
+
+        const mkBox = document.getElementById('sb-maekawa-box');
+        mkBox.className = `check-box ${rep.maekawa ? 'is-pass' : 'is-fail'}`;
+        document.getElementById('sb-maekawa-badge').textContent = rep.maekawa ? '✓' : '✗';
+        document.getElementById('sb-maekawa-detail').textContent = rep.maekawaMsg;
+
+        const kwBox = document.getElementById('sb-kawasaki-box');
+        kwBox.className = `check-box ${rep.kawasaki ? 'is-pass' : 'is-fail'}`;
+        document.getElementById('sb-kawasaki-badge').textContent = rep.kawasaki ? '✓' : '✗';
+        document.getElementById('sb-kawasaki-detail').textContent = rep.kawasakiMsg;
+        return;
+      }
+
+      const validCount = currentVertexReports.filter((r) => r.valid).length;
+      const total = currentVertexReports.length;
+      const allValid = validCount === total && total > 0;
+      globalPill.className = `theorem-pill ${allValid ? 'is-valid' : 'is-invalid'}`;
+      globalText.textContent = allValid
+        ? `${validCount}/${total} Flat-Foldable`
+        : `${total - validCount} Theorem Violation${total - validCount === 1 ? '' : 's'}`;
+
+      const sel = currentVertexReports.find((r) => r.vi === state.selectedVertex)
+        || currentVertexReports.find((r) => !r.valid)
+        || currentVertexReports[0];
+
+      if (sel) {
+        state.selectedVertex = sel.vi;
+        document.getElementById('selected-vertex-title').textContent = `Vertex V${sel.vi} · deg ${sel.deg}`;
+
+        const mkBox = document.getElementById('cp-maekawa-box');
+        mkBox.className = `check-box ${sel.maekawa ? 'is-pass' : 'is-fail'}`;
+        document.getElementById('cp-maekawa-badge').textContent = sel.maekawa ? '|M−V|=2 ✓' : `|M−V|=${sel.diff} ✗`;
+        document.getElementById('cp-maekawa-detail').textContent = sel.maekawaMsg;
+
+        const kwBox = document.getElementById('cp-kawasaki-box');
+        kwBox.className = `check-box ${sel.kawasaki ? 'is-pass' : 'is-fail'}`;
+        document.getElementById('cp-kawasaki-badge').textContent = sel.kawasaki ? '180.0° ✓' : `${sel.sumOdd.toFixed(1)}° ✗`;
+        document.getElementById('cp-kawasaki-detail').textContent = sel.kawasakiMsg;
+      }
+
+      const strip = document.getElementById('vertex-chip-strip');
+      strip.innerHTML = '';
+      for (const r of currentVertexReports) {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = `v-chip ${r.valid ? 'is-valid' : 'is-invalid'}${sel && r.vi === sel.vi ? ' is-selected' : ''}`;
+        chip.textContent = `V${r.vi} ${r.valid ? '✓' : '✗'}`;
+        chip.addEventListener('click', () => {
+          state.selectedVertex = r.vi;
+          playTactileClick(460, 0.03);
+          updateTheoremUI();
+          render2DCreasePattern(currentGeom, currentVertexReports);
+        });
+        strip.appendChild(chip);
+      }
+
+      const restoreBtn = document.getElementById('restore-cp-btn');
+      restoreBtn.style.display = currentGeom && currentGeom.modifiedCount > 0 ? 'inline-block' : 'none';
+    }
+
+    // ---------- Exports: Layered Laser/Score SVG & 3D PNG ----------
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportLaserSVG() {
+      const geom = state.activeTab === 'sandbox' ? buildSandboxGeometry() : buildPatternGeometry();
+      const paletteMode = document.getElementById('svg-palette-select').value;
+      const colM = paletteMode === 'laser' ? '#ff0000' : '#d44d2a';
+      const colV = paletteMode === 'laser' ? '#0000ff' : '#2a7b88';
+      const colB = paletteMode === 'laser' ? '#000000' : '#1c1e22';
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of geom.v2) {
+        if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+      }
+      // Scale to clean millimeters (~160mm wide)
+      const scale = 160 / Math.max(0.5, maxX - minX);
+      const pad = 12;
+      const wMM = ((maxX - minX) * scale + 2 * pad).toFixed(2);
+      const hMM = ((maxY - minY) * scale + 2 * pad).toFixed(2);
+      const tx = (x) => ((x - minX) * scale + pad).toFixed(3);
+      const ty = (y) => ((maxY - y) * scale + pad).toFixed(3);
+
+      const cutLines = [], mLines = [], vLines = [];
+      for (const e of geom.edges) {
+        const a = geom.v2[e.v0], b = geom.v2[e.v1];
+        const l = `<line x1="${tx(a[0])}" y1="${ty(a[1])}" x2="${tx(b[0])}" y2="${ty(b[1])}" />`;
+        if (e.activeType === 'B') cutLines.push(l);
+        else if (e.activeType === 'M') mLines.push(l);
+        else if (e.activeType === 'V') vLines.push(l);
+      }
+
+      const patName = state.activeTab === 'sandbox' ? 'Vertex Sandbox' : getActivePattern().name;
+      const svgContent = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${wMM}mm" height="${hMM}mm" viewBox="0 0 ${wMM} ${hMM}">
+  <title>Crease Atlas — ${patName}</title>
+  <g id="layer-cut" fill="none" stroke="${colB}" stroke-width="0.45" stroke-linecap="round">
+    ${cutLines.join('\n    ')}
+  </g>
+  <g id="layer-mountain" fill="none" stroke="${colM}" stroke-width="0.38" stroke-linecap="round">
+    ${mLines.join('\n    ')}
+  </g>
+  <g id="layer-valley" fill="none" stroke="${colV}" stroke-width="0.38" stroke-dasharray="2.4 1.6" stroke-linecap="round">
+    ${vLines.join('\n    ')}
+  </g>
+</svg>`;
+      const slug = state.activeTab === 'sandbox' ? 'vertex-sandbox' : state.patternId;
+      downloadBlob(new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' }), `crease-atlas-${slug}.svg`);
+      playTactileClick(540, 0.05);
+    }
+
+    function export3DPNG() {
+      render3D();
+      const out = document.createElement('canvas');
+      out.width = canvas.width;
+      out.height = canvas.height;
+      const ctx = out.getContext('2d');
+      const grad = ctx.createRadialGradient(
+        out.width * 0.5, out.height * 0.45, out.width * 0.05,
+        out.width * 0.5, out.height * 0.5, out.width * 0.72
+      );
+      grad.addColorStop(0, '#f7f3ea');
+      grad.addColorStop(1, '#dfd7c5');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(canvas, 0, 0);
+
+      // Subtle craft watermark stamp
+      const patName = state.activeTab === 'sandbox' ? 'Vertex Theorem Sandbox' : getActivePattern().name;
+      ctx.fillStyle = 'rgba(28, 30, 34, 0.72)';
+      ctx.font = `600 ${Math.max(14, Math.round(out.height * 0.024))}px sans-serif`;
+      ctx.fillText(`Crease Atlas · ${patName} · Fold ${state.foldPct}%`, 20, out.height - 20);
+
+      out.toBlob((blob) => {
+        if (blob) {
+          const slug = state.activeTab === 'sandbox' ? 'vertex-sandbox' : state.patternId;
+          downloadBlob(blob, `crease-atlas-${slug}-3d.png`);
+        }
+      }, 'image/png');
+      playTactileClick(520, 0.05);
+    }
+
+    // ---------- URL Hash & LocalStorage Persistence ----------
+    function encodeCreasesHash() {
+      const entries = Object.entries(state.customEdges);
+      if (!entries.length) return '';
+      return entries.map(([k, v]) => `${k}:${v}`).join(',');
+    }
+
+    function buildShareHash() {
+      const parts = [
+        `pat=${encodeURIComponent(state.patternId)}`,
+        `fold=${state.foldPct}`,
+        `param=${state.paramVal}`
+      ];
+      if (state.invertFold) parts.push('inv=1');
+      const cStr = encodeCreasesHash();
+      if (cStr) parts.push(`creases=${encodeURIComponent(cStr)}`);
+      return `#${parts.join('&')}`;
+    }
+
+    function syncPersistence() {
+      const hash = buildShareHash();
+      try {
+        if (window.location.hash !== hash) {
+          history.replaceState(null, '', hash);
+        }
+      } catch {
+        // Ignore history restriction
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify({
+          patternId: state.patternId,
+          foldPct: state.foldPct,
+          paramVal: state.paramVal,
+          invertFold: state.invertFold,
+          customEdges: state.customEdges
+        }));
+      } catch {
+        // Ignore storage restriction
+      }
+    }
+
+    function restoreInitialState() {
+      let appliedHash = false;
+      const rawHash = window.location.hash.replace(/^#/, '');
+      if (rawHash) {
+        try {
+          const params = new URLSearchParams(rawHash);
+          const p = params.get('pat');
+          if (p && PATTERNS.some((x) => x.id === p)) {
+            state.patternId = p;
+            const pat = getActivePattern();
+            state.paramVal = pat.param.def;
+            appliedHash = true;
+          }
+          const f = Number(params.get('fold'));
+          if (!Number.isNaN(f) && f >= 0 && f <= 100) state.foldPct = Math.round(f);
+          const pr = Number(params.get('param'));
+          const pat = getActivePattern();
+          if (!Number.isNaN(pr) && pr >= pat.param.min && pr <= pat.param.max) state.paramVal = pr;
+          state.invertFold = params.get('inv') === '1';
+          const cr = params.get('creases');
+          if (cr) {
+            state.customEdges = {};
+            for (const pair of cr.split(',')) {
+              const [idxStr, val] = pair.split(':');
+              const idx = Number(idxStr);
+              if (!Number.isNaN(idx) && (val === 'M' || val === 'V' || val === 'F')) {
+                state.customEdges[idx] = val;
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed hash
+        }
+      }
+
+      if (!appliedHash) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY_STATE);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && PATTERNS.some((x) => x.id === parsed.patternId)) {
+              state.patternId = parsed.patternId;
+              const pat = getActivePattern();
+              state.foldPct = typeof parsed.foldPct === 'number' ? Math.max(0, Math.min(100, parsed.foldPct)) : pat.defaultFold;
+              state.paramVal = typeof parsed.paramVal === 'number' ? Math.max(pat.param.min, Math.min(pat.param.max, parsed.paramVal)) : pat.param.def;
+              state.invertFold = !!parsed.invertFold;
+              state.customEdges = (parsed.customEdges && typeof parsed.customEdges === 'object') ? parsed.customEdges : {};
+            }
+          }
+        } catch {
+          // Use defaults
+        }
+      }
+    }
+
+    function loadBookmarks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveBookmarks(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(list));
+      } catch {
+        // Ignore storage error
+      }
+    }
+
+    function renderBookmarks() {
+      const container = document.getElementById('saved-list');
+      const items = loadBookmarks();
+      container.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'font-size:11.5px; color:var(--ink-muted); padding:6px 2px;';
+        empty.textContent = 'No saved bookmarks yet. Save any pattern fold or custom crease state above.';
+        container.appendChild(empty);
+        return;
+      }
+      items.forEach((bm, idx) => {
+        const row = document.createElement('div');
+        row.className = 'saved-item';
+        const info = document.createElement('div');
+        const pat = PATTERNS.find((p) => p.id === bm.patternId);
+        info.innerHTML = `<strong>${escapeHtml(bm.label)}</strong><div class="saved-meta">${pat ? pat.short : bm.patternId} · ${bm.foldPct}%</div>`;
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex; gap:4px;';
+        const loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.className = 'small-btn';
+        loadBtn.textContent = 'Load';
+        loadBtn.addEventListener('click', () => {
+          state.patternId = bm.patternId;
+          state.foldPct = bm.foldPct;
+          state.paramVal = bm.paramVal;
+          state.invertFold = !!bm.invertFold;
+          state.customEdges = bm.customEdges ? { ...bm.customEdges } : {};
+          state.activeTab = 'cp';
+          syncControlsUI();
+          switchTab('cp');
+          refreshAll();
+          playTactileClick(480, 0.045);
+        });
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'small-btn is-danger';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', () => {
+          const next = loadBookmarks();
+          next.splice(idx, 1);
+          saveBookmarks(next);
+          renderBookmarks();
+        });
+        btns.appendChild(loadBtn);
+        btns.appendChild(delBtn);
+        row.appendChild(info);
+        row.appendChild(btns);
+        container.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    // ---------- UI Sync & Refresh ----------
+    function syncControlsUI() {
+      const pat = getActivePattern();
+      document.querySelectorAll('.pattern-pill').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.patId === state.patternId && state.activeTab !== 'sandbox');
+      });
+
+      const foldSlider = document.getElementById('fold-slider');
+      foldSlider.value = String(state.foldPct);
+      document.getElementById('fold-val').textContent = `${state.foldPct}%`;
+
+      const paramSlider = document.getElementById('param-slider');
+      document.getElementById('param-label').textContent = pat.param.label;
+      paramSlider.min = String(pat.param.min);
+      paramSlider.max = String(pat.param.max);
+      paramSlider.step = String(pat.param.step);
+      paramSlider.value = String(state.paramVal);
+      document.getElementById('param-val').textContent = `${state.paramVal}${pat.param.unit}`;
+
+      const invBtn = document.getElementById('invert-fold-btn');
+      invBtn.classList.toggle('is-active', state.invertFold);
+      invBtn.setAttribute('aria-pressed', String(state.invertFold));
+
+      const inkBtn = document.getElementById('ink-mode-btn');
+      inkBtn.classList.toggle('is-active', state.inkMode);
+      inkBtn.setAttribute('aria-pressed', String(state.inkMode));
+    }
+
+    function refreshAll() {
+      if (state.activeTab === 'sandbox') {
+        currentGeom = buildSandboxGeometry();
+        currentSandboxReport = evaluateSingleVertex(state.sandbox.rays.map((r) => ({
+          angDeg: r.ang,
+          type: state.invertFold ? (r.type === 'M' ? 'V' : r.type === 'V' ? 'M' : 'F') : r.type
+        })));
+        renderSandboxSVG(currentSandboxReport);
+        document.getElementById('stage-pattern-name').textContent = 'Vertex Theorem Sandbox';
+        document.getElementById('stage-pattern-meta').textContent =
+          `${currentSandboxReport.deg} active creases · Fold θ ${state.foldPct}% · ${useSoftwareFallback ? '2D Poly' : 'WebGL Washi'}`;
+      } else {
+        const pat = getActivePattern();
+        currentGeom = buildPatternGeometry();
+        currentVertexReports = evaluatePatternTheorems(currentGeom);
+        render2DCreasePattern(currentGeom, currentVertexReports);
+        document.getElementById('stage-pattern-name').textContent = pat.name;
+        document.getElementById('stage-pattern-meta').textContent =
+          `${currentGeom.faces.length} facets · Fold θ ${state.foldPct}% · ${useSoftwareFallback ? '2D Poly' : 'WebGL Washi'}`;
+      }
+
+      buildMeshArrays(currentGeom);
+      render3D();
+      updateTheoremUI();
+      syncControlsUI();
+      syncPersistence();
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      ['cp', 'sandbox', 'export'].forEach((id) => {
+        const btn = document.getElementById(`tab-btn-${id}`);
+        const panel = document.getElementById(`panel-${id}`);
+        const active = id === tabId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+        panel.classList.toggle('is-active', active);
+      });
+      if (tabId === 'export') renderBookmarks();
+      refreshAll();
+    }
+
+    // ---------- Event Wiring ----------
+    function buildPatternButtons() {
+      const strip = document.getElementById('pattern-strip');
+      PATTERNS.forEach((pat, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pattern-pill';
+        btn.dataset.patId = pat.id;
+        btn.innerHTML = `<span class="pattern-num">0${i + 1}</span><span>${pat.short}</span>`;
+        btn.addEventListener('click', () => {
+          state.patternId = pat.id;
+          state.foldPct = pat.defaultFold;
+          state.paramVal = pat.param.def;
+          state.customEdges = {};
+          state.selectedVertex = 0;
+          if (state.activeTab === 'sandbox') switchTab('cp');
+          else refreshAll();
+          playTactileClick(440, 0.045);
+        });
+        strip.appendChild(btn);
+      });
+    }
+
+    function initInteractions() {
+      document.getElementById('fold-slider').addEventListener('input', (e) => {
+        state.foldPct = Number(e.target.value);
+        state.autoFold = false;
+        updateAutoFoldButton();
+        refreshAll();
+      });
+
+      document.getElementById('param-slider').addEventListener('input', (e) => {
+        state.paramVal = Number(e.target.value);
+        if (state.activeTab === 'sandbox') switchTab('cp');
+        else refreshAll();
+      });
+
+      document.getElementById('autofold-btn').addEventListener('click', () => {
+        if (reducedMotion) {
+          state.foldPct = state.foldPct >= 90 ? 15 : 95;
+          refreshAll();
+          return;
+        }
+        state.autoFold = !state.autoFold;
+        updateAutoFoldButton();
+        playTactileClick(state.autoFold ? 500 : 340, 0.04);
+      });
+
+      document.getElementById('ink-mode-btn').addEventListener('click', () => {
+        state.inkMode = !state.inkMode;
+        playTactileClick(390, 0.035);
+        refreshAll();
+      });
+
+      document.getElementById('invert-fold-btn').addEventListener('click', () => {
+        state.invertFold = !state.invertFold;
+        playTactileClick(360, 0.045);
+        refreshAll();
+      });
+
+      document.getElementById('reset-cam-btn').addEventListener('click', () => {
+        state.camera.targetYaw = 0.56;
+        state.camera.targetPitch = 0.54;
+        state.camera.targetDistance = 4.8;
+        if (reducedMotion) {
+          state.camera.yaw = state.camera.targetYaw;
+          state.camera.pitch = state.camera.targetPitch;
+          state.camera.distance = state.camera.targetDistance;
+          render3D();
+        }
+        playTactileClick(420, 0.035);
+      });
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => {
+        state.camera.targetDistance = Math.max(2.0, state.camera.targetDistance - 0.5);
+        if (reducedMotion) { state.camera.distance = state.camera.targetDistance; render3D(); }
+      });
+
+      document.getElementById('zoom-out-btn').addEventListener('click', () => {
+        state.camera.targetDistance = Math.min(8.5, state.camera.targetDistance + 0.5);
+        if (reducedMotion) { state.camera.distance = state.camera.targetDistance; render3D(); }
+      });
+
+      document.getElementById('quick-png-btn').addEventListener('click', export3DPNG);
+      document.getElementById('export-png-btn').addEventListener('click', export3DPNG);
+      document.getElementById('export-svg-btn').addEventListener('click', exportLaserSVG);
+
+      document.getElementById('restore-cp-btn').addEventListener('click', () => {
+        state.customEdges = {};
+        playTactileClick(480, 0.045);
+        refreshAll();
+      });
+
+      document.getElementById('audio-toggle-btn').addEventListener('click', (e) => {
+        state.audioEnabled = !state.audioEnabled;
+        e.currentTarget.setAttribute('aria-pressed', String(state.audioEnabled));
+        if (state.audioEnabled) playTactileClick(560, 0.05);
+      });
+
+      document.getElementById('tab-btn-cp').addEventListener('click', () => switchTab('cp'));
+      document.getElementById('tab-btn-sandbox').addEventListener('click', () => switchTab('sandbox'));
+      document.getElementById('tab-btn-export').addEventListener('click', () => switchTab('export'));
+
+      document.getElementById('copy-url-btn').addEventListener('click', async () => {
+        const url = window.location.href;
+        const fb = document.getElementById('copy-feedback');
+        try {
+          await navigator.clipboard.writeText(url);
+          fb.textContent = 'Copied!';
+        } catch {
+          fb.textContent = buildShareHash();
+        }
+        setTimeout(() => { fb.textContent = ''; }, 2400);
+        playTactileClick(520, 0.04);
+      });
+
+      document.getElementById('save-bookmark-btn').addEventListener('click', () => {
+        const inp = document.getElementById('bookmark-name-input');
+        const pat = getActivePattern();
+        const label = inp.value.trim() || `${pat.short} ${state.foldPct}%`;
+        const list = loadBookmarks();
+        list.unshift({
+          label,
+          patternId: state.patternId,
+          foldPct: state.foldPct,
+          paramVal: state.paramVal,
+          invertFold: state.invertFold,
+          customEdges: { ...state.customEdges }
+        });
+        saveBookmarks(list.slice(0, 20));
+        inp.value = '';
+        renderBookmarks();
+        playTactileClick(540, 0.045);
+      });
+
+      // Sandbox controls & ray dragging
+      const SB_PRESETS = {
+        miura: [
+          { ang: 0, type: 'M' }, { ang: 70, type: 'M' }, { ang: 180, type: 'V' }, { ang: 290, type: 'M' }
+        ],
+        waterbomb: [
+          { ang: 0, type: 'V' }, { ang: 45, type: 'M' }, { ang: 135, type: 'M' },
+          { ang: 180, type: 'V' }, { ang: 225, type: 'M' }, { ang: 315, type: 'M' }
+        ],
+        twist: [
+          { ang: 0, type: 'M' }, { ang: 90, type: 'M' }, { ang: 135, type: 'V' }, { ang: 225, type: 'M' }
+        ],
+        broken: [
+          { ang: 0, type: 'M' }, { ang: 62, type: 'M' }, { ang: 164, type: 'V' }, { ang: 245, type: 'M' }
+        ],
+        odd: [
+          { ang: 0, type: 'M' }, { ang: 72, type: 'M' }, { ang: 144, type: 'V' },
+          { ang: 216, type: 'M' }, { ang: 288, type: 'V' }
+        ]
+      };
+      document.querySelectorAll('[data-sb-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = SB_PRESETS[btn.dataset.sbPreset];
+          if (p) {
+            state.sandbox.rays = p.map((r) => ({ ...r }));
+            playTactileClick(460, 0.04);
+            refreshAll();
+          }
+        });
+      });
+
+      document.getElementById('sb-add-ray-btn').addEventListener('click', () => {
+        if (state.sandbox.rays.length >= 8) return;
+        const sorted = state.sandbox.rays.slice().sort((a, b) => a.ang - b.ang);
+        let bestGap = -1, bestAng = 45;
+        for (let i = 0; i < sorted.length; i++) {
+          const a0 = sorted[i].ang;
+          const a1 = i + 1 < sorted.length ? sorted[i + 1].ang : sorted[0].ang + 360;
+          if (a1 - a0 > bestGap) {
+            bestGap = a1 - a0;
+            bestAng = (a0 + bestGap * 0.5) % 360;
+          }
+        }
+        state.sandbox.rays.push({ ang: Math.round(bestAng), type: 'M' });
+        playTactileClick(490, 0.04);
+        refreshAll();
+      });
+
+      document.getElementById('sb-rem-ray-btn').addEventListener('click', () => {
+        if (state.sandbox.rays.length <= 3) return;
+        state.sandbox.rays.pop();
+        playTactileClick(320, 0.04);
+        refreshAll();
+      });
+
+      document.getElementById('sb-snap-btn').addEventListener('click', (e) => {
+        state.sandbox.snap5 = !state.sandbox.snap5;
+        e.currentTarget.classList.toggle('is-active', state.sandbox.snap5);
+        e.currentTarget.setAttribute('aria-pressed', String(state.sandbox.snap5));
+      });
+
+      const sbSvg = document.getElementById('sandbox-svg');
+      sbSvg.addEventListener('pointermove', (ev) => {
+        if (state.sandbox.draggingIdx < 0) return;
+        const rect = sbSvg.getBoundingClientRect();
+        const nx = ((ev.clientX - rect.left) / rect.width) * 2.8 - 1.4;
+        const ny = -(((ev.clientY - rect.top) / rect.height) * 2.8 - 1.4);
+        let deg = (Math.atan2(ny, nx) * 180 / Math.PI + 360) % 360;
+        if (state.sandbox.snap5) deg = Math.round(deg / 5) * 5 % 360;
+        state.sandbox.rays[state.sandbox.draggingIdx].ang = deg;
+        refreshAll();
+      });
+      const stopDrag = () => { state.sandbox.draggingIdx = -1; };
+      sbSvg.addEventListener('pointerup', stopDrag);
+      sbSvg.addEventListener('pointercancel', stopDrag);
+
+      // 3D Orbit + Pinch/Wheel Zoom Controls
+      const activePointers = new Map();
+      let lastPinchDist = null;
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        canvas.setPointerCapture(ev.pointerId);
+        activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        lastPinchDist = null;
+      });
+
+      canvas.addEventListener('pointermove', (ev) => {
+        if (!activePointers.has(ev.pointerId)) return;
+        const prev = activePointers.get(ev.pointerId);
+        const cur = { x: ev.clientX, y: ev.clientY };
+        activePointers.set(ev.pointerId, cur);
+
+        if (activePointers.size === 1) {
+          const dx = cur.x - prev.x;
+          const dy = cur.y - prev.y;
+          state.camera.targetYaw -= dx * 0.0085;
+          state.camera.targetPitch = Math.max(-1.42, Math.min(1.42, state.camera.targetPitch + dy * 0.0085));
+          if (reducedMotion) {
+            state.camera.yaw = state.camera.targetYaw;
+            state.camera.pitch = state.camera.targetPitch;
+            render3D();
+          }
+        } else if (activePointers.size === 2) {
+          const pts = [...activePointers.values()];
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist !== null) {
+            const delta = lastPinchDist - dist;
+            state.camera.targetDistance = Math.max(2.0, Math.min(8.5, state.camera.targetDistance + delta * 0.015));
+            if (reducedMotion) {
+              state.camera.distance = state.camera.targetDistance;
+              render3D();
+            }
+          }
+          lastPinchDist = dist;
+        }
+      });
+
+      const endPointer = (ev) => {
+        activePointers.delete(ev.pointerId);
+        lastPinchDist = null;
+      };
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      canvas.addEventListener('wheel', (ev) => {
+        ev.preventDefault();
+        state.camera.targetDistance = Math.max(2.0, Math.min(8.5, state.camera.targetDistance + ev.deltaY * 0.0035));
+        if (reducedMotion) {
+          state.camera.distance = state.camera.targetDistance;
+          render3D();
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('keydown', (ev) => {
+        const step = 0.12;
+        if (ev.key === 'ArrowLeft') state.camera.targetYaw -= step;
+        else if (ev.key === 'ArrowRight') state.camera.targetYaw += step;
+        else if (ev.key === 'ArrowUp') state.camera.targetPitch = Math.min(1.42, state.camera.targetPitch + step);
+        else if (ev.key === 'ArrowDown') state.camera.targetPitch = Math.max(-1.42, state.camera.targetPitch - step);
+        else if (ev.key === '+' || ev.key === '=') state.camera.targetDistance = Math.max(2.0, state.camera.targetDistance - 0.35);
+        else if (ev.key === '-') state.camera.targetDistance = Math.min(8.5, state.camera.targetDistance + 0.35);
+        else return;
+        ev.preventDefault();
+        if (reducedMotion) {
+          state.camera.yaw = state.camera.targetYaw;
+          state.camera.pitch = state.camera.targetPitch;
+          state.camera.distance = state.camera.targetDistance;
+          render3D();
+        }
+      });
+
+      window.addEventListener('resize', () => render3D());
+    }
+
+    function updateAutoFoldButton() {
+      const btn = document.getElementById('autofold-btn');
+      btn.classList.toggle('is-playing', state.autoFold);
+      btn.setAttribute('aria-pressed', String(state.autoFold));
+      document.getElementById('autofold-icon').textContent = state.autoFold ? '⏸' : '▶';
+      document.getElementById('autofold-label').textContent = state.autoFold ? 'Pause' : 'Auto-Fold';
+    }
+
+    // ---------- Animation Loop ----------
+    let lastTs = 0;
+    function tick(ts) {
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      let needsRender = false;
+
+      if (state.autoFold && !reducedMotion) {
+        let next = state.foldPct + state.autoDir * dt * 28;
+        if (next >= 100) { next = 100; state.autoDir = -1; }
+        else if (next <= 0) { next = 0; state.autoDir = 1; }
+        const rounded = Math.round(next);
+        state.foldPct = next;
+        document.getElementById('fold-slider').value = String(rounded);
+        document.getElementById('fold-val').textContent = `${rounded}%`;
+        if (state.activeTab === 'sandbox') {
+          currentGeom = buildSandboxGeometry();
+          document.getElementById('stage-pattern-meta').textContent =
+            `${currentSandboxReport.deg} active creases · Fold θ ${rounded}% · ${useSoftwareFallback ? '2D Poly' : 'WebGL Washi'}`;
+          const seamEl = document.getElementById('sb-seam-readout');
+          seamEl.textContent = `100% Fold Seam Gap: ${currentGeom.closureGap100.toFixed(1)}°`;
+        } else {
+          currentGeom = buildPatternGeometry();
+          document.getElementById('stage-pattern-meta').textContent =
+            `${currentGeom.faces.length} facets · Fold θ ${rounded}% · ${useSoftwareFallback ? '2D Poly' : 'WebGL Washi'}`;
+        }
+        buildMeshArrays(currentGeom);
+        needsRender = true;
+      }
+
+      const damp = reducedMotion ? 1 : Math.min(1, dt * 12);
+      const dy = state.camera.targetYaw - state.camera.yaw;
+      const dp = state.camera.targetPitch - state.camera.pitch;
+      const dd = state.camera.targetDistance - state.camera.distance;
+      if (Math.abs(dy) > 1e-4 || Math.abs(dp) > 1e-4 || Math.abs(dd) > 1e-4) {
+        state.camera.yaw += dy * damp;
+        state.camera.pitch += dp * damp;
+        state.camera.distance += dd * damp;
+        needsRender = true;
+      }
+
+      if (needsRender) render3D();
+      requestAnimationFrame(tick);
+    }
+
+    // ---------- Boot ----------
+    initWebGL();
+    buildPatternButtons();
+    restoreInitialState();
+    initInteractions();
+    refreshAll();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>

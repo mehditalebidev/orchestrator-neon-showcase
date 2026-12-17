@@ -1,0 +1,14 @@
+.git
+.git/**
+.gitignore
+.wrangler
+.wrangler/**
+node_modules
+node_modules/**
+README.md
+LICENSE
+ideas.md
+wrangler.jsonc
+verify.mjs
+*.log
+.DS_Store

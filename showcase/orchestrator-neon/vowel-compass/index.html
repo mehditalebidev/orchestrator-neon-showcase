@@ -1,0 +1,3350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vowel Compass — Live F1/F2 Acoustic Trapezoid &amp; Vocal Tract Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23f5f0e3' stroke='%232c587c' stroke-width='2'/%3E%3Cpolygon points='6,7 26,7 23,25 13,25' fill='none' stroke='%232c587c' stroke-width='2'/%3E%3Ccircle cx='18' cy='16' r='3.5' fill='%23d63d24'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg-desk: #ebe4d3;
+      --bg-card: #f5f0e3;
+      --bg-elevated: #faf7ee;
+      --bg-inset: #e4dcc9;
+      --ink: #181a1e;
+      --ink-muted: #585d66;
+      --grid-line: #d9d0be;
+      --grid-major: #c2b69e;
+      --border: #c5b9a2;
+      --border-strong: #9f937c;
+      --vermilion: #d63d24;
+      --vermilion-btn: #b9311a;
+      --slate: #2c587c;
+      --slate-soft: rgba(44, 88, 124, 0.12);
+      --sage: #256449;
+      --ochre: #9f6814;
+      --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+      --font-sans: 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --shadow-card: 0 2px 8px rgba(24, 26, 30, 0.06), 0 1px 0 rgba(255, 255, 255, 0.65) inset;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-desk);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--slate);
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+
+    a:hover {
+      color: var(--vermilion-btn);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--vermilion);
+      outline-offset: 2px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ipa {
+      font-family: var(--font-serif);
+    }
+
+    /* Compact Top Bar (~44px) */
+    .topbar {
+      min-height: 44px;
+      padding: 6px 18px;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .topbar-back {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .topbar-back:hover {
+      color: var(--vermilion-btn);
+    }
+
+    .topbar-sep {
+      color: var(--border-strong);
+      user-select: none;
+    }
+
+    .topbar-crumb {
+      color: var(--ink-muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .topbar-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      max-width: 100%;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--ink-muted);
+      flex: 0 0 auto;
+    }
+
+    .status-pill[data-mode="mic"] {
+      border-color: rgba(37, 100, 73, 0.45);
+      background-color: rgba(37, 100, 73, 0.09);
+      color: #194733;
+    }
+    .status-pill[data-mode="mic"] .status-dot {
+      background-color: var(--sage);
+      box-shadow: 0 0 0 3px rgba(37, 100, 73, 0.18);
+    }
+
+    .status-pill[data-mode="demo"] {
+      border-color: rgba(214, 61, 36, 0.45);
+      background-color: rgba(214, 61, 36, 0.08);
+      color: #7c1f10;
+    }
+    .status-pill[data-mode="demo"] .status-dot {
+      background-color: var(--vermilion);
+    }
+
+    .status-pill[data-mode="manual"] {
+      border-color: rgba(44, 88, 124, 0.4);
+      background-color: rgba(44, 88, 124, 0.08);
+      color: #1d3c56;
+    }
+    .status-pill[data-mode="manual"] .status-dot {
+      background-color: var(--slate);
+    }
+
+    /* Main Layout */
+    .lab-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 14px 18px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.46fr) minmax(350px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      min-width: 0;
+    }
+
+    /* Left Column: Acoustic Plot Stage */
+    .stage-card {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .overlay-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .overlay-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-right: 4px;
+    }
+
+    .pill-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--slate);
+      background-color: #ffffff;
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background-color: var(--slate);
+      border-color: var(--slate);
+      color: #ffffff;
+    }
+
+    .system-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.38 / 1;
+      min-height: 330px;
+      max-height: 555px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    #trapezoid-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .canvas-corner-hint {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      background-color: rgba(245, 240, 227, 0.88);
+      padding: 2px 7px;
+      border-radius: 3px;
+      border: 1px solid var(--grid-line);
+      pointer-events: none;
+    }
+
+    /* Action Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover {
+      background-color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--slate);
+      border-color: var(--slate);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: #214563;
+      border-color: #214563;
+    }
+
+    .btn-primary[aria-pressed="true"] {
+      background-color: var(--sage);
+      border-color: var(--sage);
+    }
+
+    .btn-vermilion {
+      background-color: var(--vermilion-btn);
+      border-color: var(--vermilion-btn);
+      color: #ffffff;
+    }
+
+    .btn-vermilion:hover {
+      background-color: #9e2713;
+      border-color: #9e2713;
+    }
+
+    .btn-vermilion[aria-pressed="true"] {
+      background-color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .btn-sm {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    /* Right Column: Vocal Tract & Tabs */
+    .inspector-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .tract-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--grid-line);
+      padding-bottom: 6px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .nearest-badge {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .nearest-ipa {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--vermilion-btn);
+      line-height: 1;
+    }
+
+    .tract-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 12px;
+      align-items: center;
+    }
+
+    .tract-svg-wrap {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      position: relative;
+    }
+
+    #vocal-tract-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .telemetry-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .readout-box {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--grid-line);
+      border-radius: var(--radius-sm);
+      padding: 5px 8px;
+    }
+
+    .readout-label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .readout-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .readout-val.accent {
+      color: var(--vermilion-btn);
+    }
+
+    .articulator-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 2px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 34px;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .bar-track {
+      height: 6px;
+      background-color: var(--bg-inset);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background-color: var(--slate);
+      border-radius: 999px;
+      width: 50%;
+      transition: width 0.08s linear;
+    }
+
+    .bar-fill.warm {
+      background-color: var(--vermilion);
+    }
+
+    /* Tabbed Panel */
+    .tabs-card {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background-color: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 9px 8px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .tab-btn:last-child {
+      border-right: none;
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--bg-card);
+      color: var(--ink);
+      box-shadow: inset 0 2px 0 var(--vermilion);
+    }
+
+    .tab-panel {
+      padding: 12px 14px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Challenge Panel */
+    .challenge-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .challenge-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .challenge-target-box {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .challenge-prompt-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .challenge-glyph {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--vermilion-btn);
+      line-height: 1;
+      min-width: 44px;
+      text-align: center;
+      padding: 6px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .challenge-desc strong {
+      display: block;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .challenge-desc span {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .proximity-meter {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .proximity-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .proximity-track {
+      height: 10px;
+      background-color: var(--bg-inset);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .proximity-fill {
+      height: 100%;
+      width: 0%;
+      background-color: var(--slate);
+      transition: width 0.08s linear, background-color 0.15s ease;
+    }
+
+    .proximity-fill.locked {
+      background-color: var(--sage);
+    }
+
+    .challenge-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .challenge-feedback {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--grid-line);
+      color: var(--ink);
+    }
+
+    /* Formant Lab Panel */
+    .spectrum-wrap {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px;
+    }
+
+    #spectrum-canvas {
+      display: block;
+      width: 100%;
+      height: 106px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .control-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    .control-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .control-label-row span:last-child {
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--slate);
+      margin: 0;
+    }
+
+    .inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    /* Vowel Reference Grid */
+    .vowel-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      max-height: 255px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .vowel-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      padding: 6px 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      text-align: left;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .vowel-chip:hover {
+      border-color: var(--slate);
+      background-color: #ffffff;
+    }
+
+    .vowel-chip.active {
+      border-color: var(--vermilion);
+      background-color: rgba(214, 61, 36, 0.08);
+    }
+
+    .vowel-chip-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .vowel-chip-ipa {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .vowel-chip-word {
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .vowel-chip-hz {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    /* Discreet Footer */
+    .site-footer {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 6px 18px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--grid-line);
+    }
+
+    /* Toast feedback */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1080px) {
+      .lab-shell {
+        grid-template-columns: 1fr;
+      }
+      .canvas-frame {
+        max-height: 490px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 6px 12px;
+        gap: 6px;
+      }
+      .lab-shell {
+        padding: 10px 10px 14px;
+        gap: 12px;
+      }
+      .stage-card, .tract-card, .tab-panel {
+        padding: 10px;
+      }
+      .canvas-frame {
+        aspect-ratio: 1.12 / 1;
+        min-height: 290px;
+      }
+      .tract-grid {
+        grid-template-columns: 1fr;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+      .vowel-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .toolbar .btn {
+        font-size: 12px;
+        padding: 6px 9px;
+      }
+      .site-footer {
+        padding: 8px 12px 14px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-nav" aria-label="Breadcrumb">
+      <a class="topbar-back" href="https://mehditalebi.dev/">← mehditalebi.dev</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <a class="topbar-crumb" href="../">Showcase</a>
+      <span class="topbar-sep" aria-hidden="true">/</span>
+      <span class="topbar-title">Vowel Compass</span>
+    </nav>
+    <div id="status-pill" class="status-pill" data-mode="manual" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="status-text">Visual Tracer · Click any vowel or Enable Mic</span>
+    </div>
+  </header>
+
+  <main class="lab-shell">
+    <!-- Primary Trapezoid Workspace -->
+    <section class="card stage-card" aria-label="F1 and F2 Acoustic Vowel Trapezoid">
+      <div class="stage-header">
+        <div class="overlay-group" role="group" aria-label="Accent and Language Overlay">
+          <span class="overlay-label">Overlay</span>
+          <button type="button" class="pill-btn" data-system="all" aria-pressed="true">All IPA (16)</button>
+          <button type="button" class="pill-btn" data-system="ga" aria-pressed="false">Gen. American</button>
+          <button type="button" class="pill-btn" data-system="rp" aria-pressed="false">British RP</button>
+          <button type="button" class="pill-btn" data-system="french" aria-pressed="false">French</button>
+          <button type="button" class="pill-btn" data-system="spanish" aria-pressed="false">Spanish (5)</button>
+        </div>
+        <button type="button" id="scale-toggle-btn" class="pill-btn mono" aria-pressed="false" title="Toggle Linear Hz vs Perceptual Bark Axis">
+          Scale: Linear Hz
+        </button>
+      </div>
+
+      <p class="system-note">
+        <span id="system-note-text">Reference IPA acoustic quadrangle (F2: 2600→600 Hz front-to-back · F1: 200→1000 Hz close-to-open).</span>
+        <span class="mono" id="cursor-coords-hint">Drag plot or click IPA nodes</span>
+      </p>
+
+      <div class="canvas-frame">
+        <canvas
+          id="trapezoid-canvas"
+          tabindex="0"
+          role="application"
+          aria-label="Interactive F1 and F2 Vowel Trapezoid. Click or drag to explore vowel formants, or use arrow keys to adjust F1 and F2 and Space to audition."
+        ></canvas>
+        <div class="canvas-corner-hint mono" id="canvas-hint">Arrow keys steer · Space plays</div>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button type="button" id="mic-btn" class="btn btn-primary" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5V15M5.5 15h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <span id="mic-btn-label">Enable Mic</span>
+          </button>
+          <button type="button" id="demo-btn" class="btn btn-vermilion" aria-pressed="false">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 3l9 5-9 5V3z" fill="currentColor"/>
+            </svg>
+            <span id="demo-btn-label">Play Synthetic Demo</span>
+          </button>
+          <button type="button" id="clear-trace-btn" class="btn">Clear Trace</button>
+        </div>
+        <div class="toolbar-right">
+          <button type="button" id="export-png-btn" class="btn">Export PNG</button>
+          <button type="button" id="share-btn" class="btn">Share Link</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Inspector: Sagittal Vocal Tract + Telemetry + Tabs -->
+    <aside class="inspector-col" aria-label="Vocal Tract Monitor and Lab Tools">
+      <section class="card tract-card" aria-label="Sagittal Vocal Tract Cross-Section and Readouts">
+        <div class="section-kicker">
+          <h2 class="section-title">Sagittal Vocal Tract</h2>
+          <div class="nearest-badge" aria-live="polite">
+            <span class="nearest-ipa" id="nearest-ipa">/ə/</span>
+            <span id="nearest-gloss">schwa · mid central</span>
+          </div>
+        </div>
+
+        <div class="tract-grid">
+          <div class="tract-svg-wrap">
+            <svg id="vocal-tract-svg" viewBox="0 0 360 270" role="img" aria-label="Animated sagittal vocal tract cross-section showing tongue height, advancement, jaw opening, and lip rounding">
+              <!-- Subtle millimeter background -->
+              <defs>
+                <pattern id="tract-grid" width="18" height="18" patternUnits="userSpaceOnUse">
+                  <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#e8e0ce" stroke-width="0.7"/>
+                </pattern>
+                <clipPath id="oral-clip">
+                  <rect x="20" y="10" width="320" height="250"/>
+                </clipPath>
+              </defs>
+              <rect x="0" y="0" width="360" height="270" fill="#faf7ee"/>
+              <rect x="0" y="0" width="360" height="270" fill="url(#tract-grid)"/>
+
+              <!-- Front-view Lip Aperture Inset -->
+              <g transform="translate(46, 44)">
+                <rect x="-32" y="-32" width="64" height="64" rx="6" fill="#f5f0e3" stroke="#c5b9a2" stroke-width="1"/>
+                <text x="0" y="-19" text-anchor="middle" font-size="8.5" font-weight="700" fill="#585d66" letter-spacing="0.06em">LIPS</text>
+                <ellipse id="lip-oval-outer" cx="0" cy="4" rx="19" ry="11" fill="#e5b9ac" stroke="#b9311a" stroke-width="1.3"/>
+                <ellipse id="lip-oval-inner" cx="0" cy="4" rx="12" ry="6" fill="#2c2423"/>
+                <text id="lip-round-pct" x="0" y="26" text-anchor="middle" font-size="9" font-family="ui-monospace, monospace" fill="#585d66">20%</text>
+              </g>
+
+              <!-- Cranium / Nasal / Head Blueprint Contour -->
+              <path d="M 90 18 C 170 12, 268 24, 326 88 L 326 254" fill="none" stroke="#c5b9a2" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+              <!-- Nasal Cavity Shading -->
+              <path d="M 92 98 C 102 68, 152 54, 214 66 C 240 72, 262 84, 272 104 L 246 106 C 218 82, 168 78, 118 96 Z" fill="#ebe4d3" stroke="#9f937c" stroke-width="1"/>
+              <text x="172" y="75" text-anchor="middle" font-size="8.5" fill="#585d66" letter-spacing="0.08em">NASAL</text>
+
+              <!-- Pharynx Back Wall & Larynx Wall -->
+              <path d="M 272 104 C 282 142, 282 198, 276 254" fill="none" stroke="#181a1e" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 284 114 L 284 252" fill="none" stroke="#c5b9a2" stroke-width="1.2" stroke-dasharray="3 3"/>
+
+              <!-- Hard Palate & Alveolar Ridge & Velum -->
+              <path d="M 74 106 Q 90 100 108 92 Q 158 74 212 84 Q 238 89 249 112" fill="none" stroke="#181a1e" stroke-width="2.4" stroke-linecap="round"/>
+              <!-- Soft palate thickness -->
+              <path d="M 212 84 Q 238 89 249 112 Q 241 116 232 104 Q 222 94 205 89 Z" fill="#e5d9c3" stroke="#585d66" stroke-width="1"/>
+              <!-- Upper Incisor -->
+              <path d="M 76 106 L 85 106 L 84 123 Q 79 126 75 122 Z" fill="#ffffff" stroke="#181a1e" stroke-width="1.4"/>
+
+              <!-- Glottis / Vocal Fold Indicators -->
+              <g id="glottis-group" transform="translate(248, 240)">
+                <path d="M -18 0 Q -8 -5 0 0 Q 8 -5 18 0" fill="none" stroke="#2c587c" stroke-width="2.4" stroke-linecap="round"/>
+                <circle id="glottis-pulse" cx="0" cy="-2" r="5" fill="#d63d24" opacity="0.25"/>
+              </g>
+
+              <!-- Dynamic Acoustic Wave Arcs -->
+              <g id="tract-waves" fill="none" stroke="#2c587c" stroke-width="1.4" opacity="0.25">
+                <path id="wave-1" d="M 230 220 Q 246 212 258 222"/>
+                <path id="wave-2" d="M 190 156 Q 214 140 232 162"/>
+                <path id="wave-3" d="M 120 120 Q 130 105 144 120"/>
+              </g>
+
+              <!-- Dynamic Lower Jaw + Lower Teeth + Chin -->
+              <g id="jaw-group">
+                <path id="jaw-contour" d="M 62 154 C 58 172, 68 190, 96 196 L 194 210 L 210 254" fill="none" stroke="#585d66" stroke-width="1.6"/>
+                <path id="lower-incisor" d="M 78 134 L 86 135 L 85 149 L 77 148 Z" fill="#ffffff" stroke="#181a1e" stroke-width="1.4"/>
+              </g>
+
+              <!-- Dynamic Tongue Body -->
+              <path id="tongue-path" d="M 98 156 C 122 126, 178 118, 214 144 C 236 160, 240 198, 232 232 L 184 222 C 154 202, 118 188, 92 174 Z" fill="#e5b4a7" fill-opacity="0.88" stroke="#b9311a" stroke-width="2.2" stroke-linejoin="round"/>
+
+              <!-- Dynamic Upper & Lower Lips -->
+              <path id="upper-lip-path" d="M 78 96 C 65 95, 58 106, 62 118 C 66 123, 74 120, 77 110 Z" fill="#e2ae9e" stroke="#181a1e" stroke-width="1.5"/>
+              <path id="lower-lip-path" d="M 77 136 C 64 134, 57 144, 61 155 C 66 161, 75 156, 79 146 Z" fill="#e2ae9e" stroke="#181a1e" stroke-width="1.5"/>
+
+              <!-- Clean Anatomical Labels -->
+              <text x="150" y="99" font-size="9" font-weight="600" fill="#585d66" text-anchor="middle">Palate</text>
+              <text id="tongue-label" x="166" y="168" font-size="9.5" font-weight="700" fill="#7c1f10" text-anchor="middle">Tongue</text>
+              <text x="292" y="176" font-size="9" font-weight="600" fill="#585d66">Pharynx</text>
+              <text x="290" y="242" font-size="9" font-weight="600" fill="#2c587c">Glottis</text>
+            </svg>
+          </div>
+
+          <div class="telemetry-stack">
+            <div class="readout-grid">
+              <div class="readout-box">
+                <span class="readout-label">F1 (Height)</span>
+                <span class="readout-val accent" id="val-f1">500 Hz</span>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">F2 (Front/Back)</span>
+                <span class="readout-val accent" id="val-f2">1500 Hz</span>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">F3 (Lip/Length)</span>
+                <span class="readout-val" id="val-f3">2500 Hz</span>
+              </div>
+              <div class="readout-box">
+                <span class="readout-label">F0 (Pitch)</span>
+                <span class="readout-val" id="val-f0">135 Hz</span>
+              </div>
+            </div>
+
+            <div class="articulator-bars">
+              <div class="bar-row">
+                <span>Height</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-height"></div></div>
+                <span class="mono" id="pct-height">62%</span>
+              </div>
+              <div class="bar-row">
+                <span>Frontness</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-front"></div></div>
+                <span class="mono" id="pct-front">46%</span>
+              </div>
+              <div class="bar-row">
+                <span>Rounding</span>
+                <div class="bar-track"><div class="bar-fill warm" id="bar-round"></div></div>
+                <span class="mono" id="pct-round">20%</span>
+              </div>
+              <div class="bar-row">
+                <span>Confidence</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-conf"></div></div>
+                <span class="mono" id="pct-conf">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Organized 3-Tab Panel -->
+      <section class="card tabs-card" aria-label="Lab Controls, Challenge, and Vowel Reference">
+        <div class="tab-bar" role="tablist" aria-label="Inspector Tabs">
+          <button type="button" class="tab-btn" role="tab" id="tab-btn-challenge" aria-selected="true" aria-controls="tab-challenge">Challenge (6)</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-btn-lab" aria-selected="false" aria-controls="tab-lab">Formant Lab</button>
+          <button type="button" class="tab-btn" role="tab" id="tab-btn-vowels" aria-selected="false" aria-controls="tab-vowels">IPA Vowels</button>
+        </div>
+
+        <!-- Tab 1: Target Vowel Challenge -->
+        <div class="tab-panel active" id="tab-challenge" role="tabpanel" aria-labelledby="tab-btn-challenge">
+          <div class="challenge-head">
+            <div class="challenge-stats mono">
+              <span>Round <strong id="ch-round">1 / 6</strong></span>
+              <span>Score <strong id="ch-score">0</strong></span>
+              <span>Best <strong id="ch-best">0</strong></span>
+            </div>
+            <button type="button" id="ch-restart-btn" class="btn btn-sm">New 6-Round Set</button>
+          </div>
+
+          <div class="challenge-target-box">
+            <div class="challenge-prompt-main">
+              <div class="challenge-glyph" id="ch-glyph">/y/</div>
+              <div class="challenge-desc">
+                <strong id="ch-title">Hit /y/ — French "tu"</strong>
+                <span id="ch-hint">Close front rounded · match with voice or cursor</span>
+              </div>
+            </div>
+            <button type="button" id="ch-hear-btn" class="btn btn-sm btn-primary">Hear Target</button>
+          </div>
+
+          <div class="proximity-meter">
+            <div class="proximity-head">
+              <span id="ch-dist-label">Proximity: move cursor or speak into mic</span>
+              <span class="mono" id="ch-error-label">-- Hz</span>
+            </div>
+            <div class="proximity-track">
+              <div class="proximity-fill" id="ch-prox-fill"></div>
+            </div>
+          </div>
+
+          <div class="challenge-actions">
+            <button type="button" id="ch-lock-btn" class="btn btn-sm btn-vermilion">Lock &amp; Score Round</button>
+            <label class="inline-check">
+              <input type="checkbox" id="ch-blind-toggle">
+              Hide target circle (ear mode)
+            </label>
+          </div>
+
+          <div class="challenge-feedback" id="ch-feedback" aria-live="polite">
+            Hold inside the dashed target ring for 0.4s or click "Lock &amp; Score Round" to advance.
+          </div>
+        </div>
+
+        <!-- Tab 2: Formant Lab & Calibration -->
+        <div class="tab-panel" id="tab-lab" role="tabpanel" aria-labelledby="tab-btn-lab">
+          <div class="spectrum-wrap">
+            <canvas id="spectrum-canvas" aria-label="Spectral envelope and F1 F2 F3 formant resonances from 0 to 4000 Hz"></canvas>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-item">
+              <div class="control-label-row">
+                <label for="ctrl-f0">Synth Pitch (F0)</label>
+                <span class="mono" id="lbl-f0">135 Hz</span>
+              </div>
+              <input type="range" id="ctrl-f0" min="80" max="320" step="1" value="135">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label-row">
+                <label for="ctrl-round">Lip Rounding</label>
+                <label class="inline-check">
+                  <input type="checkbox" id="ctrl-round-auto" checked>
+                  Auto
+                </label>
+              </div>
+              <input type="range" id="ctrl-round" min="0" max="100" step="1" value="20">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label-row">
+                <label for="ctrl-gate">Mic Noise Gate</label>
+                <span class="mono" id="lbl-gate">0.012</span>
+              </div>
+              <input type="range" id="ctrl-gate" min="3" max="50" step="1" value="12">
+            </div>
+
+            <div class="control-item">
+              <div class="control-label-row">
+                <label for="ctrl-smooth">Trace Smoothing</label>
+                <span class="mono" id="lbl-smooth">65%</span>
+              </div>
+              <input type="range" id="ctrl-smooth" min="10" max="90" step="5" value="65">
+            </div>
+
+            <div class="control-item">
+              <label for="ctrl-profile" class="control-label-row">Speaker Tract Scale</label>
+              <select id="ctrl-profile">
+                <option value="1.0">Adult Reference (1.00×)</option>
+                <option value="0.88">Low / Bass Tract (0.88×)</option>
+                <option value="1.14">High / Soprano Tract (1.14×)</option>
+              </select>
+            </div>
+
+            <div class="control-item">
+              <label for="ctrl-demo-speed" class="control-label-row">Demo Sweep Tempo</label>
+              <select id="ctrl-demo-speed">
+                <option value="0.7">Slow Study (0.7×)</option>
+                <option value="1.0" selected>Natural (1.0×)</option>
+                <option value="1.5">Brisk Tour (1.5×)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Interactive Vowel Reference -->
+        <div class="tab-panel" id="tab-vowels" role="tabpanel" aria-labelledby="tab-btn-vowels">
+          <div class="vowel-grid" id="vowel-grid"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <span>Built with Orchestrator (Neon) · <a href="https://mehditalebi.dev/">mehditalebi.dev</a></span>
+    <span class="mono" id="footer-meta">LPC-14 Formant Extraction · 4-Pole Parallel Glottal Synth</span>
+  </footer>
+
+  <div id="live-announcer" class="sr-only" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. PHONETIC DATA & ACOUSTIC INVENTORIES
+       ========================================================================= */
+    const STORAGE_BEST_KEY = 'orchestrator-neon:vowel-compass:best';
+
+    const VOWELS = [
+      { id: 'i',  ipa: 'i',  word: 'fleece',  desc: 'close front unrounded',      f1: 280, f2: 2320, f3: 3050, round: 0.05, systems: ['all', 'ga', 'rp', 'french', 'spanish'], overrides: { rp: { f1: 285, f2: 2290 }, french: { f1: 270, f2: 2360 }, spanish: { f1: 290, f2: 2240 } } },
+      { id: 'y',  ipa: 'y',  word: 'tu (FR)', desc: 'close front rounded',        f1: 285, f2: 1880, f3: 2240, round: 0.90, systems: ['all', 'french'] },
+      { id: 'I',  ipa: 'ɪ',  word: 'kit',     desc: 'near-close front unrounded', f1: 400, f2: 2000, f3: 2660, round: 0.08, systems: ['all', 'ga', 'rp'], overrides: { rp: { f1: 390, f2: 2060 } } },
+      { id: 'e',  ipa: 'e',  word: 'café',    desc: 'close-mid front unrounded',  f1: 420, f2: 2150, f3: 2760, round: 0.06, systems: ['all', 'french', 'spanish'], overrides: { spanish: { f1: 455, f2: 1960 } } },
+      { id: 'o_slash', ipa: 'ø', word: 'peu (FR)', desc: 'close-mid front rounded', f1: 405, f2: 1620, f3: 2220, round: 0.82, systems: ['all', 'french'] },
+      { id: 'eps', ipa: 'ɛ', word: 'dress',   desc: 'open-mid front unrounded',   f1: 585, f2: 1830, f3: 2560, round: 0.06, systems: ['all', 'ga', 'rp', 'french'], overrides: { rp: { f1: 560, f2: 1860 } } },
+      { id: 'oe', ipa: 'œ',  word: 'peur (FR)', desc: 'open-mid front rounded',   f1: 565, f2: 1460, f3: 2260, round: 0.68, systems: ['all', 'french'] },
+      { id: 'ae', ipa: 'æ',  word: 'trap',    desc: 'near-open front unrounded',  f1: 750, f2: 1680, f3: 2450, round: 0.05, systems: ['all', 'ga', 'rp'], overrides: { rp: { f1: 790, f2: 1520 } } },
+      { id: 'a',  ipa: 'a',  word: 'papa',    desc: 'open front-central',         f1: 855, f2: 1450, f3: 2420, round: 0.05, systems: ['all', 'french', 'spanish'], overrides: { spanish: { f1: 810, f2: 1360 } } },
+      { id: 'schwa', ipa: 'ə', word: 'comma', desc: 'mid central neutral',        f1: 500, f2: 1500, f3: 2500, round: 0.20, systems: ['all', 'ga', 'rp', 'french'] },
+      { id: 'wedge', ipa: 'ʌ', word: 'strut', desc: 'open-mid central-back',      f1: 645, f2: 1220, f3: 2460, round: 0.12, systems: ['all', 'ga', 'rp'], overrides: { rp: { f1: 690, f2: 1290 } } },
+      { id: 'alpha', ipa: 'ɑ', word: 'palm',  desc: 'open back unrounded',        f1: 765, f2: 1080, f3: 2460, round: 0.12, systems: ['all', 'ga', 'rp', 'french'], overrides: { rp: { f1: 720, f2: 1040 } } },
+      { id: 'open_o', ipa: 'ɔ', word: 'thought', desc: 'open-mid back rounded',   f1: 590, f2: 880,  f3: 2480, round: 0.72, systems: ['all', 'ga', 'rp', 'french'], overrides: { rp: { f1: 450, f2: 760 } } },
+      { id: 'o',  ipa: 'o',  word: 'eau (FR)', desc: 'close-mid back rounded',    f1: 430, f2: 780,  f3: 2420, round: 0.85, systems: ['all', 'french', 'spanish'], overrides: { spanish: { f1: 475, f2: 910 } } },
+      { id: 'ups', ipa: 'ʊ', word: 'foot',    desc: 'near-close back rounded',    f1: 435, f2: 1040, f3: 2380, round: 0.68, systems: ['all', 'ga', 'rp'], overrides: { rp: { f1: 420, f2: 1180 } } },
+      { id: 'u',  ipa: 'u',  word: 'goose',   desc: 'close back rounded',         f1: 310, f2: 830,  f3: 2290, round: 0.92, systems: ['all', 'ga', 'rp', 'french', 'spanish'], overrides: { ga: { f1: 315, f2: 940 }, rp: { f1: 310, f2: 1360 }, spanish: { f1: 330, f2: 870 } } }
+    ];
+
+    const SYSTEMS = {
+      all: {
+        name: 'All IPA (16)',
+        note: 'Reference IPA acoustic quadrangle (F2: 2600→600 Hz front-to-back · F1: 200→1000 Hz close-to-open).',
+        hull: ['i', 'e', 'eps', 'ae', 'a', 'alpha', 'open_o', 'o', 'u'],
+        glides: []
+      },
+      ga: {
+        name: 'General American',
+        note: 'General American monophthongs with /aɪ/, /aʊ/, /ɔɪ/, /eɪ/, /oʊ/ diphthong glide vectors.',
+        hull: ['i', 'I', 'eps', 'ae', 'alpha', 'open_o', 'u'],
+        glides: [
+          { from: [790, 1340], to: [410, 2000], label: 'aɪ' },
+          { from: [790, 1320], to: [460, 1020], label: 'aʊ' },
+          { from: [590, 880],  to: [410, 1960], label: 'ɔɪ' },
+          { from: [500, 1980], to: [340, 2240], label: 'eɪ' },
+          { from: [500, 960],  to: [370, 860],  label: 'oʊ' }
+        ]
+      },
+      rp: {
+        name: 'Southern British RP',
+        note: 'Modern Southern British RP featuring goose-fronting (/u/ ~1360 Hz) and higher /ɔː/ (~450 Hz).',
+        hull: ['i', 'I', 'eps', 'ae', 'alpha', 'open_o', 'u'],
+        glides: [
+          { from: [760, 1360], to: [400, 2040], label: 'aɪ' },
+          { from: [540, 1460], to: [410, 1180], label: 'əʊ' }
+        ]
+      },
+      french: {
+        name: 'French (Front Rounded)',
+        note: 'French oral symmetry: front unrounded /i e ɛ/ paired directly with rounded /y ø œ/.',
+        hull: ['i', 'e', 'eps', 'a', 'alpha', 'open_o', 'o', 'u'],
+        glides: []
+      },
+      spanish: {
+        name: 'Spanish (5-Vowel)',
+        note: 'Spanish symmetric 5-vowel triangle /i e a o u/: wide acoustic dispersion, minimal overlap.',
+        hull: ['i', 'e', 'a', 'o', 'u'],
+        glides: []
+      }
+    };
+
+    const CHALLENGE_POOL = [
+      { type: 'mono', id: 'y',     ipa: '/y/',  title: 'Hit /y/ — French "tu"',        hint: 'Close front rounded · push tongue forward and round lips', f1: 285, f2: 1880, round: 0.90 },
+      { type: 'mono', id: 'i',     ipa: '/i/',  title: 'Hit /i/ — "fleece"',           hint: 'Close front unrounded · high F2, very low F1',           f1: 280, f2: 2320, round: 0.05 },
+      { type: 'mono', id: 'alpha', ipa: '/ɑ/',  title: 'Hit /ɑ/ — "palm"',             hint: 'Open back unrounded · drop jaw wide, retract tongue',   f1: 765, f2: 1080, round: 0.12 },
+      { type: 'mono', id: 'u',     ipa: '/u/',  title: 'Hit /u/ — "goose"',            hint: 'Close back rounded · raise tongue back, protrude lips',  f1: 310, f2: 830,  round: 0.92 },
+      { type: 'mono', id: 'ae',    ipa: '/æ/',  title: 'Hit /æ/ — "trap"',             hint: 'Near-open front · open jaw with fronted tongue',         f1: 750, f2: 1680, round: 0.05 },
+      { type: 'mono', id: 'o_slash', ipa: '/ø/', title: 'Hit /ø/ — French "peu"',      hint: 'Close-mid front rounded · between /e/ and /ə/',          f1: 405, f2: 1620, round: 0.82 },
+      { type: 'mono', id: 'open_o', ipa: '/ɔ/', title: 'Hit /ɔ/ — "thought"',          hint: 'Open-mid back rounded · low-back lip rounding',          f1: 590, f2: 880,  round: 0.72 },
+      { type: 'glide', id: 'ai',   ipa: '/aɪ/', title: 'Glide /aɪ/ — "price"',         hint: 'Start open /a/ (~800, 1380) and sweep to /ɪ/ (~400, 2000)', f1Start: 800, f2Start: 1380, f1: 400, f2: 2000, round: 0.07 },
+      { type: 'glide', id: 'au',   ipa: '/aʊ/', title: 'Glide /aʊ/ — "mouth"',         hint: 'Start open /a/ (~790, 1320) and sweep back-up to /ʊ/ (~435, 1040)', f1Start: 790, f2Start: 1320, f1: 435, f2: 1040, round: 0.65 }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION STATE
+       ========================================================================= */
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const state = {
+      mode: 'idle', // 'idle' | 'manual' | 'mic' | 'demo'
+      system: 'all',
+      useBark: false,
+      f1: 500,
+      f2: 1500,
+      f3: 2500,
+      f0: 135,
+      rounding: 0.20,
+      autoRound: true,
+      tractScale: 1.0,
+      noiseGate: 0.012,
+      smoothing: 0.65,
+      demoSpeed: 1.0,
+      confidence: 0,
+      voicing: 0,
+      trace: [],
+      dragging: false,
+      activeVowelId: 'schwa',
+      demoPhase: 0,
+      idlePhase: 0,
+      lastFrameTime: performance.now(),
+      // Audio / DSP objects
+      audioCtx: null,
+      synth: null,
+      synthActive: false,
+      oneShotTimeout: null,
+      micStream: null,
+      micSource: null,
+      analyser: null,
+      timeBuf: null,
+      freqBuf: null,
+      lpcCurve: null,
+      // Challenge state
+      challenge: {
+        deck: [],
+        index: 0,
+        score: 0,
+        best: 0,
+        finished: false,
+        glideStarted: false,
+        dwellMs: 0,
+        blind: false,
+        lastDistanceHz: 999
+      }
+    };
+
+    try {
+      const savedBest = localStorage.getItem(STORAGE_BEST_KEY);
+      if (savedBest !== null && !Number.isNaN(Number(savedBest))) {
+        state.challenge.best = Math.max(0, Math.round(Number(savedBest)));
+      }
+    } catch {}
+
+    /* =========================================================================
+       3. DOM REFERENCES
+       ========================================================================= */
+    const $ = (id) => document.getElementById(id);
+    const dom = {
+      statusPill: $('status-pill'),
+      statusText: $('status-text'),
+      trapCanvas: $('trapezoid-canvas'),
+      specCanvas: $('spectrum-canvas'),
+      scaleToggleBtn: $('scale-toggle-btn'),
+      systemNoteText: $('system-note-text'),
+      micBtn: $('mic-btn'),
+      micBtnLabel: $('mic-btn-label'),
+      demoBtn: $('demo-btn'),
+      demoBtnLabel: $('demo-btn-label'),
+      clearTraceBtn: $('clear-trace-btn'),
+      exportPngBtn: $('export-png-btn'),
+      shareBtn: $('share-btn'),
+      nearestIpa: $('nearest-ipa'),
+      nearestGloss: $('nearest-gloss'),
+      valF1: $('val-f1'),
+      valF2: $('val-f2'),
+      valF3: $('val-f3'),
+      valF0: $('val-f0'),
+      barHeight: $('bar-height'),
+      pctHeight: $('pct-height'),
+      barFront: $('bar-front'),
+      pctFront: $('pct-front'),
+      barRound: $('bar-round'),
+      pctRound: $('pct-round'),
+      barConf: $('bar-conf'),
+      pctConf: $('pct-conf'),
+      // SVG parts
+      lipOvalOuter: $('lip-oval-outer'),
+      lipOvalInner: $('lip-oval-inner'),
+      lipRoundPct: $('lip-round-pct'),
+      glottisPulse: $('glottis-pulse'),
+      tractWaves: $('tract-waves'),
+      jawGroup: $('jaw-group'),
+      tonguePath: $('tongue-path'),
+      tongueLabel: $('tongue-label'),
+      upperLipPath: $('upper-lip-path'),
+      lowerLipPath: $('lower-lip-path'),
+      // Challenge
+      chRound: $('ch-round'),
+      chScore: $('ch-score'),
+      chBest: $('ch-best'),
+      chRestartBtn: $('ch-restart-btn'),
+      chGlyph: $('ch-glyph'),
+      chTitle: $('ch-title'),
+      chHint: $('ch-hint'),
+      chHearBtn: $('ch-hear-btn'),
+      chDistLabel: $('ch-dist-label'),
+      chErrorLabel: $('ch-error-label'),
+      chProxFill: $('ch-prox-fill'),
+      chLockBtn: $('ch-lock-btn'),
+      chBlindToggle: $('ch-blind-toggle'),
+      chFeedback: $('ch-feedback'),
+      // Controls
+      ctrlF0: $('ctrl-f0'),
+      lblF0: $('lbl-f0'),
+      ctrlRound: $('ctrl-round'),
+      ctrlRoundAuto: $('ctrl-round-auto'),
+      ctrlGate: $('ctrl-gate'),
+      lblGate: $('lbl-gate'),
+      ctrlSmooth: $('ctrl-smooth'),
+      lblSmooth: $('lbl-smooth'),
+      ctrlProfile: $('ctrl-profile'),
+      ctrlDemoSpeed: $('ctrl-demo-speed'),
+      vowelGrid: $('vowel-grid'),
+      announcer: $('live-announcer')
+    };
+
+    const trapCtx = dom.trapCanvas.getContext('2d');
+    const specCtx = dom.specCanvas.getContext('2d');
+
+    /* =========================================================================
+       4. ACOUSTIC MAPPING & COORDINATE HELPERS
+       ========================================================================= */
+    const F1_MIN = 200;
+    const F1_MAX = 1000;
+    const F2_MIN = 600;
+    const F2_MAX = 2600;
+
+    const PLOT_PAD = { top: 34, right: 24, bottom: 38, left: 54 };
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function hzToBark(f) {
+      return 13 * Math.atan(0.00076 * f) + 3.5 * Math.atan(Math.pow(f / 7500, 2));
+    }
+
+    function barkToHz(b) {
+      // Binary search inverse for monotonic hzToBark on [100, 4000]
+      let lo = 100, hi = 4000;
+      for (let i = 0; i < 20; i++) {
+        const mid = (lo + hi) * 0.5;
+        if (hzToBark(mid) < b) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) * 0.5;
+    }
+
+    function getVowelForSystem(v, sys = state.system) {
+      const ov = v.overrides && v.overrides[sys];
+      const scale = state.tractScale;
+      return {
+        ...v,
+        f1: Math.round((ov ? ov.f1 : v.f1) * scale),
+        f2: Math.round((ov ? ov.f2 : v.f2) * scale),
+        f3: Math.round(v.f3 * scale)
+      };
+    }
+
+    function getPlotRect(width, height) {
+      return {
+        x: PLOT_PAD.left,
+        y: PLOT_PAD.top,
+        w: Math.max(120, width - PLOT_PAD.left - PLOT_PAD.right),
+        h: Math.max(120, height - PLOT_PAD.top - PLOT_PAD.bottom)
+      };
+    }
+
+    // F2: 2600 (left) -> 600 (right)
+    function f2ToX(f2, rect) {
+      const clamped = clamp(f2, F2_MIN, F2_MAX);
+      let t;
+      if (state.useBark) {
+        const bMin = hzToBark(F2_MIN);
+        const bMax = hzToBark(F2_MAX);
+        t = (bMax - hzToBark(clamped)) / (bMax - bMin);
+      } else {
+        t = (F2_MAX - clamped) / (F2_MAX - F2_MIN);
+      }
+      return rect.x + t * rect.w;
+    }
+
+    // F1: 200 (top) -> 1000 (bottom)
+    function f1ToY(f1, rect) {
+      const clamped = clamp(f1, F1_MIN, F1_MAX);
+      let t;
+      if (state.useBark) {
+        const bMin = hzToBark(F1_MIN);
+        const bMax = hzToBark(F1_MAX);
+        t = (hzToBark(clamped) - bMin) / (bMax - bMin);
+      } else {
+        t = (clamped - F1_MIN) / (F1_MAX - F1_MIN);
+      }
+      return rect.y + t * rect.h;
+    }
+
+    function xToF2(px, rect) {
+      const t = clamp((px - rect.x) / rect.w, 0, 1);
+      if (state.useBark) {
+        const bMin = hzToBark(F2_MIN);
+        const bMax = hzToBark(F2_MAX);
+        return barkToHz(bMax - t * (bMax - bMin));
+      }
+      return F2_MAX - t * (F2_MAX - F2_MIN);
+    }
+
+    function yToF1(py, rect) {
+      const t = clamp((py - rect.y) / rect.h, 0, 1);
+      if (state.useBark) {
+        const bMin = hzToBark(F1_MIN);
+        const bMax = hzToBark(F1_MAX);
+        return barkToHz(bMin + t * (bMax - bMin));
+      }
+      return F1_MIN + t * (F1_MAX - F1_MIN);
+    }
+
+    function acousticDistBark(f1a, f2a, f1b, f2b) {
+      const d1 = hzToBark(f1a) - hzToBark(f1b);
+      const d2 = hzToBark(f2a) - hzToBark(f2b);
+      return Math.hypot(d1, d2);
+    }
+
+    function estimateAcousticsFromPoint(f1, f2) {
+      let wSum = 0;
+      let f3Sum = 0;
+      let roundSum = 0;
+      let best = null;
+      let bestScore = Infinity;
+
+      const activeSet = VOWELS.map((v) => getVowelForSystem(v));
+      for (const v of activeSet) {
+        const n1 = (f1 - v.f1) / 140;
+        const n2 = (f2 - v.f2) / 300;
+        const d2 = n1 * n1 + n2 * n2;
+        if (d2 < bestScore) {
+          bestScore = d2;
+          best = v;
+        }
+        const w = 1 / (d2 + 0.004);
+        wSum += w;
+        f3Sum += w * v.f3;
+        roundSum += w * v.round;
+      }
+
+      const estRound = state.autoRound ? clamp(roundSum / wSum, 0, 1) : state.rounding;
+      // Manual lip rounding subtly lengthens vocal tract and lowers F3/F2 perceptually
+      const manualRoundOffset = state.autoRound ? 0 : (state.rounding - roundSum / wSum);
+      const estF3 = clamp(f3Sum / wSum - manualRoundOffset * 480, 1950, 3400);
+
+      const hzErr = Math.round(Math.hypot(f1 - best.f1, (f2 - best.f2) * 0.45));
+      const cents = Math.round(1200 * Math.abs(Math.log2(Math.max(120, f1) / best.f1)) * 0.5 + 1200 * Math.abs(Math.log2(Math.max(300, f2) / best.f2)) * 0.5);
+
+      return {
+        f3: Math.round(estF3),
+        rounding: estRound,
+        nearest: best,
+        hzErr,
+        cents
+      };
+    }
+
+    function pushTracePoint(f1, f2, force = false) {
+      const now = performance.now();
+      const last = state.trace[state.trace.length - 1];
+      if (!force && last) {
+        const df = Math.hypot(f1 - last.f1, (f2 - last.f2) * 0.45);
+        if (df < 9 && now - last.t < 75) return;
+      }
+      state.trace.push({ f1, f2, t: now });
+      if (state.trace.length > 160) {
+        state.trace.shift();
+      }
+    }
+
+    function seedInitialTrace() {
+      state.trace = [];
+      const now = performance.now();
+      const seedNodes = [
+        [285, 2290], [390, 2080], [560, 1860], [740, 1660],
+        [790, 1340], [670, 1120], [540, 920], [360, 860],
+        [330, 1120], [420, 1460], [500, 1500]
+      ];
+      for (let i = 0; i < seedNodes.length - 1; i++) {
+        const [a1, a2] = seedNodes[i];
+        const [b1, b2] = seedNodes[i + 1];
+        for (let s = 0; s < 4; s++) {
+          const u = s / 4;
+          const t = now - (seedNodes.length * 4 - (i * 4 + s)) * 90;
+          state.trace.push({
+            f1: a1 + (b1 - a1) * u,
+            f2: a2 + (b2 - a2) * u,
+            t
+          });
+        }
+      }
+      state.trace.push({ f1: 500, f2: 1500, t: now });
+    }
+
+    /* =========================================================================
+       5. WEB AUDIO FORMANT SYNTHESIZER (USER GESTURE ONLY)
+       ========================================================================= */
+    function ensureAudioUnlocked() {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return null;
+
+      if (!state.audioCtx) {
+        state.audioCtx = new AudioCtor();
+      }
+      if (state.audioCtx.state === 'suspended') {
+        state.audioCtx.resume().catch(() => {});
+      }
+      if (!state.synth) {
+        state.synth = createFormantSynth(state.audioCtx);
+      }
+      return state.audioCtx;
+    }
+
+    function createFormantSynth(ctx) {
+      // Custom glottal pulse periodic wave (-12 dB/oct rolloff)
+      const harmonics = 44;
+      const real = new Float32Array(harmonics);
+      const imag = new Float32Array(harmonics);
+      for (let n = 1; n < harmonics; n++) {
+        imag[n] = -1 / Math.pow(n, 1.48);
+      }
+      const glottalWave = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+
+      const osc = ctx.createOscillator();
+      osc.setPeriodicWave(glottalWave);
+      osc.frequency.value = state.f0;
+
+      // Subtle natural vibrato
+      const vibOsc = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      vibOsc.frequency.value = 5.1;
+      vibGain.gain.value = 1.1;
+      vibOsc.connect(vibGain);
+      vibGain.connect(osc.frequency);
+
+      // Gentle breath aspiration noise
+      const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const ch = noiseBuf.getChannelData(0);
+      for (let i = 0; i < ch.length; i++) {
+        ch[i] = (Math.random() * 2 - 1) * 0.045;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuf;
+      noise.loop = true;
+
+      const sourceBus = ctx.createGain();
+      sourceBus.gain.value = 1.0;
+      osc.connect(sourceBus);
+      noise.connect(sourceBus);
+
+      // 4-pole Klatt-style parallel formant bank with alternating polarities
+      const specs = [
+        { freq: 500,  q: 6.2,  gain: 1.00 },
+        { freq: 1500, q: 9.0,  gain: -0.68 },
+        { freq: 2500, q: 12.0, gain: 0.34 },
+        { freq: 3550, q: 14.0, gain: -0.14 }
+      ];
+
+      const filters = specs.map((sp) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = sp.freq;
+        bp.Q.value = sp.q;
+        const g = ctx.createGain();
+        g.gain.value = sp.gain;
+        sourceBus.connect(bp);
+        bp.connect(g);
+        return { bp, g };
+      });
+
+      // Chest fundamental warmth floor
+      const chestLp = ctx.createBiquadFilter();
+      chestLp.type = 'lowpass';
+      chestLp.frequency.value = 260;
+      const chestGain = ctx.createGain();
+      chestGain.gain.value = 0.24;
+      osc.connect(chestLp);
+      chestLp.connect(chestGain);
+
+      const master = ctx.createGain();
+      master.gain.value = 0;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4;
+
+      filters.forEach((f) => f.g.connect(master));
+      chestGain.connect(master);
+      master.connect(comp);
+      comp.connect(ctx.destination);
+
+      osc.start();
+      vibOsc.start();
+      noise.start();
+
+      return {
+        osc,
+        filters,
+        master,
+        vibGain
+      };
+    }
+
+    function updateSynth(f0, f1, f2, f3, active) {
+      if (!state.audioCtx || !state.synth) return;
+      const now = state.audioCtx.currentTime;
+      const { osc, filters, master } = state.synth;
+
+      osc.frequency.setTargetAtTime(clamp(f0, 70, 420), now, 0.025);
+      filters[0].bp.frequency.setTargetAtTime(clamp(f1, 180, 1100), now, 0.025);
+      filters[1].bp.frequency.setTargetAtTime(clamp(f2, 500, 2800), now, 0.025);
+      filters[2].bp.frequency.setTargetAtTime(clamp(f3, 1800, 3600), now, 0.025);
+      filters[3].bp.frequency.setTargetAtTime(clamp(f3 + 950, 3000, 4300), now, 0.025);
+
+      const targetGain = active ? 0.28 : 0.0;
+      master.gain.setTargetAtTime(targetGain, now, active ? 0.03 : 0.045);
+      state.synthActive = active;
+    }
+
+    function playOneShotVowel(f1, f2, f3, durationMs = 520) {
+      ensureAudioUnlocked();
+      if (state.oneShotTimeout) {
+        clearTimeout(state.oneShotTimeout);
+        state.oneShotTimeout = null;
+      }
+      updateSynth(state.f0, f1, f2, f3, true);
+      state.voicing = 0.9;
+      state.oneShotTimeout = setTimeout(() => {
+        if (!state.dragging && state.mode !== 'demo') {
+          updateSynth(state.f0, state.f1, state.f2, state.f3, false);
+          state.voicing = 0;
+        }
+        state.oneShotTimeout = null;
+      }, durationMs);
+    }
+
+    function playDiphthongPreview(item) {
+      ensureAudioUnlocked();
+      if (state.oneShotTimeout) {
+        clearTimeout(state.oneShotTimeout);
+        state.oneShotTimeout = null;
+      }
+      const startTime = performance.now();
+      const totalMs = 760;
+      const step = () => {
+        const u = clamp((performance.now() - startTime) / totalMs, 0, 1);
+        const ease = u * u * (3 - 2 * u);
+        const cf1 = item.f1Start + (item.f1 - item.f1Start) * ease;
+        const cf2 = item.f2Start + (item.f2 - item.f2Start) * ease;
+        const est = estimateAcousticsFromPoint(cf1, cf2);
+        updateSynth(state.f0 * (1.06 - 0.1 * ease), cf1, cf2, est.f3, true);
+        if (u < 1) {
+          requestAnimationFrame(step);
+        } else {
+          state.oneShotTimeout = setTimeout(() => {
+            if (!state.dragging && state.mode !== 'demo') {
+              updateSynth(state.f0, state.f1, state.f2, state.f3, false);
+            }
+          }, 120);
+        }
+      };
+      requestAnimationFrame(step);
+    }
+
+    /* =========================================================================
+       6. REAL-TIME LPC FORMANT & AUTOCORRELATION F0 DSP (MICROPHONE)
+       ========================================================================= */
+    function detectPitchAutocorr(buf, sampleRate) {
+      const N = Math.min(2048, buf.length);
+      let mean = 0;
+      for (let i = 0; i < N; i++) mean += buf[i];
+      mean /= N;
+
+      let energy = 0;
+      for (let i = 0; i < N; i++) {
+        const v = buf[i] - mean;
+        energy += v * v;
+      }
+      const rms = Math.sqrt(energy / N);
+      if (rms < state.noiseGate) return { f0: 0, clarity: 0, rms };
+
+      const minLag = Math.max(16, Math.floor(sampleRate / 420));
+      const maxLag = Math.min(Math.floor(N * 0.55), Math.floor(sampleRate / 70));
+
+      let bestLag = -1;
+      let bestCorr = 0;
+      const corrs = new Float32Array(maxLag + 2);
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let sum = 0;
+        let e1 = 0;
+        let e2 = 0;
+        const limit = N - lag;
+        for (let i = 0; i < limit; i++) {
+          const a = buf[i] - mean;
+          const b = buf[i + lag] - mean;
+          sum += a * b;
+          e1 += a * a;
+          e2 += b * b;
+        }
+        const denom = Math.sqrt(e1 * e2) || 1;
+        const r = sum / denom;
+        corrs[lag] = r;
+        if (r > bestCorr) {
+          bestCorr = r;
+          bestLag = lag;
+        }
+      }
+
+      if (bestLag <= minLag || bestLag >= maxLag || bestCorr < 0.42) {
+        return { f0: 0, clarity: Math.max(0, bestCorr), rms };
+      }
+
+      // Parabolic interpolation around bestLag
+      const y0 = corrs[bestLag - 1];
+      const y1 = corrs[bestLag];
+      const y2 = corrs[bestLag + 1];
+      const denom = 2 * (y0 - 2 * y1 + y2);
+      const shift = Math.abs(denom) > 1e-6 ? (y0 - y2) / denom : 0;
+      const exactLag = bestLag + clamp(shift, -0.5, 0.5);
+
+      return {
+        f0: sampleRate / exactLag,
+        clarity: bestCorr,
+        rms
+      };
+    }
+
+    function extractFormantsLPC(buf, sampleRate) {
+      // 1. Decimate by factor 4 with simple box anti-alias filter -> ~11025-12000 Hz effective rate
+      const factor = 4;
+      const fsEff = sampleRate / factor;
+      const M = Math.min(640, Math.floor(buf.length / factor));
+      const dec = new Float32Array(M);
+
+      for (let i = 0; i < M; i++) {
+        const base = i * factor;
+        dec[i] = 0.25 * (buf[base] + buf[base + 1] + buf[base + 2] + buf[base + 3]);
+      }
+
+      // 2. Pre-emphasis (y[n] = x[n] - 0.96*x[n-1]) + Hamming window
+      const win = new Float32Array(M);
+      for (let i = 0; i < M; i++) {
+        const prev = i > 0 ? dec[i - 1] : dec[0];
+        const pre = dec[i] - 0.96 * prev;
+        const w = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (M - 1));
+        win[i] = pre * w;
+      }
+
+      // 3. Autocorrelation R[0..p]
+      const p = 14;
+      const R = new Float64Array(p + 1);
+      for (let k = 0; k <= p; k++) {
+        let sum = 0;
+        for (let i = 0; i < M - k; i++) {
+          sum += win[i] * win[i + k];
+        }
+        R[k] = sum;
+      }
+      if (R[0] < 1e-9) return null;
+
+      // 4. Levinson-Durbin recursion
+      let a = new Float64Array(p + 1);
+      let aNext = new Float64Array(p + 1);
+      a[0] = 1;
+      let E = R[0];
+
+      for (let i = 1; i <= p; i++) {
+        let acc = R[i];
+        for (let j = 1; j < i; j++) {
+          acc += a[j] * R[i - j];
+        }
+        const k = -acc / (E || 1e-12);
+        aNext[0] = 1;
+        for (let j = 1; j < i; j++) {
+          aNext[j] = a[j] + k * a[i - j];
+        }
+        aNext[i] = k;
+        E *= (1 - k * k);
+        if (E <= 1e-12) break;
+        const tmp = a;
+        a = aNext;
+        aNext = tmp;
+      }
+
+      // 5. Evaluate log LPC spectrum from 150 Hz to 3800 Hz in 15 Hz steps
+      const fStart = 150;
+      const fStep = 15;
+      const numBins = 244; // up to 3795 Hz
+      const magDb = new Float32Array(numBins);
+
+      for (let idx = 0; idx < numBins; idx++) {
+        const freq = fStart + idx * fStep;
+        const omega = (2 * Math.PI * freq) / fsEff;
+        let re = 1;
+        let im = 0;
+        for (let k = 1; k <= p; k++) {
+          const ang = omega * k;
+          re += a[k] * Math.cos(ang);
+          im -= a[k] * Math.sin(ang);
+        }
+        const pow = re * re + im * im;
+        magDb[idx] = -10 * Math.log10(Math.max(1e-8, pow));
+      }
+
+      // 6. Pick local spectral peaks with parabolic interpolation
+      const peaks = [];
+      for (let idx = 1; idx < numBins - 1; idx++) {
+        const y0 = magDb[idx - 1];
+        const y1 = magDb[idx];
+        const y2 = magDb[idx + 1];
+        if (y1 > y0 && y1 >= y2) {
+          const denom = 2 * (y0 - 2 * y1 + y2);
+          const shift = Math.abs(denom) > 1e-6 ? (y0 - y2) / denom : 0;
+          const freq = fStart + (idx + clamp(shift, -0.5, 0.5)) * fStep;
+          const prominence = y1 - 0.5 * (magDb[Math.max(0, idx - 4)] + magDb[Math.min(numBins - 1, idx + 4)]);
+          if (prominence > 1.2) {
+            peaks.push({ freq, db: y1, prom: prominence });
+          }
+        }
+      }
+
+      // Select F1 (200..1020 Hz), F2 (580..2750 Hz, > F1 + 170), F3 (> F2 + 220)
+      let f1Peak = null;
+      let f2Peak = null;
+      let f3Peak = null;
+
+      for (const pk of peaks) {
+        if (!f1Peak && pk.freq >= 190 && pk.freq <= 1020) {
+          f1Peak = pk;
+        } else if (f1Peak && !f2Peak && pk.freq >= Math.max(580, f1Peak.freq + 170) && pk.freq <= 2750) {
+          f2Peak = pk;
+        } else if (f2Peak && !f3Peak && pk.freq >= f2Peak.freq + 220 && pk.freq <= 3750) {
+          f3Peak = pk;
+          break;
+        }
+      }
+
+      if (!f1Peak || !f2Peak) {
+        return { f1: null, f2: null, f3: null, magDb, fStart, fStep };
+      }
+
+      return {
+        f1: f1Peak.freq,
+        f2: f2Peak.freq,
+        f3: f3Peak ? f3Peak.freq : estimateAcousticsFromPoint(f1Peak.freq, f2Peak.freq).f3,
+        magDb,
+        fStart,
+        fStep
+      };
+    }
+
+    /* =========================================================================
+       7. MICROPHONE & SYNTHETIC DEMO MODE CONTROL
+       ========================================================================= */
+    function setStatusPill(mode, text) {
+      dom.statusPill.setAttribute('data-mode', mode);
+      dom.statusText.textContent = text;
+    }
+
+    function stopMicrophone() {
+      if (state.micStream) {
+        state.micStream.getTracks().forEach((tr) => tr.stop());
+        state.micStream = null;
+      }
+      if (state.micSource) {
+        try { state.micSource.disconnect(); } catch {}
+        state.micSource = null;
+      }
+      state.analyser = null;
+      dom.micBtn.setAttribute('aria-pressed', 'false');
+      dom.micBtnLabel.textContent = 'Enable Mic';
+    }
+
+    function stopDemo() {
+      dom.demoBtn.setAttribute('aria-pressed', 'false');
+      dom.demoBtnLabel.textContent = 'Play Synthetic Demo';
+      if (!state.dragging) {
+        updateSynth(state.f0, state.f1, state.f2, state.f3, false);
+        state.voicing = 0;
+      }
+    }
+
+    async function toggleMicrophone() {
+      if (state.mode === 'mic') {
+        stopMicrophone();
+        state.mode = 'manual';
+        state.confidence = 0;
+        state.voicing = 0;
+        setStatusPill('manual', 'Mic paused · Click any vowel or drag plot');
+        return;
+      }
+
+      // Unlock AudioContext inside direct user gesture so fallback demo can play cleanly
+      const ctx = ensureAudioUnlocked();
+      stopDemo();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !ctx) {
+        activateSyntheticDemo('Mic unavailable — Synthetic Vowel Demo active');
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        state.micStream = stream;
+        state.micSource = ctx.createMediaStreamSource(stream);
+        state.analyser = ctx.createAnalyser();
+        state.analyser.fftSize = 4096;
+        state.analyser.smoothingTimeConstant = 0.2;
+        state.micSource.connect(state.analyser);
+
+        state.timeBuf = new Float32Array(state.analyser.fftSize);
+        state.freqBuf = new Float32Array(state.analyser.frequencyBinCount);
+
+        state.mode = 'mic';
+        dom.micBtn.setAttribute('aria-pressed', 'true');
+        dom.micBtnLabel.textContent = 'Stop Mic';
+        setStatusPill('mic', `Mic Live · ${Math.round(ctx.sampleRate / 1000)}kHz LPC`);
+        announce('Microphone enabled. Speak a sustained vowel to track F1 and F2.');
+      } catch (err) {
+        stopMicrophone();
+        activateSyntheticDemo('Mic denied or off — Synthetic Vowel Demo active');
+      }
+    }
+
+    function activateSyntheticDemo(statusMsg = 'Synthetic Vowel Demo active') {
+      ensureAudioUnlocked();
+      stopMicrophone();
+      state.mode = 'demo';
+      dom.demoBtn.setAttribute('aria-pressed', 'true');
+      dom.demoBtnLabel.textContent = 'Pause Demo';
+      setStatusPill('demo', statusMsg);
+      announce(statusMsg);
+    }
+
+    function toggleDemo() {
+      if (state.mode === 'demo') {
+        stopDemo();
+        state.mode = 'manual';
+        setStatusPill('manual', 'Demo paused · Drag plot or click any IPA vowel');
+      } else {
+        activateSyntheticDemo('Synthetic Vowel Demo active');
+      }
+    }
+
+    function announce(msg) {
+      dom.announcer.textContent = msg;
+    }
+
+    /* =========================================================================
+       8. SAGITTAL VOCAL-TRACT SVG & CANVAS RENDERING
+       ========================================================================= */
+    function computeArticulation(f1, f2, rounding) {
+      const openness = clamp((f1 - 230) / (920 - 230), 0, 1);
+      const frontness = clamp((f2 - 680) / (2420 - 680), 0, 1);
+      const round = clamp(rounding, 0, 1);
+      return { openness, frontness, round };
+    }
+
+    function updateVocalTractSVG() {
+      const { openness, frontness, round } = computeArticulation(state.f1, state.f2, state.rounding);
+
+      // Jaw drops and rotates subtly back as openness increases
+      const jawDropY = openness * 30;
+      const jawBackX = openness * 6;
+      dom.jawGroup.setAttribute('transform', `translate(${jawBackX.toFixed(1)}, ${jawDropY.toFixed(1)})`);
+
+      // Tongue tip, dorsum peak, and back root coordinates
+      const tipX = 96 + (1 - frontness) * 28;
+      const tipY = 136 + openness * 26 + (1 - frontness) * 14;
+      const humpX = 216 - frontness * 106; // 110 (front) .. 216 (back)
+      const humpY = 93 + openness * 58;    // 93 (close to palate) .. 151 (open floor)
+      const backX = 258 - frontness * 26;
+      const backY = 176 + openness * 16;
+
+      const dTongue = [
+        `M ${tipX.toFixed(1)} ${tipY.toFixed(1)}`,
+        `C ${(tipX + 6).toFixed(1)} ${(tipY - 18).toFixed(1)}, ${(humpX - 30).toFixed(1)} ${(humpY - 4).toFixed(1)}, ${humpX.toFixed(1)} ${humpY.toFixed(1)}`,
+        `C ${(humpX + 34).toFixed(1)} ${(humpY + 4).toFixed(1)}, ${backX.toFixed(1)} ${(backY - 26).toFixed(1)}, ${(backX - 18).toFixed(1)} 234`,
+        `L 182 224`,
+        `C 150 202, 114 190, ${(tipX - 6).toFixed(1)} ${(tipY + 14).toFixed(1)}`,
+        'Z'
+      ].join(' ');
+      dom.tonguePath.setAttribute('d', dTongue);
+      dom.tongueLabel.setAttribute('x', (humpX * 0.65 + 58).toFixed(1));
+      dom.tongueLabel.setAttribute('y', (humpY + 40).toFixed(1));
+
+      // Lips protrude left and pinch vertically with rounding
+      const prot = round * 14;
+      const upperD = `M 78 96 C ${(65 - prot).toFixed(1)} 95, ${(57 - prot).toFixed(1)} 106, ${(61 - prot * 0.9).toFixed(1)} ${(118 - round * 3).toFixed(1)} C ${(66 - prot * 0.5).toFixed(1)} 122, 74 120, 77 110 Z`;
+      const lowerBaseY = 135 + jawDropY * 0.72 - round * 8;
+      const lowerD = `M 78 ${lowerBaseY.toFixed(1)} C ${(64 - prot).toFixed(1)} ${(lowerBaseY - 2).toFixed(1)}, ${(57 - prot).toFixed(1)} ${(lowerBaseY + 9).toFixed(1)}, ${(61 - prot * 0.9).toFixed(1)} ${(lowerBaseY + 20).toFixed(1)} C ${(67 - prot * 0.5).toFixed(1)} ${(lowerBaseY + 25).toFixed(1)}, 75 ${(lowerBaseY + 19).toFixed(1)}, 79 ${(lowerBaseY + 9).toFixed(1)} Z`;
+      dom.upperLipPath.setAttribute('d', upperD);
+      dom.lowerLipPath.setAttribute('d', lowerD);
+
+      // Front-view lip aperture inset
+      const outerRx = 20 - round * 7.5;
+      const outerRy = 9 + openness * 5 + round * 3.5;
+      const innerRx = Math.max(4, outerRx - 7.5);
+      const innerRy = Math.max(2.5, outerRy - 5.2);
+      dom.lipOvalOuter.setAttribute('rx', outerRx.toFixed(1));
+      dom.lipOvalOuter.setAttribute('ry', outerRy.toFixed(1));
+      dom.lipOvalInner.setAttribute('rx', innerRx.toFixed(1));
+      dom.lipOvalInner.setAttribute('ry', innerRy.toFixed(1));
+      dom.lipRoundPct.textContent = `${Math.round(round * 100)}%`;
+
+      // Glottis & vocal wave animation
+      const activeWave = state.voicing;
+      dom.glottisPulse.setAttribute('opacity', (0.12 + activeWave * 0.65).toFixed(2));
+      dom.glottisPulse.setAttribute('r', (4 + activeWave * 5).toFixed(1));
+      dom.tractWaves.setAttribute('opacity', (0.12 + activeWave * 0.65).toFixed(2));
+    }
+
+    function updateTelemetryUI() {
+      const est = estimateAcousticsFromPoint(state.f1, state.f2);
+      state.f3 = est.f3;
+      if (state.autoRound) {
+        state.rounding = est.rounding;
+        dom.ctrlRound.value = String(Math.round(state.rounding * 100));
+      }
+      state.activeVowelId = est.nearest.id;
+
+      dom.valF1.textContent = `${Math.round(state.f1)} Hz`;
+      dom.valF2.textContent = `${Math.round(state.f2)} Hz`;
+      dom.valF3.textContent = `${Math.round(state.f3)} Hz`;
+      dom.valF0.textContent = `${Math.round(state.f0)} Hz`;
+
+      dom.nearestIpa.textContent = `/${est.nearest.ipa}/`;
+      dom.nearestGloss.textContent = `${est.nearest.word} · ${est.hzErr} Hz off`;
+
+      const { openness, frontness, round } = computeArticulation(state.f1, state.f2, state.rounding);
+      const heightPct = Math.round((1 - openness) * 100);
+      const frontPct = Math.round(frontness * 100);
+      const roundPct = Math.round(round * 100);
+
+      dom.barHeight.style.width = `${heightPct}%`;
+      dom.pctHeight.textContent = `${heightPct}%`;
+      dom.barFront.style.width = `${frontPct}%`;
+      dom.pctFront.textContent = `${frontPct}%`;
+      dom.barRound.style.width = `${roundPct}%`;
+      dom.pctRound.textContent = `${roundPct}%`;
+
+      if (state.mode === 'mic') {
+        const confPct = Math.round(state.confidence * 100);
+        dom.barConf.style.width = `${confPct}%`;
+        dom.pctConf.textContent = `${confPct}%`;
+      } else {
+        dom.barConf.style.width = state.mode === 'demo' ? '100%' : '82%';
+        dom.pctConf.textContent = state.mode === 'demo' ? 'SYN' : 'CUR';
+      }
+
+      // Highlight nearest chip in Vowels tab
+      const chips = dom.vowelGrid.querySelectorAll('.vowel-chip');
+      chips.forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.id === est.nearest.id);
+      });
+
+      updateVocalTractSVG();
+    }
+
+    /* =========================================================================
+       9. TRAPEZOID CANVAS RENDERER
+       ========================================================================= */
+    function renderTrapezoid() {
+      const canvas = dom.trapCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      const ctx = trapCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Paper fill
+      ctx.fillStyle = '#faf7ee';
+      ctx.fillRect(0, 0, w, h);
+
+      const rect = getPlotRect(w, h);
+
+      // Subtle card inner graph paper shading
+      ctx.fillStyle = '#f5f0e3';
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+      // Millimeter grid lines
+      const f2Minor = [2600, 2500, 2400, 2300, 2200, 2100, 2000, 1900, 1800, 1700, 1600, 1500, 1400, 1300, 1200, 1100, 1000, 900, 800, 700, 600];
+      const f2Major = new Set([2600, 2200, 1800, 1400, 1000, 600]);
+      const f1Minor = [200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 1000];
+      const f1Major = new Set([200, 400, 600, 800, 1000]);
+
+      ctx.lineWidth = 1;
+      for (const f2 of f2Minor) {
+        const x = Math.round(f2ToX(f2, rect)) + 0.5;
+        ctx.strokeStyle = f2Major.has(f2) ? '#c9bea6' : '#e6decb';
+        ctx.beginPath();
+        ctx.moveTo(x, rect.y);
+        ctx.lineTo(x, rect.y + rect.h);
+        ctx.stroke();
+      }
+      for (const f1 of f1Minor) {
+        const y = Math.round(f1ToY(f1, rect)) + 0.5;
+        ctx.strokeStyle = f1Major.has(f1) ? '#c9bea6' : '#e6decb';
+        ctx.beginPath();
+        ctx.moveTo(rect.x, y);
+        ctx.lineTo(rect.x + rect.w, y);
+        ctx.stroke();
+      }
+
+      // Plot frame border
+      ctx.strokeStyle = '#9f937c';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+      // Axis ticks & labels
+      ctx.fillStyle = '#585d66';
+      ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      for (const f2 of [2600, 2200, 1800, 1400, 1000, 600]) {
+        const x = f2ToX(f2, rect);
+        ctx.fillText(String(f2), x, rect.y - 5);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (const f1 of [200, 400, 600, 800, 1000]) {
+        const y = f1ToY(f1, rect);
+        ctx.fillText(String(f1), rect.x - 7, y);
+      }
+
+      // Axis titles
+      ctx.fillStyle = '#181a1e';
+      ctx.font = '700 10.5px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('F2 (Hz) — FRONT  ←  TONGUE ADVANCEMENT  →  BACK', rect.x + rect.w * 0.5, rect.y + rect.h + 14);
+
+      ctx.save();
+      ctx.translate(14, rect.y + rect.h * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText('F1 (Hz) — CLOSE / OPEN', 0, 0);
+      ctx.restore();
+
+      // Active language polygon hull
+      const sysDef = SYSTEMS[state.system];
+      const byId = {};
+      VOWELS.forEach((v) => {
+        byId[v.id] = getVowelForSystem(v);
+      });
+
+      if (sysDef.hull.length >= 3) {
+        ctx.save();
+        ctx.beginPath();
+        sysDef.hull.forEach((id, idx) => {
+          const v = byId[id];
+          const px = f2ToX(v.f2, rect);
+          const py = f1ToY(v.f1, rect);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(44, 88, 124, 0.065)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(44, 88, 124, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Internal mid-vowel trapezoid lines (for All IPA / French)
+      if (state.system === 'all' || state.system === 'french') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(159, 147, 124, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        const pairs = [['e', 'o'], ['eps', 'open_o']];
+        for (const [a, b] of pairs) {
+          ctx.beginPath();
+          ctx.moveTo(f2ToX(byId[a].f2, rect), f1ToY(byId[a].f1, rect));
+          ctx.lineTo(f2ToX(byId[b].f2, rect), f1ToY(byId[b].f1, rect));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Diphthong glide arrows (for GA / RP)
+      if (sysDef.glides && sysDef.glides.length) {
+        ctx.save();
+        for (const g of sysDef.glides) {
+          const x1 = f2ToX(g.from[1] * state.tractScale, rect);
+          const y1 = f1ToY(g.from[0] * state.tractScale, rect);
+          const x2 = f2ToX(g.to[1] * state.tractScale, rect);
+          const y2 = f1ToY(g.to[0] * state.tractScale, rect);
+
+          ctx.strokeStyle = 'rgba(159, 104, 20, 0.72)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          // Arrowhead
+          const ang = Math.atan2(y2 - y1, x2 - x1);
+          ctx.fillStyle = '#9f6814';
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(x2 - 8 * Math.cos(ang - 0.4), y2 - 8 * Math.sin(ang - 0.4));
+          ctx.lineTo(x2 - 8 * Math.cos(ang + 0.4), y2 - 8 * Math.sin(ang + 0.4));
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.font = '700 10.5px "Iowan Old Style", Georgia, serif';
+          ctx.fillText(g.label, (x1 + x2) * 0.5 + 8, (y1 + y2) * 0.5 - 6);
+        }
+        ctx.restore();
+      }
+
+      // Challenge target ring (unless blind ear mode)
+      const ch = state.challenge;
+      if (!ch.finished && ch.deck.length && !ch.blind) {
+        const curItem = ch.deck[ch.index];
+        const tx = f2ToX(curItem.f2 * state.tractScale, rect);
+        const ty = f1ToY(curItem.f1 * state.tractScale, rect);
+
+        if (curItem.type === 'glide') {
+          const sx = f2ToX(curItem.f2Start * state.tractScale, rect);
+          const sy = f1ToY(curItem.f1Start * state.tractScale, rect);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(37, 100, 73, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          ctx.fillStyle = ch.glideStarted ? 'rgba(37, 100, 73, 0.25)' : 'rgba(159, 104, 20, 0.16)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 17, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.strokeStyle = ch.dwellMs > 0 ? '#256449' : '#9f6814';
+        ctx.fillStyle = ch.dwellMs > 0 ? 'rgba(37, 100, 73, 0.15)' : 'rgba(159, 104, 20, 0.08)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        ctx.arc(tx, ty, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Dwell progress arc
+        if (ch.dwellMs > 0) {
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#256449';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          const frac = clamp(ch.dwellMs / 420, 0, 1);
+          ctx.arc(tx, ty, 27, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Trace ribbon
+      if (state.trace.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rect.x, rect.y, rect.w, rect.h);
+        ctx.clip();
+
+        for (let i = 1; i < state.trace.length; i++) {
+          const p0 = state.trace[i - 1];
+          const p1 = state.trace[i];
+          const ageAlpha = (i / state.trace.length);
+          ctx.strokeStyle = `rgba(214, 61, 36, ${(0.12 + ageAlpha * 0.72).toFixed(2)})`;
+          ctx.lineWidth = 1.4 + ageAlpha * 2.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(f2ToX(p0.f2, rect), f1ToY(p0.f1, rect));
+          ctx.lineTo(f2ToX(p1.f2, rect), f1ToY(p1.f1, rect));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Vowel target nodes
+      for (const baseV of VOWELS) {
+        const v = byId[baseV.id];
+        const inSystem = baseV.systems.includes(state.system);
+        const px = f2ToX(v.f2, rect);
+        const py = f1ToY(v.f1, rect);
+        const isNearest = state.activeVowelId === v.id;
+
+        ctx.save();
+        ctx.globalAlpha = inSystem ? 1.0 : 0.25;
+
+        // Rounded vowels get subtle square-ring cue; unrounded get circle
+        const radius = isNearest ? 14 : 11.5;
+        ctx.fillStyle = isNearest ? '#ffffff' : '#faf7ee';
+        ctx.strokeStyle = isNearest ? '#d63d24' : (v.round > 0.5 ? '#2c587c' : '#585d66');
+        ctx.lineWidth = isNearest ? 2.2 : 1.3;
+
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Rounded outer halo tick
+        if (v.round > 0.5) {
+          ctx.beginPath();
+          ctx.arc(px, py, radius + 3, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(44, 88, 124, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // IPA glyph
+        ctx.fillStyle = isNearest ? '#b9311a' : '#181a1e';
+        ctx.font = `${isNearest ? '700' : '600'} 13.5px "Iowan Old Style", "Palatino Linotype", Georgia, serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(v.ipa, px, py + 0.5);
+
+        // Micro keyword label on desktop or in-system vowels
+        if (inSystem && w > 420) {
+          ctx.fillStyle = '#585d66';
+          ctx.font = '500 9.5px "Avenir Next", system-ui, sans-serif';
+          ctx.textBaseline = 'top';
+          ctx.fillText(v.word, px, py + radius + 3);
+        }
+
+        ctx.restore();
+      }
+
+      // Live vermilion cursor crosshair
+      const cx = f2ToX(state.f2, rect);
+      const cy = f1ToY(state.f1, rect);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w, rect.h);
+      ctx.clip();
+
+      // Crosshair guidelines
+      ctx.strokeStyle = 'rgba(214, 61, 36, 0.34)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(cx, rect.y);
+      ctx.lineTo(cx, rect.y + rect.h);
+      ctx.moveTo(rect.x, cy);
+      ctx.lineTo(rect.x + rect.w, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Live pulse ring
+      ctx.strokeStyle = 'rgba(214, 61, 36, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 12 + state.voicing * 7, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Vermilion reticle dot
+      ctx.fillStyle = '#d63d24';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       10. MINI SPECTRUM / LPC ENVELOPE CANVAS RENDERER
+       ========================================================================= */
+    function renderSpectrum() {
+      const canvas = dom.specCanvas;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+
+      const ctx = specCtx;
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#faf7ee';
+      ctx.fillRect(0, 0, w, h);
+
+      const pad = { top: 10, right: 8, bottom: 18, left: 8 };
+      const pw = w - pad.left - pad.right;
+      const ph = h - pad.top - pad.bottom;
+
+      // Grid lines every 1000 Hz up to 4000 Hz
+      ctx.strokeStyle = '#e6decb';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#585d66';
+      ctx.font = '500 9.5px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (const hz of [500, 1000, 1500, 2000, 2500, 3000, 3500]) {
+        const x = pad.left + (hz / 4000) * pw;
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + ph);
+        ctx.stroke();
+        if (hz % 1000 === 0) {
+          ctx.fillText(`${hz / 1000}k`, x, pad.top + ph + 4);
+        }
+      }
+
+      // Draw live mic FFT if active, else analytical 3-formant transfer curve
+      if (state.mode === 'mic' && state.analyser && state.freqBuf) {
+        state.analyser.getFloatFrequencyData(state.freqBuf);
+        const sr = state.audioCtx.sampleRate;
+        const binHz = sr / state.analyser.fftSize;
+
+        ctx.strokeStyle = 'rgba(44, 88, 124, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const maxBin = Math.min(state.freqBuf.length - 1, Math.floor(4000 / binHz));
+        for (let i = 1; i <= maxBin; i++) {
+          const x = pad.left + ((i * binHz) / 4000) * pw;
+          const norm = clamp((state.freqBuf[i] + 100) / 80, 0, 1);
+          const y = pad.top + ph * (1 - norm);
+          if (i === 1) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // LPC Envelope overlay
+        if (state.lpcCurve) {
+          const { magDb, fStart, fStep } = state.lpcCurve;
+          let minDb = Infinity, maxDb = -Infinity;
+          for (let i = 0; i < magDb.length; i++) {
+            if (magDb[i] < minDb) minDb = magDb[i];
+            if (magDb[i] > maxDb) maxDb = magDb[i];
+          }
+          const span = Math.max(12, maxDb - minDb);
+          ctx.strokeStyle = '#d63d24';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (let i = 0; i < magDb.length; i++) {
+            const f = fStart + i * fStep;
+            const x = pad.left + (f / 4000) * pw;
+            const norm = clamp((magDb[i] - minDb) / span, 0, 1);
+            const y = pad.top + ph * (1 - norm * 0.9);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else {
+        // Analytical vocal tract transfer magnitude |H(f)| across 0..4000 Hz
+        const formants = [
+          { f: state.f1, bw: 75 },
+          { f: state.f2, bw: 105 },
+          { f: state.f3, bw: 145 }
+        ];
+        const vals = [];
+        let maxV = -Infinity;
+        let minV = Infinity;
+        for (let f = 80; f <= 3950; f += 25) {
+          let db = -0.003 * f; // glottal tilt
+          for (const fm of formants) {
+            const r = (f - fm.f) / (fm.bw * 0.5);
+            db += 10 * Math.log10(1 / (1 + r * r) + 0.02);
+          }
+          vals.push({ f, db });
+          if (db > maxV) maxV = db;
+          if (db < minV) minV = db;
+        }
+        const span = Math.max(15, maxV - minV);
+
+        ctx.beginPath();
+        vals.forEach((pt, idx) => {
+          const x = pad.left + (pt.f / 4000) * pw;
+          const y = pad.top + ph * (1 - ((pt.db - minV) / span) * 0.9);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#2c587c';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+
+      // Formant vertical markers
+      const marks = [
+        { label: 'F1', f: state.f1, color: '#d63d24' },
+        { label: 'F2', f: state.f2, color: '#d63d24' },
+        { label: 'F3', f: state.f3, color: '#2c587c' }
+      ];
+      ctx.font = '700 9.5px ui-monospace, monospace';
+      for (const m of marks) {
+        const x = pad.left + clamp(m.f / 4000, 0, 1) * pw;
+        ctx.strokeStyle = m.color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = m.color;
+        ctx.fillText(m.label, x, pad.top + 1);
+      }
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       11. TARGET VOWEL CHALLENGE (6 ROUNDS)
+       ========================================================================= */
+    function initChallenge() {
+      const shuffled = [...CHALLENGE_POOL];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      state.challenge.deck = shuffled.slice(0, 6);
+      state.challenge.index = 0;
+      state.challenge.score = 0;
+      state.challenge.finished = false;
+      state.challenge.glideStarted = false;
+      state.challenge.dwellMs = 0;
+      updateChallengeUI();
+    }
+
+    function updateChallengeUI() {
+      const ch = state.challenge;
+      dom.chBest.textContent = String(ch.best);
+      dom.chScore.textContent = String(ch.score);
+
+      if (ch.finished) {
+        dom.chRound.textContent = '6 / 6';
+        dom.chGlyph.textContent = '★';
+        dom.chTitle.textContent = `Session Complete — ${ch.score} / 6000 pts`;
+        dom.chHint.textContent = ch.score >= ch.best && ch.score > 0
+          ? 'New personal best saved to localStorage!'
+          : 'Click "New 6-Round Set" to train another sequence.';
+        dom.chLockBtn.disabled = true;
+        dom.chHearBtn.disabled = true;
+        dom.chProxFill.style.width = '100%';
+        dom.chProxFill.classList.add('locked');
+        dom.chDistLabel.textContent = 'All 6 rounds evaluated';
+        dom.chErrorLabel.textContent = `${Math.round(ch.score / 6)} avg`;
+        return;
+      }
+
+      dom.chLockBtn.disabled = false;
+      dom.chHearBtn.disabled = false;
+      const item = ch.deck[ch.index];
+      dom.chRound.textContent = `${ch.index + 1} / 6`;
+      dom.chGlyph.textContent = item.ipa;
+      dom.chTitle.textContent = item.title;
+      dom.chHint.textContent = item.hint;
+    }
+
+    function evaluateChallengeTick(dtMs) {
+      const ch = state.challenge;
+      if (ch.finished || !ch.deck.length) return;
+      const item = ch.deck[ch.index];
+
+      const tf1 = item.f1 * state.tractScale;
+      const tf2 = item.f2 * state.tractScale;
+
+      if (item.type === 'glide' && !ch.glideStarted) {
+        const startDist = acousticDistBark(state.f1, state.f2, item.f1Start * state.tractScale, item.f2Start * state.tractScale);
+        if (startDist < 1.25 && (state.dragging || state.mode === 'mic')) {
+          ch.glideStarted = true;
+          dom.chFeedback.textContent = 'Onset locked! Now sweep toward the target endpoint.';
+        }
+      }
+
+      const barkErr = acousticDistBark(state.f1, state.f2, tf1, tf2);
+      const hzErr = Math.round(Math.hypot(state.f1 - tf1, (state.f2 - tf2) * 0.45));
+      ch.lastDistanceHz = hzErr;
+
+      const proxPct = Math.round(clamp((1 - barkErr / 3.2) * 100, 0, 100));
+      dom.chProxFill.style.width = `${proxPct}%`;
+      dom.chErrorLabel.textContent = `${hzErr} Hz`;
+
+      const inZone = barkErr < 0.95 && (item.type !== 'glide' || ch.glideStarted);
+      const activeInput = state.dragging || (state.mode === 'mic' && state.confidence > 0.45);
+
+      if (inZone && activeInput) {
+        ch.dwellMs += dtMs;
+        dom.chProxFill.classList.add('locked');
+        dom.chDistLabel.textContent = `Holding target (${Math.min(100, Math.round((ch.dwellMs / 420) * 100))}%)`;
+        if (ch.dwellMs >= 420) {
+          scoreCurrentChallengeRound(barkErr, hzErr);
+        }
+      } else {
+        ch.dwellMs = Math.max(0, ch.dwellMs - dtMs * 1.6);
+        dom.chProxFill.classList.remove('locked');
+        dom.chDistLabel.textContent = item.type === 'glide' && !ch.glideStarted
+          ? 'Touch onset circle first, then glide to target'
+          : (barkErr < 0.95 ? 'Inside target! Hold steady or Lock' : 'Steer closer to target');
+      }
+    }
+
+    function scoreCurrentChallengeRound(barkErrOverride, hzErrOverride) {
+      const ch = state.challenge;
+      if (ch.finished || !ch.deck.length) return;
+      const item = ch.deck[ch.index];
+      const barkErr = barkErrOverride !== undefined
+        ? barkErrOverride
+        : acousticDistBark(state.f1, state.f2, item.f1 * state.tractScale, item.f2 * state.tractScale);
+      const hzErr = hzErrOverride !== undefined
+        ? hzErrOverride
+        : Math.round(Math.hypot(state.f1 - item.f1 * state.tractScale, (state.f2 - item.f2 * state.tractScale) * 0.45));
+
+      const pts = Math.round(1000 * Math.exp(-barkErr * 0.55));
+      ch.score += pts;
+
+      if (ch.score > ch.best) {
+        ch.best = ch.score;
+        try {
+          localStorage.setItem(STORAGE_BEST_KEY, String(ch.best));
+        } catch {}
+      }
+
+      dom.chFeedback.textContent = `Round ${ch.index + 1} (${item.ipa}): +${pts} pts (${hzErr} Hz offset)`;
+      announce(`Round ${ch.index + 1} scored ${pts} points.`);
+
+      ch.index += 1;
+      ch.dwellMs = 0;
+      ch.glideStarted = false;
+      if (ch.index >= 6) {
+        ch.finished = true;
+      }
+      updateChallengeUI();
+    }
+
+    /* =========================================================================
+       12. PNG POSTCARD EXPORT & URL HASH SHARE
+       ========================================================================= */
+    function drawMiniVocalTractOnCanvas(ctx, ox, oy, scale, f1, f2, rounding) {
+      const { openness, frontness, round } = computeArticulation(f1, f2, rounding);
+      ctx.save();
+      ctx.translate(ox, oy);
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#faf7ee';
+      ctx.strokeStyle = '#9f937c';
+      ctx.lineWidth = 1.4;
+      ctx.fillRect(0, 0, 360, 270);
+      ctx.strokeRect(0, 0, 360, 270);
+
+      // Nasal cavity
+      ctx.fillStyle = '#ebe4d3';
+      ctx.strokeStyle = '#9f937c';
+      ctx.beginPath();
+      ctx.moveTo(92, 98);
+      ctx.bezierCurveTo(102, 68, 152, 54, 214, 66);
+      ctx.bezierCurveTo(240, 72, 262, 84, 272, 104);
+      ctx.lineTo(246, 106);
+      ctx.bezierCurveTo(218, 82, 168, 78, 118, 96);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Pharynx wall
+      ctx.strokeStyle = '#181a1e';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(272, 104);
+      ctx.bezierCurveTo(282, 142, 282, 198, 276, 254);
+      ctx.stroke();
+
+      // Hard palate
+      ctx.beginPath();
+      ctx.moveTo(74, 106);
+      ctx.quadraticCurveTo(90, 100, 108, 92);
+      ctx.quadraticCurveTo(158, 74, 212, 84);
+      ctx.quadraticCurveTo(238, 89, 249, 112);
+      ctx.stroke();
+
+      // Tongue
+      const tipX = 96 + (1 - frontness) * 28;
+      const tipY = 136 + openness * 26 + (1 - frontness) * 14;
+      const humpX = 216 - frontness * 106;
+      const humpY = 93 + openness * 58;
+      const backX = 258 - frontness * 26;
+      const backY = 176 + openness * 16;
+
+      ctx.fillStyle = 'rgba(229, 180, 167, 0.9)';
+      ctx.strokeStyle = '#b9311a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.bezierCurveTo(tipX + 6, tipY - 18, humpX - 30, humpY - 4, humpX, humpY);
+      ctx.bezierCurveTo(humpX + 34, humpY + 4, backX, backY - 26, backX - 18, 234);
+      ctx.lineTo(182, 224);
+      ctx.bezierCurveTo(150, 202, 114, 190, tipX - 6, tipY + 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Lips
+      const prot = round * 14;
+      const jawDropY = openness * 30;
+      const lowerBaseY = 135 + jawDropY * 0.72 - round * 8;
+      ctx.fillStyle = '#e2ae9e';
+      ctx.strokeStyle = '#181a1e';
+      ctx.lineWidth = 1.5;
+
+      ctx.beginPath();
+      ctx.arc(68 - prot * 0.7, 108, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(68 - prot * 0.7, lowerBaseY + 8, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function exportPostcardPNG() {
+      const out = document.createElement('canvas');
+      out.width = 1440;
+      out.height = 840;
+      const ctx = out.getContext('2d');
+
+      // Card outer backdrop
+      ctx.fillStyle = '#ebe4d3';
+      ctx.fillRect(0, 0, out.width, out.height);
+
+      ctx.fillStyle = '#f5f0e3';
+      ctx.strokeStyle = '#9f937c';
+      ctx.lineWidth = 2;
+      ctx.fillRect(28, 28, out.width - 56, out.height - 56);
+      ctx.strokeRect(28, 28, out.width - 56, out.height - 56);
+
+      // Header strip
+      ctx.fillStyle = '#181a1e';
+      ctx.font = '700 28px "Iowan Old Style", Georgia, serif';
+      ctx.fillText('Vowel Compass — Acoustic Formant Postcard', 56, 80);
+
+      ctx.fillStyle = '#585d66';
+      ctx.font = '600 15px ui-monospace, monospace';
+      ctx.fillText(`SYSTEM: ${SYSTEMS[state.system].name.toUpperCase()}  ·  SCALE: ${state.useBark ? 'BARK' : 'LINEAR HZ'}`, 56, 108);
+
+      // Render trapezoid snapshot at left
+      renderTrapezoid();
+      ctx.drawImage(dom.trapCanvas, 56, 134, 860, 620);
+      ctx.strokeStyle = '#9f937c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(56, 134, 860, 620);
+
+      // Right info column: Sagittal vocal tract + telemetry
+      drawMiniVocalTractOnCanvas(ctx, 946, 134, 1.22, state.f1, state.f2, state.rounding);
+
+      const est = estimateAcousticsFromPoint(state.f1, state.f2);
+      ctx.fillStyle = '#faf7ee';
+      ctx.strokeStyle = '#c5b9a2';
+      ctx.fillRect(946, 488, 439, 266);
+      ctx.strokeRect(946, 488, 439, 266);
+
+      ctx.fillStyle = '#b9311a';
+      ctx.font = '700 54px "Iowan Old Style", Georgia, serif';
+      ctx.fillText(`/${est.nearest.ipa}/`, 974, 560);
+
+      ctx.fillStyle = '#181a1e';
+      ctx.font = '600 20px "Avenir Next", system-ui, sans-serif';
+      ctx.fillText(`${est.nearest.word} (${est.nearest.desc})`, 1072, 542);
+
+      ctx.fillStyle = '#585d66';
+      ctx.font = '600 16px ui-monospace, monospace';
+      ctx.fillText(`F1: ${Math.round(state.f1)} Hz    F2: ${Math.round(state.f2)} Hz`, 974, 618);
+      ctx.fillText(`F3: ${Math.round(state.f3)} Hz    F0: ${Math.round(state.f0)} Hz`, 974, 648);
+      ctx.fillText(`LIP ROUNDING: ${Math.round(state.rounding * 100)}%`, 974, 678);
+      ctx.fillText(`CHALLENGE BEST: ${state.challenge.best} PTS`, 974, 708);
+
+      ctx.fillStyle = '#585d66';
+      ctx.font = '500 13px "Avenir Next", system-ui, sans-serif';
+      ctx.fillText('Built with Orchestrator (Neon) · mehditalebi.dev', 946, 796);
+
+      const link = document.createElement('a');
+      link.download = `vowel-compass-${est.nearest.id}.png`;
+      link.href = out.toDataURL('image/png');
+      link.click();
+      setStatusPill(state.mode === 'idle' ? 'manual' : state.mode, `Exported PNG postcard (/${est.nearest.ipa}/)`);
+    }
+
+    function shareHashLink() {
+      const hash = `#f1=${Math.round(state.f1)}&f2=${Math.round(state.f2)}&round=${Math.round(state.rounding * 100)}&sys=${state.system}`;
+      try {
+        history.replaceState(null, '', hash);
+      } catch {
+        window.location.hash = hash;
+      }
+      const fullUrl = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullUrl).then(() => {
+          setStatusPill(state.mode === 'idle' ? 'manual' : state.mode, `Copied share link (${hash})`);
+        }).catch(() => {
+          setStatusPill(state.mode === 'idle' ? 'manual' : state.mode, `URL updated (${hash})`);
+        });
+      } else {
+        setStatusPill(state.mode === 'idle' ? 'manual' : state.mode, `URL updated (${hash})`);
+      }
+    }
+
+    function applyHashFromURL() {
+      const raw = window.location.hash.replace(/^#/, '');
+      if (!raw) return false;
+      const params = new URLSearchParams(raw);
+      let applied = false;
+      if (params.has('sys') && SYSTEMS[params.get('sys')]) {
+        selectSystem(params.get('sys'));
+      }
+      if (params.has('f1') && params.has('f2')) {
+        const f1 = clamp(Number(params.get('f1')), F1_MIN, F1_MAX);
+        const f2 = clamp(Number(params.get('f2')), F2_MIN, F2_MAX);
+        if (!Number.isNaN(f1) && !Number.isNaN(f2)) {
+          state.f1 = f1;
+          state.f2 = f2;
+          state.mode = 'manual';
+          applied = true;
+        }
+      }
+      if (params.has('round')) {
+        const r = clamp(Number(params.get('round')) / 100, 0, 1);
+        if (!Number.isNaN(r)) {
+          state.autoRound = false;
+          dom.ctrlRoundAuto.checked = false;
+          state.rounding = r;
+          dom.ctrlRound.value = String(Math.round(r * 100));
+        }
+      } else if (applied) {
+        state.autoRound = true;
+        dom.ctrlRoundAuto.checked = true;
+      }
+      return applied;
+    }
+
+    /* =========================================================================
+       13. UI POPULATION & INTERACTION HANDLERS
+       ========================================================================= */
+    function buildVowelGrid() {
+      dom.vowelGrid.innerHTML = '';
+      VOWELS.forEach((baseV) => {
+        const v = getVowelForSystem(baseV);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vowel-chip';
+        btn.dataset.id = v.id;
+        btn.innerHTML = `
+          <span class="vowel-chip-top">
+            <span class="vowel-chip-ipa">/${v.ipa}/</span>
+            <span class="vowel-chip-word">${v.word}</span>
+          </span>
+          <span class="vowel-chip-hz">${v.f1} · ${v.f2} Hz</span>
+        `;
+        btn.addEventListener('click', () => {
+          snapToVowel(baseV);
+        });
+        dom.vowelGrid.appendChild(btn);
+      });
+    }
+
+    function snapToVowel(baseV) {
+      const v = getVowelForSystem(baseV);
+      if (state.mode === 'mic') stopMicrophone();
+      if (state.mode === 'demo') stopDemo();
+      state.mode = 'manual';
+      state.f1 = v.f1;
+      state.f2 = v.f2;
+      if (state.autoRound) state.rounding = v.round;
+      pushTracePoint(state.f1, state.f2, true);
+      updateTelemetryUI();
+      playOneShotVowel(state.f1, state.f2, v.f3, 560);
+      setStatusPill('manual', `Auditioning /${v.ipa}/ (${v.word}) · ${v.f1} / ${v.f2} Hz`);
+    }
+
+    function selectSystem(sysKey) {
+      if (!SYSTEMS[sysKey]) return;
+      state.system = sysKey;
+      document.querySelectorAll('[data-system]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.system === sysKey));
+      });
+      dom.systemNoteText.textContent = SYSTEMS[sysKey].note;
+      buildVowelGrid();
+      updateTelemetryUI();
+    }
+
+    function handleCanvasPointer(e, isDown) {
+      const box = dom.trapCanvas.getBoundingClientRect();
+      const px = e.clientX - box.left;
+      const py = e.clientY - box.top;
+      const rect = getPlotRect(box.width, box.height);
+
+      // Hit-test vowel badge on initial press
+      if (isDown) {
+        let hit = null;
+        let minD = 20;
+        for (const baseV of VOWELS) {
+          const v = getVowelForSystem(baseV);
+          const vx = f2ToX(v.f2, rect);
+          const vy = f1ToY(v.f1, rect);
+          const d = Math.hypot(px - vx, py - vy);
+          if (d < minD) {
+            minD = d;
+            hit = v;
+          }
+        }
+        if (hit) {
+          state.f1 = hit.f1;
+          state.f2 = hit.f2;
+          if (state.autoRound) state.rounding = hit.round;
+        } else {
+          state.f1 = yToF1(py, rect);
+          state.f2 = xToF2(px, rect);
+        }
+      } else {
+        state.f1 = yToF1(py, rect);
+        state.f2 = xToF2(px, rect);
+      }
+
+      pushTracePoint(state.f1, state.f2, isDown);
+      updateTelemetryUI();
+      updateSynth(state.f0, state.f1, state.f2, state.f3, true);
+      state.voicing = 0.85;
+    }
+
+    dom.trapCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      dom.trapCanvas.focus();
+      dom.trapCanvas.setPointerCapture(e.pointerId);
+      ensureAudioUnlocked();
+      if (state.mode === 'mic') stopMicrophone();
+      if (state.mode === 'demo') stopDemo();
+      state.mode = 'manual';
+      state.dragging = true;
+      handleCanvasPointer(e, true);
+      setStatusPill('manual', 'Manual Formant Morphing');
+    });
+
+    dom.trapCanvas.addEventListener('pointermove', (e) => {
+      if (!state.dragging) return;
+      handleCanvasPointer(e, false);
+    });
+
+    const endDrag = () => {
+      if (!state.dragging) return;
+      state.dragging = false;
+      updateSynth(state.f0, state.f1, state.f2, state.f3, false);
+      state.voicing = 0;
+    };
+    dom.trapCanvas.addEventListener('pointerup', endDrag);
+    dom.trapCanvas.addEventListener('pointercancel', endDrag);
+
+    // Keyboard navigation on the plot
+    dom.trapCanvas.addEventListener('keydown', (e) => {
+      const step1 = e.shiftKey ? 45 : 18;
+      const step2 = e.shiftKey ? 90 : 35;
+      let moved = false;
+
+      if (e.key === 'ArrowUp') { state.f1 = clamp(state.f1 - step1, F1_MIN, F1_MAX); moved = true; }
+      else if (e.key === 'ArrowDown') { state.f1 = clamp(state.f1 + step1, F1_MIN, F1_MAX); moved = true; }
+      else if (e.key === 'ArrowLeft') { state.f2 = clamp(state.f2 + step2, F2_MIN, F2_MAX); moved = true; }
+      else if (e.key === 'ArrowRight') { state.f2 = clamp(state.f2 - step2, F2_MIN, F2_MAX); moved = true; }
+      else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        playOneShotVowel(state.f1, state.f2, state.f3, 450);
+        return;
+      }
+
+      if (moved) {
+        e.preventDefault();
+        if (state.mode === 'idle') state.mode = 'manual';
+        pushTracePoint(state.f1, state.f2, true);
+        updateTelemetryUI();
+        playOneShotVowel(state.f1, state.f2, state.f3, 240);
+      }
+    });
+
+    // Overlay system buttons
+    document.querySelectorAll('[data-system]').forEach((btn) => {
+      btn.addEventListener('click', () => selectSystem(btn.dataset.system));
+    });
+
+    dom.scaleToggleBtn.addEventListener('click', () => {
+      state.useBark = !state.useBark;
+      dom.scaleToggleBtn.setAttribute('aria-pressed', String(state.useBark));
+      dom.scaleToggleBtn.textContent = state.useBark ? 'Scale: Bark' : 'Scale: Linear Hz';
+    });
+
+    dom.micBtn.addEventListener('click', toggleMicrophone);
+    dom.demoBtn.addEventListener('click', toggleDemo);
+
+    dom.clearTraceBtn.addEventListener('click', () => {
+      state.trace = [];
+      pushTracePoint(state.f1, state.f2, true);
+    });
+
+    dom.exportPngBtn.addEventListener('click', exportPostcardPNG);
+    dom.shareBtn.addEventListener('click', shareHashLink);
+
+    // Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', 'false'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.setAttribute('aria-selected', 'true');
+        const panel = $(btn.getAttribute('aria-controls'));
+        if (panel) panel.classList.add('active');
+      });
+    });
+
+    // Challenge controls
+    dom.chHearBtn.addEventListener('click', () => {
+      const ch = state.challenge;
+      if (ch.finished || !ch.deck.length) return;
+      const item = ch.deck[ch.index];
+      if (item.type === 'glide') {
+        playDiphthongPreview(item);
+      } else {
+        const est = estimateAcousticsFromPoint(item.f1 * state.tractScale, item.f2 * state.tractScale);
+        playOneShotVowel(item.f1 * state.tractScale, item.f2 * state.tractScale, est.f3, 680);
+      }
+    });
+
+    dom.chLockBtn.addEventListener('click', () => scoreCurrentChallengeRound());
+    dom.chRestartBtn.addEventListener('click', initChallenge);
+    dom.chBlindToggle.addEventListener('change', (e) => {
+      state.challenge.blind = e.target.checked;
+    });
+
+    // Formant Lab Controls
+    dom.ctrlF0.addEventListener('input', (e) => {
+      state.f0 = Number(e.target.value);
+      dom.lblF0.textContent = `${state.f0} Hz`;
+      if (state.synthActive) updateSynth(state.f0, state.f1, state.f2, state.f3, true);
+    });
+
+    dom.ctrlRoundAuto.addEventListener('change', (e) => {
+      state.autoRound = e.target.checked;
+      updateTelemetryUI();
+    });
+
+    dom.ctrlRound.addEventListener('input', (e) => {
+      state.autoRound = false;
+      dom.ctrlRoundAuto.checked = false;
+      state.rounding = Number(e.target.value) / 100;
+      updateTelemetryUI();
+      if (state.synthActive) updateSynth(state.f0, state.f1, state.f2, state.f3, true);
+    });
+
+    dom.ctrlGate.addEventListener('input', (e) => {
+      state.noiseGate = Number(e.target.value) / 1000;
+      dom.lblGate.textContent = state.noiseGate.toFixed(3);
+    });
+
+    dom.ctrlSmooth.addEventListener('input', (e) => {
+      state.smoothing = Number(e.target.value) / 100;
+      dom.lblSmooth.textContent = `${e.target.value}%`;
+    });
+
+    dom.ctrlProfile.addEventListener('change', (e) => {
+      state.tractScale = Number(e.target.value);
+      buildVowelGrid();
+      updateTelemetryUI();
+    });
+
+    dom.ctrlDemoSpeed.addEventListener('change', (e) => {
+      state.demoSpeed = Number(e.target.value);
+    });
+
+    /* =========================================================================
+       14. MAIN ANIMATION & DSP LOOP
+       ========================================================================= */
+    const DEMO_TOUR = [
+      { f1: 280, f2: 2320, f0: 148 }, // /i/
+      { f1: 420, f2: 2150, f0: 142 }, // /e/
+      { f1: 750, f2: 1680, f0: 132 }, // /æ/
+      { f1: 855, f2: 1450, f0: 126 }, // /a/
+      { f1: 765, f2: 1080, f0: 122 }, // /ɑ/
+      { f1: 590, f2: 880,  f0: 130 }, // /ɔ/
+      { f1: 310, f2: 830,  f0: 144 }, // /u/
+      { f1: 285, f2: 1880, f0: 152 }, // /y/
+      { f1: 565, f2: 1460, f0: 138 }, // /œ/
+      { f1: 500, f2: 1500, f0: 134 }  // /ə/
+    ];
+
+    function sampleTour(phase) {
+      const n = DEMO_TOUR.length;
+      const wrapped = ((phase % n) + n) % n;
+      const idx = Math.floor(wrapped);
+      const frac = wrapped - idx;
+      const smooth = frac * frac * (3 - 2 * frac);
+      const a = DEMO_TOUR[idx];
+      const b = DEMO_TOUR[(idx + 1) % n];
+      return {
+        f1: (a.f1 + (b.f1 - a.f1) * smooth) * state.tractScale,
+        f2: (a.f2 + (b.f2 - a.f2) * smooth) * state.tractScale,
+        f0: a.f0 + (b.f0 - a.f0) * smooth
+      };
+    }
+
+    function frameLoop(now) {
+      const dt = Math.min(80, Math.max(4, now - state.lastFrameTime));
+      state.lastFrameTime = now;
+
+      if (state.mode === 'mic' && state.analyser && state.timeBuf) {
+        state.analyser.getFloatTimeDomainData(state.timeBuf);
+        const pitch = detectPitchAutocorr(state.timeBuf, state.audioCtx.sampleRate);
+
+        if (pitch.rms >= state.noiseGate && pitch.clarity >= 0.42 && pitch.f0 > 65) {
+          const lpc = extractFormantsLPC(state.timeBuf, state.audioCtx.sampleRate);
+          if (lpc && lpc.magDb) {
+            state.lpcCurve = lpc;
+          }
+          if (lpc && lpc.f1 && lpc.f2) {
+            const alpha = 1 - state.smoothing * 0.85;
+            state.f1 += (lpc.f1 - state.f1) * alpha;
+            state.f2 += (lpc.f2 - state.f2) * alpha;
+            state.f0 += (pitch.f0 - state.f0) * 0.35;
+            state.confidence = clamp((pitch.clarity - 0.35) / 0.55, 0, 1);
+            state.voicing = state.confidence;
+            pushTracePoint(state.f1, state.f2);
+            updateTelemetryUI();
+          } else {
+            state.confidence *= 0.86;
+            state.voicing *= 0.86;
+            updateTelemetryUI();
+          }
+        } else {
+          state.confidence *= 0.84;
+          state.voicing *= 0.82;
+          updateTelemetryUI();
+        }
+      } else if (state.mode === 'demo') {
+        state.demoPhase += (dt / 1000) * 0.72 * state.demoSpeed;
+        const pt = sampleTour(state.demoPhase);
+        state.f1 = pt.f1;
+        state.f2 = pt.f2;
+        state.f0 = pt.f0;
+        state.voicing = 0.88;
+        pushTracePoint(state.f1, state.f2);
+        updateTelemetryUI();
+        updateSynth(state.f0, state.f1, state.f2, state.f3, true);
+      } else if (state.mode === 'idle' && !prefersReducedMotion) {
+        // Silent visual formant tracer before user interacts or enables audio
+        state.idlePhase += (dt / 1000) * 0.35;
+        const pt = sampleTour(state.idlePhase);
+        state.f1 = pt.f1;
+        state.f2 = pt.f2;
+        state.f0 = pt.f0;
+        state.voicing = 0.25 + 0.15 * Math.sin(now * 0.004);
+        pushTracePoint(state.f1, state.f2);
+        updateTelemetryUI();
+      }
+
+      evaluateChallengeTick(dt);
+      renderTrapezoid();
+      renderSpectrum();
+
+      requestAnimationFrame(frameLoop);
+    }
+
+    /* =========================================================================
+       15. BOOTSTRAP
+       ========================================================================= */
+    buildVowelGrid();
+    initChallenge();
+    seedInitialTrace();
+
+    const hadHash = applyHashFromURL();
+    if (hadHash) {
+      pushTracePoint(state.f1, state.f2, true);
+      setStatusPill('manual', `Loaded shared coordinates (${Math.round(state.f1)} / ${Math.round(state.f2)} Hz)`);
+    }
+
+    window.addEventListener('hashchange', () => {
+      if (applyHashFromURL()) {
+        pushTracePoint(state.f1, state.f2, true);
+        updateTelemetryUI();
+        setStatusPill('manual', `Loaded shared coordinates (${Math.round(state.f1)} / ${Math.round(state.f2)} Hz)`);
+      }
+    });
+
+    updateTelemetryUI();
+    renderTrapezoid();
+    renderSpectrum();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        renderTrapezoid();
+        renderSpectrum();
+      });
+      ro.observe(dom.trapCanvas);
+      ro.observe(dom.specCanvas);
+    }
+
+    requestAnimationFrame(frameLoop);
+  })();
+  </script>
+</body>
+</html>
